@@ -9,12 +9,12 @@
     <!-- Tombol Skip di kanan atas -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSkip"
-        style="@style/Widget.Material3.Button.TextButton"
+        style="@style/TextButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Skip"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- ViewPager2 di tengah untuk menampung 3 Fragment -->
     <androidx.viewpager2.widget.ViewPager2
@@ -29,7 +29,7 @@
     <!-- Tombol Prev di kiri bawah -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPrev"
-        style="@style/Widget.Material3.Button.TextButton"
+        style="@style/TextButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Prev"
@@ -56,6 +56,7 @@
     <!-- Tombol Next di kanan bawah -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnNext"
+        style="@style/FilledButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Next"
