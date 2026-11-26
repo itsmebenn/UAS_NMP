@@ -48,28 +48,93 @@
         <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
     </style>
 
-    <style name="HeaderText">
-        <item name="android:textSize">22sp</item>
+    <!-- HEADER FONTS -->
+    <style name="DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="fontFamily">@font/mali_bold</item>
+        <item name="android:fontFamily">@font/mali_bold</item>
+    </style>
+
+    <style name="DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="fontFamily">@font/mali_bold</item>
+        <item name="android:fontFamily">@font/mali_bold</item>
+    </style>
+
+    <style name="DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="fontFamily">@font/mali_bold</item>
+        <item name="android:fontFamily">@font/mali_bold</item>
+    </style>
+
+    <style name="HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="fontFamily">@font/mali_semibold</item>
+        <item name="android:fontFamily">@font/mali_semibold</item>
+    </style>
+
+    <style name="HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="fontFamily">@font/mali_semibold</item>
+        <item name="android:fontFamily">@font/mali_semibold</item>
+    </style>
+
+    <style name="HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/mali_semibold</item>
+        <item name="android:fontFamily">@font/mali_semibold</item>
+    </style>
+
+    <style name="TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/mali_medium</item>
         <item name="android:fontFamily">@font/mali_medium</item>
     </style>
 
-    <style name="FilledButton">
-        <item name="android:textSize">14sp</item>
+    <style name="TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/mali_medium</item>
+        <item name="android:fontFamily">@font/mali_medium</item>
+    </style>
+
+    <style name="TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="fontFamily">@font/mali_medium</item>
+        <item name="android:fontFamily">@font/mali_medium</item>
+    </style>
+
+    <!--  BODY FONTS  -->
+    <style name="BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+    </style>
+
+    <style name="BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+    </style>
+
+    <style name="BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+    </style>
+
+    <style name="LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/poppins_semibold</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+    </style>
+
+    <style name="LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/poppins_medium</item>
         <item name="android:fontFamily">@font/poppins_medium</item>
+    </style>
+
+    <style name="LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">@font/poppins_medium</item>
+        <item name="android:fontFamily">@font/poppins_medium</item>
+    </style>
+
+    <!--  BUTTONS  -->
+    <style name="FilledButton" parent="Widget.Material3.Button">
+        <!-- LabelLarge -->
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
     </style>
 
     <style name="TextButton" parent="Widget.Material3.Button.TextButton">
+        <!-- LabelLarge -->
         <item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">@font/poppins_medium</item>
-    </style>
-
-    <style name="BodyText">
-        <item name="android:textSize">12sp</item>
-        <item name="android:fontFamily">@font/poppins_medium</item>
-    </style>
-
-    <style name="BodyTextSmall">
-        <item name="android:textSize">11sp</item>
-        <item name="android:fontFamily">@font/poppins_medium</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
     </style>
 </resources>

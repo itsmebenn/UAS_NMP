@@ -51,7 +51,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/searchBox"
-                style="@style/BodyText"
+                style="@style/BodyMedium"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:drawableStart="@android:drawable/ic_menu_search"
@@ -91,8 +91,8 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:itemTextAppearanceActive="@style/BodyTextSmall"
-        app:itemTextAppearanceInactive="@style/BodyTextSmall"
+        app:itemTextAppearanceActive="@style/BodySmall"
+        app:itemTextAppearanceInactive="@style/BodySmall"
         app:labelVisibilityMode="labeled"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

@@ -10,7 +10,7 @@
 
     <TextView
         android:id="@+id/textView"
-        style="@style/HeaderText"
+        style="@style/HeadlineMedium"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="188dp"
@@ -21,7 +21,7 @@
 
     <TextView
         android:id="@+id/textView2"
-        style="@style/BodyText"
+        style="@style/BodyLarge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -41,7 +41,7 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/textInputEmail"
-            style="@style/BodyText"
+            style="@style/BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Email" />
@@ -58,7 +58,7 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editTextPassword"
-            style="@style/BodyText"
+            style="@style/BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Password" />
@@ -77,7 +77,7 @@
 
     <TextView
         android:id="@+id/textViewRegister"
-        style="@style/BodyText"
+        style="@style/BodyMedium"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"

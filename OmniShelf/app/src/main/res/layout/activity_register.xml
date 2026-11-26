@@ -10,7 +10,7 @@
 
     <TextView
         android:id="@+id/textView3"
-        style="@style/HeaderText"
+        style="@style/HeadlineMedium"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="32dp"
@@ -22,7 +22,7 @@
 
     <TextView
         android:id="@+id/textView5"
-        style="@style/BodyText"
+        style="@style/BodyLarge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -42,7 +42,7 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editTextName"
-            style="@style/BodyText"
+            style="@style/BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Name" />
@@ -59,7 +59,7 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editTextEmailReg"
-            style="@style/BodyText"
+            style="@style/BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Email" />
@@ -76,7 +76,7 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editTextPasswordReg"
-            style="@style/BodyText"
+            style="@style/BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Password" />
@@ -93,7 +93,7 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editTextRepeatPasswordReg"
-            style="@style/BodyText"
+            style="@style/BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="RepeatPassword" />
@@ -112,7 +112,7 @@
 
     <TextView
         android:id="@+id/textViewLogin"
-        style="@style/BodyText"
+        style="@style/BodyMedium"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
