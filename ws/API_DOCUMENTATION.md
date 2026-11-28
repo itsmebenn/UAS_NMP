@@ -34,6 +34,7 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.22 Ganti Password (`update_password.php`)](#422-ganti-password-update_passwordphp)
    - [4.23 Ambil Detail Akun Lengkap (`get_account_detail.php`)](#423-ambil-detail-akun-lengkap-get_account_detailphp)
    - [4.24 Update Profil User (`update_profile.php`)](#424-update-profil-user-update_profilephp)
+   - [4.25 Ambil Curated List (`get_curated_list.php`)](#425-ambil-curated-list-get_curated_listphp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -126,6 +127,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 22 | `update_password.php` | `POST` | Mengubah password akun user | `user_id` (atau `username`/`email`), `old_password`, `new_password`, *(opsional)* `confirm_password` |
 | 23 | `get_account_detail.php` | `GET` / `POST` | Detail akun lengkap milik user (termasuk `email`, `created_at`, & statistik lengkap) | `user_id` (`id_user`/`id`), atau `username`, atau `email` |
 | 24 | `update_profile.php` | `POST` | Memperbarui profil dan pengaturan privasi shelf user | `user_id` (`id_user`/`id`), *(opsional, min. 1)* `username`, `name`, `email`, `avatar_url`, `bio`, `show_wishlist`, `show_in_progress`, `show_completed` |
+| 25 | `get_curated_list.php` | `GET` / `POST` | Daftar curated list editorial untuk layar Browse (`show_extended=false` ringkas / `true` beserta `items`) | *(opsional)* `id`, `media_type` (multi), `search`, `list_sort_by`, `list_direction`, `limit`, `show_extended` (default `false`), `include_items`, plus filter/sort item (`type`/`category`, `genre_id`/`genre_ids`, `item_search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `item_limit`) |
 
 ---
 
@@ -2020,6 +2022,140 @@ curl -X POST "{BASE_URL}/update_profile.php" \
 | `data.show_wishlist` | boolean | Pengaturan visibilitas `wishlist` terbaru |
 | `data.show_in_progress` | boolean | Pengaturan visibilitas `in_progress` terbaru |
 | `data.show_completed` | boolean | Pengaturan visibilitas `finished` terbaru |
+
+---
+
+### 4.25 Ambil Curated List (`get_curated_list.php`)
+
+- **File**: `ws/get_curated_list.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Mengambil daftar kurasi editorial dari tabel `curated_lists` (diurutkan default berdasarkan `sort_order ASC, id ASC` agar sesuai urutan layar *Browse*).
+2. Mendukung filter & sorting di **level list**: `id` (`curated_list_id`), `media_type` (single/multi: `all`, `movie`, `book`, `music`, `game`), `search` (`title`/`description`), `list_sort_by` (`sort_order`, `title`, `created_at`, `item_count`), `list_direction`, dan `limit`.
+3. **Mode Ringkas (`show_extended=false`, default)**:
+   - Mengembalikan info kartu kurasi (`id`, `title`, `description`, `media_type`, `sort_order`, `item_count`, serta `cover_url` dari 1 media teratas dalam daftar tersebut).
+4. **Mode Lengkap (`show_extended=true` atau `1`)**:
+   - Mengembalikan detail list (`id`, `title`, `description`, `media_type`, `sort_order`, `created_at`, `item_count`) ditambah array `items` (`id`, `title`, `type`, `creator`, `release_year`, `cover_url`, `avg_rating`) apabila `include_items=true` (default).
+   - Array `items` mendukung filter (`type`/`category` multi, `genre_id`/`genre_ids` multi via `EXISTS`, `item_search`, `release_year`, `avg_rating`), sorting (`sort_by`: `avg_rating` default, `title`, `year`/`release_year`; `direction`: `ascending`/`descending`), dan `item_limit`.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` / `curated_list_id` | int | Tidak | Ambil 1 curated list berdasarkan ID |
+| `media_type` | string / array | Tidak | Filter satu atau beberapa `media_type` list: `all`, `movie`, `book`, `music`, `game` (dipisah koma atau array) |
+| `search` | string | Tidak | Pencarian pada `title` atau `description` curated list |
+| `list_sort_by` | string | Tidak | Urutan list: `sort_order` (default), `title`, `created_at`, atau `item_count` |
+| `list_direction` | string | Tidak | Arah urutan list: `ascending` (`asc`) atau `descending` (`desc`) |
+| `limit` | int | Tidak | Membatasi jumlah maksimum curated list (`LIMIT ?`, harus > 0) |
+| `show_extended` | boolean | Tidak | `false` (default) untuk ringkasan kartu + `cover_url`; `true`/`1` untuk detail + array `items` |
+| `include_items` | boolean | Tidak | Berlaku saat `show_extended=true`: `true` (default) menyertakan `items`, `false`/`0` tanpa `items` |
+| `type` / `category` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter kategori media (`movie,game` atau array) |
+| `genre_id` / `genre_ids` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter ID genre (`1,2` atau array) |
+| `item_search` | string | Tidak | *(Filter item, saat `show_extended=true`)* Pencarian pada `title` atau `creator` media di dalam list |
+| `release_year` | int | Tidak | *(Filter item, saat `show_extended=true`)* Filter tahun rilis media |
+| `avg_rating` | float | Tidak | *(Filter item, saat `show_extended=true`)* Filter rata-rata rating minimal media |
+| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `avg_rating` (default), `title`, atau `year` (`release_year`) |
+| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`, default) |
+| `item_limit` | int | Tidak | *(Limit item, saat `show_extended=true`)* Membatasi jumlah maksimum item per list (`LIMIT ?`, harus > 0) |
+
+#### Cara Penggunaan
+```bash
+# Daftar ringkas seluruh curated list untuk layar Browse (urut sort_order ASC)
+curl "{BASE_URL}/get_curated_list.php"
+
+# Daftar curated list bertipe 'all' dan 'movie' beserta item-itemnya (maks 5 item per list)
+curl "{BASE_URL}/get_curated_list.php?media_type=all,movie&show_extended=true&item_limit=5"
+
+# Detail 1 curated list (id=1) dengan filter kategori game & urut judul A-Z
+curl "{BASE_URL}/get_curated_list.php?id=1&show_extended=true&type=game&sort_by=title&direction=ascending"
+```
+
+#### Output yang Dihasilkan
+- **Sukses (`show_extended=false`, default)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "title": "New Releases 2025–2026",
+        "description": "Pilihan film, buku, lagu, dan game rilisan terbaru paling ramai dibicarakan sepanjang 2025–2026.",
+        "media_type": "all",
+        "sort_order": 1,
+        "item_count": 8,
+        "cover_url": "https://www.rockstargames.com/VI/_next/static/media/Official_Cover_Art_landscape.12.uu2irr.2_a.jpg?akim=1&imdensity=1&imwidth=3840"
+      }
+    ]
+  }
+  ```
+- **Sukses (`show_extended=true`, `id=1`)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "title": "New Releases 2025–2026",
+        "description": "Pilihan film, buku, lagu, dan game rilisan terbaru paling ramai dibicarakan sepanjang 2025–2026.",
+        "media_type": "all",
+        "sort_order": 1,
+        "created_at": "2026-11-28 12:11:00",
+        "item_count": 8,
+        "items": [
+          {
+            "id": 41,
+            "title": "The Odyssey",
+            "type": "movie",
+            "creator": "Christopher Nolan",
+            "release_year": 2026,
+            "cover_url": "https://dx35vtwkllhj9.cloudfront.net/universalstudios/the-odyssey/images/regions/ca/onesheet.jpg",
+            "avg_rating": 0
+          }
+        ]
+      }
+    ]
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+**Mode `show_extended=false` *(default)***:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar ringkas curated list |
+| `data[].id` | int | ID unik curated list |
+| `data[].title` | string | Judul curated list |
+| `data[].description` | string \| null | Deskripsi singkat curated list |
+| `data[].media_type` | string | Kategori list (`"all"`, `"movie"`, `"book"`, `"music"`, atau `"game"`) |
+| `data[].sort_order` | int | Urutan tampil pada layar Browse |
+| `data[].item_count` | int | Jumlah total media dalam curated list |
+| `data[].cover_url` | string \| null | URL cover 1 media representatif (`null` jika list kosong) |
+
+**Mode `show_extended=true`**:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar detail curated list |
+| `data[].id` | int | ID unik curated list |
+| `data[].title` | string | Judul curated list |
+| `data[].description` | string \| null | Deskripsi curated list |
+| `data[].media_type` | string | Kategori list (`"all"`, `"movie"`, `"book"`, `"music"`, atau `"game"`) |
+| `data[].sort_order` | int | Urutan tampil pada layar Browse |
+| `data[].created_at` | string | Waktu curated list dibuat |
+| `data[].item_count` | int | Jumlah total media dalam curated list |
+| `data[].items` | array\<object\> | Daftar media di dalam curated list *(muncul jika `include_items=true`)* |
+| `data[].items[].id` | int | ID media |
+| `data[].items[].title` | string | Judul media |
+| `data[].items[].type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
+| `data[].items[].creator` | string | Kreator media |
+| `data[].items[].release_year` | int | Tahun rilis media |
+| `data[].items[].cover_url` | string | URL gambar sampul media |
+| `data[].items[].avg_rating` | float | Rata-rata rating media (`0.00`–`5.00`) |
 
 ---
 

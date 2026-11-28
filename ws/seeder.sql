@@ -873,6 +873,46 @@ INSERT INTO activities (user_id, media_id, action_type, review_id, created_at) V
     (4, 2, 'review', (SELECT id FROM reviews WHERE id_user = 4 AND id_media = 2 LIMIT 1), '2026-11-26 12:30:00'),
     (1, 1, 'review', (SELECT id FROM reviews WHERE id_user = 1 AND id_media = 1 LIMIT 1), '2026-11-26 10:00:00');
 
+-- ==========================================
+-- SEED DATA: CURATED_LISTS (10 rows)
+-- ==========================================
+INSERT INTO curated_lists (id, title, description, media_type, sort_order) VALUES
+    (1, 'New Releases 2025–2026', 'Pilihan film, buku, lagu, dan game rilisan terbaru paling ramai dibicarakan sepanjang 2025–2026.', 'all', 1),
+    (2, 'Cyberpunk & Sci-Fi Essentials', 'Karya lintas media bertema masa depan, distopia, dan teknologi yang wajib masuk daftar kamu.', 'all', 2),
+    (3, 'Mind-Bending Cinema', 'Film dengan plot twist berlapis, konsep unik, dan sinematografi kelas dunia.', 'movie', 3),
+    (4, 'Animated & Family Gems', 'Film animasi hangat penuh imajinasi yang cocok dinikmati segala usia.', 'movie', 4),
+    (5, 'Modern & Classic Literature', 'Novel pilihan dari sastra dunia hingga karya terbaik penulis Indonesia.', 'book', 5),
+    (6, 'Epic Sci-Fi & Fantasy Reads', 'Petualangan dunia fiksi ilmiah dan fantasi dengan world-building luar biasa.', 'book', 6),
+    (7, 'Global Chart Toppers 2025–2026', 'Single hit global paling banyak diputar dan merajai tangga lagu dunia.', 'music', 7),
+    (8, 'Indonesian Acoustic & Indie Chill', 'Lagu pop balada dan indie Indonesia yang pas menemani sore hari atau waktu membaca.', 'music', 8),
+    (9, 'Critically Acclaimed RPGs & Action', 'Game RPG dan aksi berkelas dengan narasi mendalam serta pertarungan memukau.', 'game', 9),
+    (10, 'Beloved Indie Masterpieces', 'Game indie legendaris dengan desain artistik khas dan gameplay adiktif.', 'game', 10);
+
+-- ==========================================
+-- SEED DATA: CURATED_LIST_ITEMS (57 rows)
+-- ==========================================
+INSERT INTO curated_list_items (curated_list_id, media_id) VALUES
+    -- 1. New Releases 2025-2026 (all)
+    (1, 41), (1, 42), (1, 44), (1, 21), (1, 48), (1, 60), (1, 62), (1, 69),
+    -- 2. Cyberpunk & Sci-Fi Essentials (all)
+    (2, 1), (2, 2), (2, 8), (2, 11), (2, 12), (2, 31),
+    -- 3. Mind-Bending Cinema (movie)
+    (3, 1), (3, 2), (3, 3), (3, 5), (3, 8), (3, 73),
+    -- 4. Animated & Family Gems (movie)
+    (4, 6), (4, 9), (4, 47), (4, 72),
+    -- 5. Modern & Classic Literature (book)
+    (5, 13), (5, 15), (5, 16), (5, 19), (5, 74),
+    -- 6. Epic Sci-Fi & Fantasy Reads (book)
+    (6, 11), (6, 12), (6, 14), (6, 17), (6, 18), (6, 20),
+    -- 7. Global Chart Toppers 2025-2026 (music)
+    (7, 21), (7, 22), (7, 24), (7, 25), (7, 28), (7, 48), (7, 49), (7, 58),
+    -- 8. Indonesian Acoustic & Indie Chill (music)
+    (8, 26), (8, 27), (8, 57),
+    -- 9. Critically Acclaimed RPGs & Action (game)
+    (9, 31), (9, 32), (9, 33), (9, 38), (9, 60), (9, 63),
+    -- 10. Beloved Indie Masterpieces (game)
+    (10, 34), (10, 35), (10, 36), (10, 62), (10, 64);
+
 COMMIT;
 
 -- Quick validation queries:

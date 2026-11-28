@@ -180,3 +180,30 @@ CREATE TABLE activities (
     FOREIGN KEY (media_id) REFERENCES media_items(id) ON DELETE CASCADE,
     FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- ==========================================
+-- 12. TABEL CURATED_LISTS (Editorial / Browse Lists)
+-- ==========================================
+CREATE TABLE curated_lists (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100) NOT NULL,         -- Contoh: 'Japanese Literature', 'New Releases'
+    description TEXT DEFAULT NULL,
+    media_type ENUM('all', 'movie', 'book', 'music', 'game') DEFAULT 'all',
+    sort_order INT DEFAULT 0,            -- Untuk mengatur urutan tampil di layar Browse
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_curated_lists_type_order (media_type, sort_order)
+) ENGINE=InnoDB;
+
+-- ==========================================
+-- 13. TABEL CURATED_LIST_ITEMS (Many-to-Many Curated_lists <-> Media_items)
+-- ==========================================
+CREATE TABLE curated_list_items (
+    curated_list_id INT NOT NULL,
+    media_id INT NOT NULL,
+
+    PRIMARY KEY (curated_list_id, media_id),
+    INDEX idx_cli_media (media_id),
+    FOREIGN KEY (curated_list_id) REFERENCES curated_lists(id) ON DELETE CASCADE,
+    FOREIGN KEY (media_id) REFERENCES media_items(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
