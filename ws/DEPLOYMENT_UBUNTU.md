@@ -158,10 +158,10 @@ Upload terlebih dahulu file `schema.sql` dan `seeder.sql` ke folder sementara (m
 
 ```bash
 # 1. Buat seluruh tabel (11 tabel)
-sudo mysql --default-character-set=utf8mb4 < /tmp/schema.sql
+sudo mysql --default-character-set=utf8mb4 < schema.sql
 
 # 2. (Opsional) Masukkan data sampel awal
-sudo mysql --default-character-set=utf8mb4 < /tmp/seeder.sql
+sudo mysql --default-character-set=utf8mb4 < seeder.sql
 
 # 3. Hapus file SQL dari /tmp setelah selesai
 rm -f /tmp/schema.sql /tmp/seeder.sql

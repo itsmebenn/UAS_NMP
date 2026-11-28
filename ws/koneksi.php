@@ -4,7 +4,7 @@ class Koneksi
     private $servername = "localhost";
     private $username = "omnishelf_user";
     private $password = "kucingMIAW67!";
-    private $dbname = "omnishelf_db"; // ganti ke "omnishelf_db" jika menggunakan database lokal
+    private $dbname = "omnishelf_db"; 
 
     private $conn;
 

@@ -230,13 +230,13 @@ curl -X POST "{BASE_URL}/register.php" \
 
 #### Cara Kerja Kode
 1. Membaca identifier login dari `$_POST['username']` (atau fallback ke `$_POST['email']`) serta `$_POST['password']`.
-2. Mencari user dengan query `WHERE u.username = ? OR u.email = ? LIMIT 1` sekaligus menghitung `followers_count` (`COUNT(*)` dimana `id_user2 = u.id`) dan `following_count` (`COUNT(*)` dimana `id_user1 = u.id`) lewat subquery.
+2. Mencari user dengan query `SELECT id, username, password, name, avatar_url FROM users WHERE username = ? OR email = ? LIMIT 1`.
 3. Memverifikasi password dengan:
    ```php
    $isPasswordValid = password_verify($passInput, $user["password"]) || $passInput === $user["password"];
    ```
    Mendukung password ter-hash (`password_hash`/seeder bcrypt) maupun plain text untuk kebutuhan testing.
-4. Jika cocok, menghapus key `password` (`unset($user["password"])`), lalu mengembalikan objek user pada `data`.
+4. Jika cocok, hanya mengembalikan 4 field sesi inti pada `data`: `id`, `username`, `name`, dan `avatar_url`.
 
 #### Parameter Request (`POST`)
 | Parameter | Tipe | Wajib | Keterangan |
@@ -262,15 +262,7 @@ curl -X POST "{BASE_URL}/login.php" \
       "id": 1,
       "username": "rakha_dev",
       "name": "Rakha Pratama",
-      "email": "rakha@omnishelf.app",
-      "avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
-      "bio": "Penggemar berat Sci-Fi, Cyberpunk, dan RPG dengan cerita mendalam.",
-      "show_wishlist": true,
-      "show_in_progress": true,
-      "show_completed": true,
-      "created_at": "2026-11-25 06:39:19",
-      "followers_count": 4,
-      "following_count": 4
+      "avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256"
     }
   }
   ```
@@ -285,19 +277,11 @@ curl -X POST "{BASE_URL}/login.php" \
 |---|---|---|
 | `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
 | `message` | string | Pesan hasil autentikasi (`"Login successful"`) |
-| `data` | object | Objek profil user yang berhasil login (tanpa `password`) |
+| `data` | object | Objek ringkas user yang berhasil login |
 | `data.id` | int | ID unik user |
 | `data.username` | string | Username user |
 | `data.name` | string | Nama lengkap user |
-| `data.email` | string | Alamat email user |
 | `data.avatar_url` | string \| null | URL foto profil user |
-| `data.bio` | string \| null | Bio singkat user |
-| `data.show_wishlist` | boolean | Apakah aktivitas/shelf `wishlist` user ditampilkan ke publik/follower |
-| `data.show_in_progress` | boolean | Apakah aktivitas/shelf `in_progress` user ditampilkan ke publik/follower |
-| `data.show_completed` | boolean | Apakah aktivitas/shelf `completed` user ditampilkan ke publik/follower |
-| `data.created_at` | string | Waktu pendaftaran akun (`YYYY-MM-DD HH:MM:SS`) |
-| `data.followers_count` | int | Jumlah user yang mengikuti akun ini |
-| `data.following_count` | int | Jumlah user yang diikuti oleh akun ini |
 
 ---
 

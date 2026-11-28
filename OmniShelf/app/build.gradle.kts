@@ -47,5 +47,8 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
-    implementation("org.jetbrains.kotlin:kotlin-parcelize-runtime:2.1.0")
+    implementation(libs.kotlin.parcelize.runtime)
+    implementation(libs.volley)
+    implementation(libs.gson)
+    implementation(libs.picasso)
 }
