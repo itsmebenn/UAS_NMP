@@ -1,39 +1,22 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-error_reporting(0);
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+require_once __DIR__ . '/koneksi.php';
 
-$servername = "localhost";
-$username = "hybrid_160424057";
-$password = "ubaya";
-$dbname = "hybrid_160424057"; // ganti ke "omnishelf_db" jika menggunakan database lokal
-
-try {
-    $c = new mysqli($servername, $username, $password, $dbname);
-    $c->set_charset("utf8mb4");
-} catch (Exception $e) {
-    $info = array(
-        "status" => "ERROR",
-        "message" => "Connection failed: " . $e->getMessage()
-    );
-    echo json_encode($info);
-    die();
-}
+$koneksi = new Koneksi();
+$c = $koneksi->getConnection();
 
 if (isset($_POST['id_user']) && isset($_POST['id_media']) && isset($_POST['status'])) {
     $idUser = (int) $_POST['id_user'];
     $idMedia = (int) $_POST['id_media'];
     $status = trim($_POST['status']);
 
-    $allowedStatuses = array("wishlist", "in_progress", "completed");
+    $allowedStatuses = array("wishlist", "in_progress", "finished");
     if (!in_array($status, $allowedStatuses, true)) {
         $info = array(
             "status" => "ERROR",
-            "message" => "Invalid status. Allowed values: wishlist, in_progress, completed"
+            "message" => "Invalid status. Allowed values: wishlist, in_progress, finished"
         );
         echo json_encode($info);
-        $c->close();
+        $koneksi->close();
         die();
     }
 
@@ -51,11 +34,16 @@ if (isset($_POST['id_user']) && isset($_POST['id_media']) && isset($_POST['statu
                 "message" => "Shelf item not found"
             );
             echo json_encode($info);
-            $c->close();
+            $koneksi->close();
             die();
         }
 
-        if ($status === "completed") {
+        $existing = $checkResult->fetch_assoc();
+        $oldStatus = $existing["status"];
+
+        $c->begin_transaction();
+
+        if ($status === "finished") {
             $sql = "UPDATE shelf SET status = ?, completed_at = NOW() WHERE id_user = ? AND id_media = ?";
         } else {
             $sql = "UPDATE shelf SET status = ?, completed_at = NULL WHERE id_user = ? AND id_media = ?";
@@ -65,12 +53,22 @@ if (isset($_POST['id_user']) && isset($_POST['id_media']) && isset($_POST['statu
         $stmt->bind_param("sii", $status, $idUser, $idMedia);
         $stmt->execute();
 
+        // Catat aktivitas ke social feed hanya jika status berubah
+        if ($status !== $oldStatus) {
+            $actStmt = $c->prepare("INSERT INTO activities (user_id, media_id, action_type) VALUES (?, ?, ?)");
+            $actStmt->bind_param("iis", $idUser, $idMedia, $status);
+            $actStmt->execute();
+        }
+
+        $c->commit();
+
         $info = array(
             "status" => "SUCCESS",
             "message" => "Shelf updated"
         );
         echo json_encode($info);
     } catch (Exception $e) {
+        $c->rollback();
         $info = array(
             "status" => "ERROR",
             "message" => "Failed to update shelf: " . $e->getMessage()
@@ -85,5 +83,5 @@ if (isset($_POST['id_user']) && isset($_POST['id_media']) && isset($_POST['statu
     echo json_encode($info);
 }
 
-$c->close();
+$koneksi->close();
 ?>

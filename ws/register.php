@@ -1,25 +1,8 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-error_reporting(0);
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+require_once __DIR__ . '/koneksi.php';
 
-$servername = "localhost";
-$username = "hybrid_160424057";
-$password = "ubaya";
-$dbname = "hybrid_160424057"; // ganti ke "omnishelf_db" jika menggunakan database lokal
-
-try {
-    $c = new mysqli($servername, $username, $password, $dbname);
-    $c->set_charset("utf8mb4");
-} catch (Exception $e) {
-    $info = array(
-        "status" => "ERROR",
-        "message" => "Connection failed: " . $e->getMessage()
-    );
-    echo json_encode($info);
-    die();
-}
+$koneksi = new Koneksi();
+$c = $koneksi->getConnection();
 
 if (
     isset($_POST['username']) && trim($_POST['username']) !== "" &&
@@ -40,25 +23,8 @@ if (
             "message" => "Invalid email format"
         );
         echo json_encode($info);
-        $c->close();
+        $koneksi->close();
         die();
-    }
-
-    // Pastikan preferences selalu tersimpan sebagai JSON string (kolom NOT NULL)
-    if (isset($_POST['preferences'])) {
-        if (is_array($_POST['preferences'])) {
-            $preferencesJson = json_encode($_POST['preferences']);
-        } else {
-            $rawPref = trim($_POST['preferences']);
-            if ($rawPref === "") {
-                $preferencesJson = "{}";
-            } else {
-                json_decode($rawPref);
-                $preferencesJson = (json_last_error() === JSON_ERROR_NONE) ? $rawPref : json_encode($rawPref);
-            }
-        }
-    } else {
-        $preferencesJson = "{}";
     }
 
     try {
@@ -79,20 +45,19 @@ if (
                 "message" => $msg
             );
             echo json_encode($info);
-            $c->close();
+            $koneksi->close();
             die();
         }
 
         $hashedPassword = password_hash($passInput, PASSWORD_DEFAULT);
 
-        $sql = "INSERT INTO users (username, password, name, email, avatar_url, bio, preferences)
-                VALUES (?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO users (username, password, name, email, avatar_url, bio)
+                VALUES (?, ?, ?, ?, ?, ?)";
         $stmt = $c->prepare($sql);
-        $stmt->bind_param("sssssss", $uname, $hashedPassword, $name, $email, $avatarUrl, $bio, $preferencesJson);
+        $stmt->bind_param("ssssss", $uname, $hashedPassword, $name, $email, $avatarUrl, $bio);
         $stmt->execute();
 
         $newId = (int) $c->insert_id;
-        $decodedPref = json_decode($preferencesJson, true);
 
         $info = array(
             "status" => "SUCCESS",
@@ -104,7 +69,9 @@ if (
                 "email" => $email,
                 "avatar_url" => $avatarUrl,
                 "bio" => $bio,
-                "preferences" => (json_last_error() === JSON_ERROR_NONE) ? $decodedPref : $preferencesJson,
+                "show_wishlist" => true,
+                "show_in_progress" => true,
+                "show_completed" => true,
                 "followers_count" => 0,
                 "following_count" => 0
             )
@@ -130,5 +97,5 @@ if (
     echo json_encode($info);
 }
 
-$c->close();
+$koneksi->close();
 ?>

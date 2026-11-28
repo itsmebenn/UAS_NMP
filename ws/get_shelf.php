@@ -1,128 +1,324 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-error_reporting(0);
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+require_once __DIR__ . '/koneksi.php';
 
-$servername = "localhost";
-$username = "hybrid_160424057";
-$password = "ubaya";
-$dbname = "hybrid_160424057"; // ganti ke "omnishelf_db" jika menggunakan database lokal
+$koneksi = new Koneksi();
+$c = $koneksi->getConnection();
 
-try {
-    $c = new mysqli($servername, $username, $password, $dbname);
-    $c->set_charset("utf8mb4");
-} catch (Exception $e) {
+$userId = null;
+if (isset($_REQUEST['user_id']) && trim((string) $_REQUEST['user_id']) !== "") {
+    $userId = (int) $_REQUEST['user_id'];
+} elseif (isset($_REQUEST['id_user']) && trim((string) $_REQUEST['id_user']) !== "") {
+    $userId = (int) $_REQUEST['id_user'];
+}
+
+if ($userId === null || $userId <= 0) {
     $info = array(
         "status" => "ERROR",
-        "message" => "Connection failed: " . $e->getMessage()
+        "message" => "user_id (or id_user) is required"
     );
     echo json_encode($info);
+    $koneksi->close();
     die();
 }
 
 try {
-    $idUser = isset($_REQUEST['id_user']) ? (int) $_REQUEST['id_user'] : null;
-    $idMedia = isset($_REQUEST['id_media']) ? (int) $_REQUEST['id_media'] : null;
-    $status = isset($_REQUEST['status']) ? trim($_REQUEST['status']) : null;
-    $type = isset($_REQUEST['type']) ? trim($_REQUEST['type']) : null;
+    $viewerId = (isset($_REQUEST['viewer_id']) && trim((string) $_REQUEST['viewer_id']) !== "") ? (int) $_REQUEST['viewer_id'] : null;
+    $visibilityFilter = (isset($_REQUEST['visibility']) && trim((string) $_REQUEST['visibility']) !== "") ? strtolower(trim((string) $_REQUEST['visibility'])) : null;
 
-    $sql = "SELECT s.id_user, s.id_media, s.status, s.created_at, s.completed_at,
-                   m.title, m.type, m.creator, m.release_year, m.metadata,
-                   m.description, m.cover_url, m.rating_sum, m.rating_count, m.avg_rating
-            FROM shelf s
-            JOIN media_items m ON s.id_media = m.id";
-
-    $conditions = array();
-    $params = array();
-    $types = "";
-
-    if ($idUser !== null && $idUser > 0) {
-        $conditions[] = "s.id_user = ?";
-        $params[] = $idUser;
-        $types .= "i";
-    }
-
-    if ($idMedia !== null && $idMedia > 0) {
-        $conditions[] = "s.id_media = ?";
-        $params[] = $idMedia;
-        $types .= "i";
-    }
-
-    if ($status !== null && $status !== "") {
-        $conditions[] = "s.status = ?";
-        $params[] = $status;
-        $types .= "s";
-    }
-
-    if ($type !== null && $type !== "") {
-        $conditions[] = "m.type = ?";
-        $params[] = $type;
-        $types .= "s";
-    }
-
-    if (count($conditions) > 0) {
-        $sql .= " WHERE " . implode(" AND ", $conditions);
-    }
-
-    $sql .= " ORDER BY s.created_at DESC";
-
-    $stmt = $c->prepare($sql);
-    if (count($params) > 0) {
-        $stmt->bind_param($types, ...$params);
-    }
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    $array = array();
-    if ($result->num_rows > 0) {
-        $sqlGenre = "SELECT g.id, g.name
-                     FROM genres_media AS gm
-                     JOIN genres AS g ON gm.genre_id = g.id
-                     WHERE gm.media_items_id = ?
-                     ORDER BY g.name ASC";
-        $stmtGenre = $c->prepare($sqlGenre);
-
-        while ($row = $result->fetch_assoc()) {
-            $mediaId = (int) $row["id_media"];
-            $row["id_user"] = (int) $row["id_user"];
-            $row["id_media"] = $mediaId;
-            $row["release_year"] = (int) $row["release_year"];
-            $row["rating_sum"] = (int) $row["rating_sum"];
-            $row["rating_count"] = (int) $row["rating_count"];
-            $row["avg_rating"] = (float) $row["avg_rating"];
-
-            if ($row["metadata"] !== null) {
-                $decodedMeta = json_decode($row["metadata"], true);
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    $row["metadata"] = $decodedMeta;
-                }
+    // Filter status opsional (mendukung single/multi dan alias 'completed' -> 'finished')
+    $allStatuses = array("wishlist", "in_progress", "finished");
+    $requestedStatuses = array();
+    if (isset($_REQUEST['status'])) {
+        $rawStatus = $_REQUEST['status'];
+        $statusItems = is_array($rawStatus) ? $rawStatus : explode(",", (string) $rawStatus);
+        foreach ($statusItems as $st) {
+            $cleaned = strtolower(trim((string) $st));
+            if ($cleaned === "completed") {
+                $cleaned = "finished";
             }
-
-            $stmtGenre->bind_param("i", $mediaId);
-            $stmtGenre->execute();
-            $resultGenre = $stmtGenre->get_result();
-            $genres = array();
-            while ($g = $resultGenre->fetch_assoc()) {
-                $g["id"] = (int) $g["id"];
-                $genres[] = $g;
+            if (in_array($cleaned, $allStatuses, true)) {
+                $requestedStatuses[] = $cleaned;
             }
-            $row["genres"] = $genres;
-
-            $array[] = $row;
         }
+        $requestedStatuses = array_values(array_unique($requestedStatuses));
+    }
+    $targetStatuses = count($requestedStatuses) > 0 ? $requestedStatuses : $allStatuses;
+
+    $showExtended = false;
+    if (isset($_REQUEST['show_extended'])) {
+        $rawExtended = strtolower(trim((string) $_REQUEST['show_extended']));
+        if ($rawExtended === "true" || $rawExtended === "1") {
+            $showExtended = true;
+        }
+    }
+
+    $includeItems = true;
+    if (isset($_REQUEST['include_items'])) {
+        $rawInclude = strtolower(trim((string) $_REQUEST['include_items']));
+        if ($rawInclude === "false" || $rawInclude === "0") {
+            $includeItems = false;
+        }
+    }
+
+    // Parameter filter & sort khusus untuk items (berlaku saat show_extended=true)
+    $rawType = null;
+    if (isset($_REQUEST['type'])) {
+        $rawType = $_REQUEST['type'];
+    } elseif (isset($_REQUEST['category'])) {
+        $rawType = $_REQUEST['category'];
+    }
+    $typeList = array();
+    if ($rawType !== null) {
+        $typeItems = is_array($rawType) ? $rawType : explode(",", (string) $rawType);
+        foreach ($typeItems as $item) {
+            $cleaned = strtolower(trim((string) $item));
+            if ($cleaned !== "") {
+                $typeList[] = $cleaned;
+            }
+        }
+        $typeList = array_values(array_unique($typeList));
+    }
+
+    $rawGenre = null;
+    if (isset($_REQUEST['genre_id'])) {
+        $rawGenre = $_REQUEST['genre_id'];
+    } elseif (isset($_REQUEST['genre_ids'])) {
+        $rawGenre = $_REQUEST['genre_ids'];
+    }
+    $genreIds = array();
+    if ($rawGenre !== null) {
+        $genreItems = is_array($rawGenre) ? $rawGenre : explode(",", (string) $rawGenre);
+        foreach ($genreItems as $item) {
+            $gid = (int) trim((string) $item);
+            if ($gid > 0) {
+                $genreIds[] = $gid;
+            }
+        }
+        $genreIds = array_values(array_unique($genreIds));
+    }
+
+    $itemSearch = null;
+    if (isset($_REQUEST['item_search']) && trim((string) $_REQUEST['item_search']) !== "") {
+        $itemSearch = trim((string) $_REQUEST['item_search']);
+    } elseif (isset($_REQUEST['search']) && trim((string) $_REQUEST['search']) !== "") {
+        $itemSearch = trim((string) $_REQUEST['search']);
+    }
+
+    $releaseYear = (isset($_REQUEST['release_year']) && trim((string) $_REQUEST['release_year']) !== "") ? (int) $_REQUEST['release_year'] : null;
+    $avgRating = (isset($_REQUEST['avg_rating']) && trim((string) $_REQUEST['avg_rating']) !== "" && is_numeric($_REQUEST['avg_rating'])) ? (float) $_REQUEST['avg_rating'] : null;
+    $sortBy = isset($_REQUEST['sort_by']) ? strtolower(trim((string) $_REQUEST['sort_by'])) : null;
+    $direction = isset($_REQUEST['direction']) ? strtolower(trim((string) $_REQUEST['direction'])) : null;
+
+    $itemLimit = null;
+    if (isset($_REQUEST['item_limit']) && trim((string) $_REQUEST['item_limit']) !== "") {
+        $itemLimit = (int) $_REQUEST['item_limit'];
+    } elseif (isset($_REQUEST['limit']) && trim((string) $_REQUEST['limit']) !== "") {
+        $itemLimit = (int) $_REQUEST['limit'];
+    }
+
+    // Ambil profil & pengaturan privasi pemilik shelf
+    $userStmt = $c->prepare(
+        "SELECT id, username, name, avatar_url, show_wishlist, show_in_progress, show_completed
+         FROM users
+         WHERE id = ?
+         LIMIT 1"
+    );
+    $userStmt->bind_param("i", $userId);
+    $userStmt->execute();
+    $userRes = $userStmt->get_result();
+
+    if ($userRes->num_rows === 0) {
         $info = array(
-            "status" => "SUCCESS",
-            "data" => $array
+            "status" => "ERROR",
+            "message" => "User not found"
         );
         echo json_encode($info);
-    } else {
+        $koneksi->close();
+        die();
+    }
+
+    $owner = $userRes->fetch_assoc();
+    $isOwner = ($viewerId !== null && $viewerId === (int) $owner["id"]);
+
+    $visibilityMap = array(
+        "wishlist" => ((int) $owner["show_wishlist"] === 1) ? "public" : "private",
+        "in_progress" => ((int) $owner["show_in_progress"] === 1) ? "public" : "private",
+        "finished" => ((int) $owner["show_completed"] === 1) ? "public" : "private"
+    );
+
+    // Filter status yang boleh dilihat sesuai aturan privasi viewer_id & visibility filter
+    $visibleStatuses = array();
+    foreach ($targetStatuses as $st) {
+        $vis = $visibilityMap[$st];
+        if (!$isOwner && $vis !== "public") {
+            continue;
+        }
+        if ($visibilityFilter !== null && ($visibilityFilter === "public" || $visibilityFilter === "private") && $vis !== $visibilityFilter) {
+            continue;
+        }
+        $visibleStatuses[] = $st;
+    }
+
+    if (count($visibleStatuses) === 0) {
         $info = array(
             "status" => "ERROR",
             "message" => "No data found"
         );
         echo json_encode($info);
+        $koneksi->close();
+        die();
     }
+
+    // Siapkan query summary (item_count, updated_at, dan cover_url item terakhir)
+    $summaryStmt = $c->prepare(
+        "SELECT COUNT(*) AS item_count,
+                MAX(COALESCE(completed_at, created_at)) AS updated_at
+         FROM shelf
+         WHERE id_user = ? AND status = ?"
+    );
+
+    if (!$showExtended) {
+        $coverStmt = $c->prepare(
+            "SELECT m.cover_url
+             FROM shelf s
+             JOIN media_items m ON s.id_media = m.id
+             WHERE s.id_user = ? AND s.status = ?
+             ORDER BY s.created_at DESC, s.id_media DESC
+             LIMIT 1"
+        );
+    } elseif ($includeItems) {
+        $itemSql = "SELECT m.id, m.title, m.cover_url
+                    FROM shelf s
+                    JOIN media_items m ON s.id_media = m.id
+                    WHERE s.id_user = ? AND s.status = ?";
+
+        $itemConditions = array();
+        $itemParams = array();
+        $itemTypes = "";
+
+        if (count($typeList) > 0) {
+            $placeholders = implode(", ", array_fill(0, count($typeList), "?"));
+            $itemConditions[] = "m.type IN (" . $placeholders . ")";
+            foreach ($typeList as $t) {
+                $itemParams[] = $t;
+                $itemTypes .= "s";
+            }
+        }
+
+        if (count($genreIds) > 0) {
+            $placeholders = implode(", ", array_fill(0, count($genreIds), "?"));
+            $itemConditions[] = "EXISTS (SELECT 1 FROM genres_media gm WHERE gm.media_items_id = m.id AND gm.genre_id IN (" . $placeholders . "))";
+            foreach ($genreIds as $gid) {
+                $itemParams[] = $gid;
+                $itemTypes .= "i";
+            }
+        }
+
+        if ($itemSearch !== null) {
+            $itemConditions[] = "(m.title LIKE ? OR m.creator LIKE ?)";
+            $likeItemSearch = "%" . $itemSearch . "%";
+            $itemParams[] = $likeItemSearch;
+            $itemParams[] = $likeItemSearch;
+            $itemTypes .= "ss";
+        }
+
+        if ($releaseYear !== null && $releaseYear > 0) {
+            $itemConditions[] = "m.release_year = ?";
+            $itemParams[] = $releaseYear;
+            $itemTypes .= "i";
+        }
+
+        if ($avgRating !== null) {
+            $itemConditions[] = "m.avg_rating >= ?";
+            $itemParams[] = $avgRating;
+            $itemTypes .= "d";
+        }
+
+        if (count($itemConditions) > 0) {
+            $itemSql .= " AND " . implode(" AND ", $itemConditions);
+        }
+
+        $itemSortMap = array(
+            "added_at" => "s.created_at",
+            "created_at" => "s.created_at",
+            "title" => "m.title",
+            "year" => "m.release_year",
+            "release_year" => "m.release_year",
+            "avg_rating" => "m.avg_rating"
+        );
+        $itemOrderCol = isset($itemSortMap[$sortBy]) ? $itemSortMap[$sortBy] : "s.created_at";
+        $itemOrderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
+
+        $itemSql .= " ORDER BY " . $itemOrderCol . " " . $itemOrderDir . ", m.id DESC";
+
+        if ($itemLimit !== null && $itemLimit > 0) {
+            $itemSql .= " LIMIT ?";
+            $itemParams[] = $itemLimit;
+            $itemTypes .= "i";
+        }
+
+        $stmtItems = $c->prepare($itemSql);
+    }
+
+    $array = array();
+    foreach ($visibleStatuses as $st) {
+        $summaryStmt->bind_param("is", $userId, $st);
+        $summaryStmt->execute();
+        $sumRow = $summaryStmt->get_result()->fetch_assoc();
+        $itemCount = (int) $sumRow["item_count"];
+        $updatedAt = $sumRow["updated_at"];
+
+        if (!$showExtended) {
+            $coverUrl = null;
+            if ($itemCount > 0) {
+                $coverStmt->bind_param("is", $userId, $st);
+                $coverStmt->execute();
+                $coverRes = $coverStmt->get_result();
+                if ($coverRow = $coverRes->fetch_assoc()) {
+                    $coverUrl = $coverRow["cover_url"];
+                }
+            }
+
+            $array[] = array(
+                "status" => $st,
+                "item_count" => $itemCount,
+                "cover_url" => $coverUrl
+            );
+        } else {
+            $entry = array(
+                "status" => $st,
+                "user_id" => (int) $owner["id"],
+                "visibility" => $visibilityMap[$st],
+                "updated_at" => $updatedAt,
+                "owner_username" => $owner["username"],
+                "owner_name" => $owner["name"],
+                "owner_avatar_url" => $owner["avatar_url"],
+                "item_count" => $itemCount
+            );
+
+            if ($includeItems) {
+                $bindParams = array_merge(array($userId, $st), $itemParams);
+                $bindTypes = "is" . $itemTypes;
+                $stmtItems->bind_param($bindTypes, ...$bindParams);
+                $stmtItems->execute();
+                $resItems = $stmtItems->get_result();
+                $items = array();
+                while ($item = $resItems->fetch_assoc()) {
+                    $item["id"] = (int) $item["id"];
+                    $items[] = $item;
+                }
+                $entry["items"] = $items;
+            }
+
+            $array[] = $entry;
+        }
+    }
+
+    $info = array(
+        "status" => "SUCCESS",
+        "data" => $array
+    );
+    echo json_encode($info);
 } catch (Exception $e) {
     $info = array(
         "status" => "ERROR",
@@ -131,5 +327,5 @@ try {
     echo json_encode($info);
 }
 
-$c->close();
+$koneksi->close();
 ?>

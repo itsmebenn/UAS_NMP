@@ -13,13 +13,13 @@ START TRANSACTION;
 -- ==========================================
 -- SEED DATA: USERS (6 rows)
 -- ==========================================
-INSERT INTO users (id, username, password, name, email, avatar_url, bio, preferences) VALUES
-    (1, 'rakha_dev', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rakha Pratama', 'rakha@omnishelf.app', 'https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256', 'Penggemar berat Sci-Fi, Cyberpunk, dan RPG dengan cerita mendalam.', '{"isBooksEnabled":true,"isMovieEnabled":true,"isGameEnabled":true,"isMusicEnabled":true}'),
-    (2, 'nadia_reads', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Nadia Kusuma', 'nadia@omnishelf.app', 'https://ui-avatars.com/api/?name=Nadia+Kusuma&background=6D28D9&color=fff&size=256', 'Pembaca novel fiksi sejarah & fantasi. Sering dengerin lagu pop dan indie lokal sambil baca.', '{"isBooksEnabled":true,"isMovieEnabled":true,"isGameEnabled":false,"isMusicEnabled":true}'),
-    (3, 'dimas_play', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dimas Wijaya', 'dimas@omnishelf.app', 'https://ui-avatars.com/api/?name=Dimas+Wijaya&background=0F766E&color=fff&size=256', 'Pemain Soulslike, roguelike, dan penikmat film aksi/thriller.', '{"isBooksEnabled":false,"isMovieEnabled":true,"isGameEnabled":true,"isMusicEnabled":true}'),
-    (4, 'clara_cine', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Clara Santoso', 'clara@omnishelf.app', 'https://ui-avatars.com/api/?name=Clara+Santoso&background=BE123C&color=fff&size=256', 'Pecinta sinema Christopher Nolan, Studio Ghibli, dan lagu pop modern.', '{"isBooksEnabled":true,"isMovieEnabled":true,"isGameEnabled":true,"isMusicEnabled":true}'),
-    (5, 'bagas_beats', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Bagas Mahendra', 'bagas@omnishelf.app', 'https://ui-avatars.com/api/?name=Bagas+Mahendra&background=B45309&color=fff&size=256', 'Penggemar lagu elektronik, rock alternatif, dan penikmat game indie.', '{"isBooksEnabled":false,"isMovieEnabled":false,"isGameEnabled":true,"isMusicEnabled":true}'),
-    (6, 'siti_lit', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Siti Rahmawati', 'siti@omnishelf.app', 'https://ui-avatars.com/api/?name=Siti+Rahmawati&background=1D4ED8&color=fff&size=256', 'Suka sastra Indonesia, thriller psikologis, dan drama menyentuh.', '{"isBooksEnabled":true,"isMovieEnabled":true,"isGameEnabled":false,"isMusicEnabled":false}');
+INSERT INTO users (id, username, password, name, email, avatar_url, bio, show_wishlist, show_in_progress, show_completed) VALUES
+    (1, 'rakha_dev', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rakha Pratama', 'rakha@omnishelf.app', 'https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256', 'Penggemar berat Sci-Fi, Cyberpunk, dan RPG dengan cerita mendalam.', 1, 1, 1),
+    (2, 'nadia_reads', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Nadia Kusuma', 'nadia@omnishelf.app', 'https://ui-avatars.com/api/?name=Nadia+Kusuma&background=6D28D9&color=fff&size=256', 'Pembaca novel fiksi sejarah & fantasi. Sering dengerin lagu pop dan indie lokal sambil baca.', 1, 1, 1),
+    (3, 'dimas_play', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dimas Wijaya', 'dimas@omnishelf.app', 'https://ui-avatars.com/api/?name=Dimas+Wijaya&background=0F766E&color=fff&size=256', 'Pemain Soulslike, roguelike, dan penikmat film aksi/thriller.', 0, 1, 1),
+    (4, 'clara_cine', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Clara Santoso', 'clara@omnishelf.app', 'https://ui-avatars.com/api/?name=Clara+Santoso&background=BE123C&color=fff&size=256', 'Pecinta sinema Christopher Nolan, Studio Ghibli, dan lagu pop modern.', 1, 1, 1),
+    (5, 'bagas_beats', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Bagas Mahendra', 'bagas@omnishelf.app', 'https://ui-avatars.com/api/?name=Bagas+Mahendra&background=B45309&color=fff&size=256', 'Penggemar lagu elektronik, rock alternatif, dan penikmat game indie.', 1, 0, 1),
+    (6, 'siti_lit', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Siti Rahmawati', 'siti@omnishelf.app', 'https://ui-avatars.com/api/?name=Siti+Rahmawati&background=1D4ED8&color=fff&size=256', 'Suka sastra Indonesia, thriller psikologis, dan drama menyentuh.', 0, 1, 1);
 
 -- ==========================================
 -- SEED DATA: FOLLOWERS (16 rows)
@@ -616,71 +616,71 @@ INSERT INTO genres_media (genre_id, media_items_id) VALUES
 -- SEED DATA: SHELF (66 rows)
 -- ==========================================
 INSERT INTO shelf (id_user, id_media, status, completed_at) VALUES
-    (1, 1, 'completed', '2026-10-12 21:30:00'),
-    (1, 2, 'completed', '2026-10-18 22:15:00'),
-    (1, 11, 'completed', '2026-10-25 19:00:00'),
+    (1, 1, 'finished', '2026-10-12 21:30:00'),
+    (1, 2, 'finished', '2026-10-18 22:15:00'),
+    (1, 11, 'finished', '2026-10-25 19:00:00'),
     (1, 18, 'in_progress', NULL),
-    (1, 21, 'completed', '2026-11-01 15:40:00'),
-    (1, 31, 'completed', '2026-11-05 23:10:00'),
+    (1, 21, 'finished', '2026-11-01 15:40:00'),
+    (1, 31, 'finished', '2026-11-05 23:10:00'),
     (1, 32, 'in_progress', NULL),
     (1, 38, 'wishlist', NULL),
-    (2, 6, 'completed', '2026-09-20 14:20:00'),
-    (2, 15, 'completed', '2026-10-05 20:45:00'),
-    (2, 16, 'completed', '2026-10-22 18:30:00'),
-    (2, 17, 'completed', '2026-11-02 16:00:00'),
+    (2, 6, 'finished', '2026-09-20 14:20:00'),
+    (2, 15, 'finished', '2026-10-05 20:45:00'),
+    (2, 16, 'finished', '2026-10-22 18:30:00'),
+    (2, 17, 'finished', '2026-11-02 16:00:00'),
     (2, 20, 'in_progress', NULL),
-    (2, 26, 'completed', '2026-11-08 21:00:00'),
-    (2, 27, 'completed', '2026-11-10 19:15:00'),
+    (2, 26, 'finished', '2026-11-08 21:00:00'),
+    (2, 27, 'finished', '2026-11-10 19:15:00'),
     (2, 12, 'wishlist', NULL),
-    (3, 3, 'completed', '2026-10-01 22:00:00'),
-    (3, 4, 'completed', '2026-10-09 20:00:00'),
-    (3, 8, 'completed', '2026-10-15 23:00:00'),
-    (3, 29, 'completed', '2026-10-29 17:30:00'),
-    (3, 32, 'completed', '2026-11-04 01:15:00'),
-    (3, 34, 'completed', '2026-11-11 22:45:00'),
+    (3, 3, 'finished', '2026-10-01 22:00:00'),
+    (3, 4, 'finished', '2026-10-09 20:00:00'),
+    (3, 8, 'finished', '2026-10-15 23:00:00'),
+    (3, 29, 'finished', '2026-10-29 17:30:00'),
+    (3, 32, 'finished', '2026-11-04 01:15:00'),
+    (3, 34, 'finished', '2026-11-11 22:45:00'),
     (3, 37, 'in_progress', NULL),
     (3, 40, 'wishlist', NULL),
-    (4, 2, 'completed', '2026-09-28 21:00:00'),
-    (4, 5, 'completed', '2026-10-14 20:30:00'),
-    (4, 7, 'completed', '2026-10-26 19:45:00'),
-    (4, 9, 'completed', '2026-11-03 18:00:00'),
-    (4, 10, 'completed', '2026-11-09 21:20:00'),
-    (4, 25, 'completed', '2026-11-12 22:10:00'),
+    (4, 2, 'finished', '2026-09-28 21:00:00'),
+    (4, 5, 'finished', '2026-10-14 20:30:00'),
+    (4, 7, 'finished', '2026-10-26 19:45:00'),
+    (4, 9, 'finished', '2026-11-03 18:00:00'),
+    (4, 10, 'finished', '2026-11-09 21:20:00'),
+    (4, 25, 'finished', '2026-11-12 22:10:00'),
     (4, 35, 'in_progress', NULL),
-    (5, 21, 'completed', '2026-10-20 16:00:00'),
-    (5, 22, 'completed', '2026-10-19 23:00:00'),
-    (5, 23, 'completed', '2026-10-27 21:30:00'),
-    (5, 28, 'completed', '2026-11-06 20:00:00'),
-    (5, 30, 'completed', '2026-11-13 15:00:00'),
-    (5, 35, 'completed', '2026-11-15 22:00:00'),
+    (5, 21, 'finished', '2026-10-20 16:00:00'),
+    (5, 22, 'finished', '2026-10-19 23:00:00'),
+    (5, 23, 'finished', '2026-10-27 21:30:00'),
+    (5, 28, 'finished', '2026-11-06 20:00:00'),
+    (5, 30, 'finished', '2026-11-13 15:00:00'),
+    (5, 35, 'finished', '2026-11-15 22:00:00'),
     (5, 36, 'in_progress', NULL),
-    (6, 5, 'completed', '2026-10-11 19:30:00'),
-    (6, 13, 'completed', '2026-10-20 21:15:00'),
-    (6, 16, 'completed', '2026-11-01 20:00:00'),
-    (6, 19, 'completed', '2026-11-14 17:45:00'),
+    (6, 5, 'finished', '2026-10-11 19:30:00'),
+    (6, 13, 'finished', '2026-10-20 21:15:00'),
+    (6, 16, 'finished', '2026-11-01 20:00:00'),
+    (6, 19, 'finished', '2026-11-14 17:45:00'),
     (6, 14, 'wishlist', NULL),
-    (1, 42, 'completed', '2026-04-02 20:15:00'),
-    (1, 63, 'completed', '2026-06-10 22:40:00'),
+    (1, 42, 'finished', '2026-04-02 20:15:00'),
+    (1, 63, 'finished', '2026-06-10 22:40:00'),
     (1, 60, 'in_progress', NULL),
     (1, 68, 'in_progress', NULL),
-    (2, 47, 'completed', '2026-01-12 19:00:00'),
-    (2, 48, 'completed', '2026-04-05 16:30:00'),
-    (2, 57, 'completed', '2026-03-19 21:00:00'),
-    (2, 69, 'completed', '2026-05-14 18:20:00'),
-    (3, 44, 'completed', '2026-01-25 22:00:00'),
-    (3, 60, 'completed', '2026-11-10 23:30:00'),
-    (3, 61, 'completed', '2026-03-15 21:45:00'),
-    (3, 62, 'completed', '2026-02-28 20:10:00'),
+    (2, 47, 'finished', '2026-01-12 19:00:00'),
+    (2, 48, 'finished', '2026-04-05 16:30:00'),
+    (2, 57, 'finished', '2026-03-19 21:00:00'),
+    (2, 69, 'finished', '2026-05-14 18:20:00'),
+    (3, 44, 'finished', '2026-01-25 22:00:00'),
+    (3, 60, 'finished', '2026-11-10 23:30:00'),
+    (3, 61, 'finished', '2026-03-15 21:45:00'),
+    (3, 62, 'finished', '2026-02-28 20:10:00'),
     (3, 66, 'in_progress', NULL),
-    (4, 41, 'completed', '2026-07-24 21:00:00'),
-    (4, 42, 'completed', '2026-04-11 19:30:00'),
-    (4, 43, 'completed', '2026-01-04 20:00:00'),
-    (4, 46, 'completed', '2026-02-18 18:45:00'),
-    (5, 49, 'completed', '2026-02-01 17:00:00'),
-    (5, 50, 'completed', '2026-05-02 22:15:00'),
-    (5, 52, 'completed', '2026-02-10 15:30:00'),
-    (5, 64, 'completed', '2026-04-22 23:00:00'),
-    (6, 44, 'completed', '2026-03-08 20:00:00'),
+    (4, 41, 'finished', '2026-07-24 21:00:00'),
+    (4, 42, 'finished', '2026-04-11 19:30:00'),
+    (4, 43, 'finished', '2026-01-04 20:00:00'),
+    (4, 46, 'finished', '2026-02-18 18:45:00'),
+    (5, 49, 'finished', '2026-02-01 17:00:00'),
+    (5, 50, 'finished', '2026-05-02 22:15:00'),
+    (5, 52, 'finished', '2026-02-10 15:30:00'),
+    (5, 64, 'finished', '2026-04-22 23:00:00'),
+    (6, 44, 'finished', '2026-03-08 20:00:00'),
     (6, 69, 'in_progress', NULL);
 
 -- ==========================================
@@ -772,6 +772,106 @@ INSERT INTO reviews (id_user, id_media, rating, comment) VALUES
     (3, 67, 5, 'RPG sejarah paling imersif. Detail kehidupan abad pertengahan dan kebebasan quest-nya luar biasa.'),
     (1, 68, 4, 'Tegang banget saat ekstraksi sambil menghindari mesin raksasa ARC. Desain audionya top-notch!'),
     (2, 69, 5, 'Suzanne Collins berhasil bikin kisah masa muda Haymitch terasa sangat memilukan dan penuh kritik tajam.');
+
+-- ==========================================
+-- SEED DATA: COLLECTIONS (7 rows)
+-- ==========================================
+INSERT INTO collections (id, name, description, user_id, visibility) VALUES
+    (1, 'Cyberpunk & Sci-Fi Essentials', 'Kumpulan film, buku, dan game bertema cyberpunk serta fiksi ilmiah wajib dinikmati.', 1, 'public'),
+    (2, 'RPG Epik dengan Cerita Dalam', 'Daftar game RPG favorit dengan world-building kuat dan pilihan cerita bermakna.', 1, 'private'),
+    (3, 'Bacaan Santai & Lagu Gerimis', 'Kombinasi novel menyentuh dan lagu pop/indie Indonesia untuk menemani sore hari.', 2, 'public'),
+    (4, 'Soulslike & Roguelike Favorit', 'Game penuh tantangan dengan pertarungan bos intens dan replayability tinggi.', 3, 'public'),
+    (5, 'Maraton Christopher Nolan', 'Koleksi film-film terbaik karya Christopher Nolan dari masa ke masa.', 4, 'public'),
+    (6, 'Indie Vibes & Late Night Synth', 'Lagu elektronik, indie rock, dan game indie pilihan untuk suasana malam hari.', 5, 'private'),
+    (7, 'Thriller Psikologis & Distopia', 'Karya penuh misteri, plot twist, dan kritik sosial yang bikin terus berpikir.', 6, 'public');
+
+-- ==========================================
+-- SEED DATA: COLLECTION_ITEMS (36 rows)
+-- ==========================================
+INSERT INTO collection_items (collection_id, media_id) VALUES
+    -- Collection 1: Cyberpunk & Sci-Fi Essentials (Rakha)
+    (1, 1),
+    (1, 8),
+    (1, 11),
+    (1, 12),
+    (1, 18),
+    (1, 31),
+    -- Collection 2: RPG Epik dengan Cerita Dalam (Rakha)
+    (2, 32),
+    (2, 33),
+    (2, 38),
+    (2, 63),
+    -- Collection 3: Bacaan Santai & Lagu Gerimis (Nadia)
+    (3, 15),
+    (3, 16),
+    (3, 17),
+    (3, 26),
+    (3, 27),
+    (3, 57),
+    -- Collection 4: Soulslike & Roguelike Favorit (Dimas)
+    (4, 32),
+    (4, 34),
+    (4, 35),
+    (4, 62),
+    (4, 64),
+    -- Collection 5: Maraton Christopher Nolan (Clara)
+    (5, 2),
+    (5, 3),
+    (5, 4),
+    (5, 41),
+    -- Collection 6: Indie Vibes & Late Night Synth (Bagas)
+    (6, 21),
+    (6, 22),
+    (6, 23),
+    (6, 35),
+    (6, 36),
+    (6, 49),
+    -- Collection 7: Thriller Psikologis & Distopia (Siti)
+    (7, 5),
+    (7, 13),
+    (7, 19),
+    (7, 44),
+    (7, 69);
+
+-- ==========================================
+-- SEED DATA: PERSONAL_NOTES (10 rows)
+-- ==========================================
+INSERT INTO personal_notes (id, user_id, media_id, notes) VALUES
+    (1, 1, 1, 'Perhatikan transisi warna oranye Las Vegas di babak ketiga — referensi palet warna bagus buat proyek UI tema cyberpunk.'),
+    (2, 1, 11, 'Kutipan favorit bab 1: "The sky above the port was the color of television, tuned to a dead channel."'),
+    (3, 1, 31, 'Build Netrunner + Smart SMG paling enak di patch terbaru. Jangan lupa selesaikan quest Peralez sebelum Point of No Return.'),
+    (4, 2, 16, 'Sampai halaman 210, perpindahan sudut pandang ke Asmara Jati bikin alurnya makin emosional. Siapkan tisu sebelum lanjut baca.'),
+    (5, 2, 15, 'Cocok banget dibaca sambil putar playlist lagu akustik Indonesia. Catat detail simbolisme hutan dan surat-surat Naoko.'),
+    (6, 3, 32, 'Bos Malenia akhirnya tumbang di percobaan ke-27 pakai build Bleed Katana. Lanjut eksplorasi area Haligtree.'),
+    (7, 3, 62, 'Ingat lokasi bench tersembunyi di dekat gerbang Pharloom bagian timur sebelum lawan bos berikutnya.'),
+    (8, 4, 2, 'Tonton ulang lagi di layar besar — cek detail teori relativitas waktu di planet Miller (1 jam = 7 tahun di Bumi).'),
+    (9, 5, 35, 'Kombinasi Charm favorit buat Pantheon: Unbreakable Strength, Quick Slash, Shaman Stone, dan Steady Body.'),
+    (10, 6, 13, 'Catat konsep Newspeak dan Doublethink di Bagian 1 untuk bahan diskusi klub buku akhir pekan.');
+
+-- ==========================================
+-- SEED DATA: ACTIVITIES (20 rows)
+-- ==========================================
+INSERT INTO activities (user_id, media_id, action_type, review_id, created_at) VALUES
+    (2, 69, 'wishlist', NULL, '2026-11-27 18:45:00'),
+    (2, 16, 'review', (SELECT id FROM reviews WHERE id_user = 2 AND id_media = 16 LIMIT 1), '2026-11-27 17:30:00'),
+    (4, 41, 'finished', NULL, '2026-11-27 16:10:00'),
+    (4, 41, 'review', (SELECT id FROM reviews WHERE id_user = 4 AND id_media = 41 LIMIT 1), '2026-11-27 16:15:00'),
+    (3, 62, 'in_progress', NULL, '2026-11-27 15:00:00'),
+    (5, 21, 'review', (SELECT id FROM reviews WHERE id_user = 5 AND id_media = 21 LIMIT 1), '2026-11-27 14:20:00'),
+    (1, 31, 'finished', NULL, '2026-11-27 13:05:00'),
+    (1, 31, 'review', (SELECT id FROM reviews WHERE id_user = 1 AND id_media = 31 LIMIT 1), '2026-11-27 13:12:00'),
+    (6, 44, 'finished', NULL, '2026-11-27 11:40:00'),
+    (6, 44, 'review', (SELECT id FROM reviews WHERE id_user = 6 AND id_media = 44 LIMIT 1), '2026-11-27 11:50:00'),
+    (3, 60, 'finished', NULL, '2026-11-26 22:15:00'),
+    (3, 60, 'review', (SELECT id FROM reviews WHERE id_user = 3 AND id_media = 60 LIMIT 1), '2026-11-26 22:30:00'),
+    (5, 64, 'finished', NULL, '2026-11-26 20:00:00'),
+    (5, 64, 'review', (SELECT id FROM reviews WHERE id_user = 5 AND id_media = 64 LIMIT 1), '2026-11-26 20:10:00'),
+    (2, 47, 'finished', NULL, '2026-11-26 19:00:00'),
+    (4, 42, 'wishlist', NULL, '2026-11-26 17:45:00'),
+    (1, 63, 'in_progress', NULL, '2026-11-26 16:20:00'),
+    (6, 69, 'in_progress', NULL, '2026-11-26 15:10:00'),
+    (4, 2, 'review', (SELECT id FROM reviews WHERE id_user = 4 AND id_media = 2 LIMIT 1), '2026-11-26 12:30:00'),
+    (1, 1, 'review', (SELECT id FROM reviews WHERE id_user = 1 AND id_media = 1 LIMIT 1), '2026-11-26 10:00:00');
 
 COMMIT;
 

@@ -1,0 +1,2104 @@
+# Dokumentasi Web Service API — OmniShelf
+
+Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShelf** (`ws/`). Dokumentasi ini mencakup arsitektur kode, cara kerja internal, parameter, cara penggunaan (`cURL` / Postman / Android Volley), serta contoh output JSON yang dihasilkan.
+
+---
+
+## Daftar Isi
+
+1. [Gambaran Umum & Arsitektur Kode](#1-gambaran-umum--arsitektur-kode)
+2. [Ringkasan Endpoint](#2-ringkasan-endpoint)
+3. [Skema JSON `metadata`](#3-skema-json-metadata)
+4. [Detail Endpoint](#4-detail-endpoint)
+   - [4.1 Register User (`register.php`)](#41-register-user-registerphp)
+   - [4.2 Login User (`login.php`)](#42-login-user-loginphp)
+   - [4.3 Ambil Profil Publik User (`get_profile.php`)](#43-ambil-profil-publik-user-get_profilephp)
+   - [4.4 Ambil Data Followers / Following (`get_followers.php`)](#44-ambil-data-followers--following-get_followersphp)
+   - [4.5 Ambil Daftar Genre (`get_genre.php`)](#45-ambil-daftar-genre-get_genrephp)
+   - [4.6 Ambil Daftar Media (`get_media.php`)](#46-ambil-daftar-media-get_mediaphp)
+   - [4.7 Ambil Detail Media (`get_media_details.php`)](#47-ambil-detail-media-get_media_detailsphp)
+   - [4.8 Ambil Daftar Review (`get_reviews.php`)](#48-ambil-daftar-review-get_reviewsphp)
+   - [4.9 Tambah Review (`add_reviews.php`)](#49-tambah-review-add_reviewsphp)
+   - [4.10 Update Review (`update_reviews.php`)](#410-update-review-update_reviewsphp)
+   - [4.11 Hapus Review (`delete_reviews.php`)](#411-hapus-review-delete_reviewsphp)
+   - [4.12 Ambil Daftar Shelf (`get_shelf.php`)](#412-ambil-daftar-shelf-get_shelfphp)
+   - [4.13 Tambah Item ke Shelf (`add_to_shelf.php`)](#413-tambah-item-ke-shelf-add_to_shelfphp)
+   - [4.14 Update Status Shelf (`update_shelf.php`)](#414-update-status-shelf-update_shelfphp)
+   - [4.15 Buat Collection (`create_collection.php`)](#415-buat-collection-create_collectionphp)
+   - [4.16 Ambil Daftar Collection (`get_collection.php`)](#416-ambil-daftar-collection-get_collectionphp)
+   - [4.17 Update Collection (`update_collection.php`)](#417-update-collection-update_collectionphp)
+   - [4.18 Hapus Collection (`delete_collection.php`)](#418-hapus-collection-delete_collectionphp)
+   - [4.19 Tambah Media ke Collection (`add_to_collection.php`)](#419-tambah-media-ke-collection-add_to_collectionphp)
+   - [4.20 Hapus Media dari Collection (`remove_from_collection.php`)](#420-hapus-media-dari-collection-remove_from_collectionphp)
+   - [4.21 Ambil Social Feeds (`get_feeds.php`)](#421-ambil-social-feeds-get_feedsphp)
+   - [4.22 Ganti Password (`update_password.php`)](#422-ganti-password-update_passwordphp)
+   - [4.23 Ambil Detail Akun Lengkap (`get_account_detail.php`)](#423-ambil-detail-akun-lengkap-get_account_detailphp)
+   - [4.24 Update Profil User (`update_profile.php`)](#424-update-profil-user-update_profilephp)
+5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
+
+---
+
+## 1. Gambaran Umum & Arsitektur Kode
+
+### Base URL
+Ganti `{BASE_URL}` sesuai environment tempat file PHP dijalankan:
+- **Lokal (XAMPP/Laragon)**: `http://localhost/UAS_NMP/ws`
+- **Emulator Android (AVD)**: `http://10.0.2.2/UAS_NMP/ws`
+- **Hosting UBAYA**: `https://ubaya.xyz/native/160424057` *(sesuaikan dengan path folder upload Anda)*
+
+### Pola Standar & Class `Koneksi` (`koneksi.php`)
+Seluruh pengaturan header CORS/JSON, error reporting, dan koneksi MySQL dipusatkan di class **`Koneksi`** (`ws/koneksi.php`) sehingga tidak perlu ditulis ulang di setiap endpoint:
+
+```php
+require_once __DIR__ . '/koneksi.php';
+
+$koneksi = new Koneksi();
+$c = $koneksi->getConnection();
+```
+
+1. **Header CORS & JSON**: Diatur otomatis di constructor `Koneksi`, mengizinkan akses lintas domain (`*`) dan memastikan seluruh output bertipe `application/json` dengan encoding `UTF-8`.
+2. **Error Suppression + Strict MySQLi**: `error_reporting(0)` mencegah *PHP warning/notice* merusak struktur JSON, sedangkan `MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT` mengubah error SQL menjadi `mysqli_sql_exception` agar dapat ditangkap oleh blok `try/catch` dan dikembalikan sebagai JSON error yang rapi.
+3. **Koneksi & Charset (Terpusat di `koneksi.php`)**:
+   - Menggunakan `new mysqli(...)` diikuti `$this->conn->set_charset("utf8mb4");` agar karakter Unicode/emoji pada bio, review, dan judul media tersimpan dan terbaca utuh.
+   - Untuk berpindah antara server hosting (`hybrid_160424057`) dan database lokal (`omnishelf_db`), cukup ubah konfigurasi kredensial di satu file saja: **`ws/koneksi.php`**.
+4. **Prepared Statements**: Seluruh parameter input diikat menggunakan `?` dan `$stmt->bind_param(...)` untuk mencegah *SQL Injection*.
+5. **Type Casting & Auto JSON Decode**:
+   - Kolom numerik (`id`, `rating`, `release_year`, `followers_count`, `avg_rating`, dll.) di-cast ke `int` atau `float` sehingga tidak terkirim sebagai string pada JSON.
+   - Kolom `metadata` (tabel `media_items`) yang tersimpan sebagai JSON string di MySQL otomatis di-decode menggunakan `json_decode(..., true)` bila valid JSON, dan tetap dikembalikan sebagai string bila bukan JSON.
+
+### Format Response Standar
+
+Semua endpoint mengembalikan JSON dengan key utama `"status"`:
+
+- **Sukses (GET / Read)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [ ... ]
+  }
+  ```
+- **Sukses (POST / Write / Auth)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Pesan keberhasilan",
+    "data": { ... }
+  }
+  ```
+- **Gagal / Error**:
+  ```json
+  {
+    "status": "ERROR",
+    "message": "Penjelasan error"
+  }
+  ```
+
+### Akun Dummy dari `seeder.sql`
+Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dimas_play`, `clara_cine`, `bagas_beats`, `siti_lit`) dengan password default: **`password`** (tersimpan dalam bentuk hash bcrypt `$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi`).
+
+---
+
+## 2. Ringkasan Endpoint
+
+| No | Endpoint | Method | Fungsi | Parameter Utama |
+|---|---|---|---|---|
+| 1 | `register.php` | `POST` | Mendaftarkan user baru | `username`, `password`, `name`, `email`, *(opsional)* `avatar_url`, `bio` |
+| 2 | `login.php` | `POST` | Autentikasi user | `username` (atau `email`), `password` |
+| 3 | `get_profile.php` | `GET` / `POST` | Profil publik user (tanpa `email`/`created_at`) + jumlah followers, review, & collection public | *(opsional)* `id` (`user_id`), `username`, `search`, `limit` |
+| 4 | `get_followers.php` | `GET` / `POST` | Daftar followers / following user | *(opsional)* `id_user`, `type` (`followers`/`following`), `limit` |
+| 5 | `get_genre.php` | `GET` / `POST` | Daftar seluruh genre atau genre milik media | *(opsional)* `id`, `id_media`, `limit` |
+| 6 | `get_media.php` | `GET` / `POST` | Daftar ringkas katalog media (untuk list/grid) | *(opsional)* `id`, `type`/`category` (multi), `genre_id`/`genre_ids` (multi), `search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `limit` |
+| 7 | `get_media_details.php` | `GET` / `POST` | Detail lengkap media + data personal user (`my_rating`, `my_review`, `shelf_status`, `collection_ids`, `personal_notes`) | *(opsional)* semua filter `get_media.php` + `user_id`, `show_extended` (`true`/`false`) |
+| 8 | `get_reviews.php` | `GET` / `POST` | Daftar review beserta info user & media | *(opsional)* `id_media`, `id_user`, `limit` |
+| 9 | `add_reviews.php` | `POST` | Menambahkan review baru + sinkronisasi rating media | `id_user` (`user_id`), `id_media` (`media_id`), `rating` (1–5), *(opsional)* `comment` |
+| 10 | `update_reviews.php` | `POST` | Mengubah rating/komentar review + sinkronisasi rating media | `id` atau (`id_user` + `id_media`), serta `rating` (1–5) dan/atau `comment` |
+| 11 | `delete_reviews.php` | `POST` / `GET` | Menghapus review + sinkronisasi rating media | `id` atau (`id_user` + `id_media`) |
+| 12 | `get_shelf.php` | `GET` / `POST` | Daftar shelf per status (`wishlist`, `in_progress`, `finished`) dengan struktur seragam seperti `get_collection.php` + kontrol privasi `viewer_id` | `user_id` (`id_user`), *(opsional)* `viewer_id`, `status`, `visibility`, `show_extended` (default `false`), `include_items`, plus filter/sort item (`type`/`category`, `genre_id`/`genre_ids`, `item_search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `item_limit`) |
+| 13 | `add_to_shelf.php` | `POST` | Menambahkan media ke shelf user | `id_user`, `id_media`, *(opsional)* `status` |
+| 14 | `update_shelf.php` | `POST` | Mengubah status media di shelf user | `id_user`, `id_media`, `status` |
+| 15 | `create_collection.php` | `POST` | Membuat koleksi baru | `user_id`, `name`, *(opsional)* `description`, `visibility` (`public`/`private`) |
+| 16 | `get_collection.php` | `GET` / `POST` | Daftar koleksi ringkas (`show_extended=false`) atau lengkap beserta `items` (dengan kontrol privasi `viewer_id`) | *(opsional)* `id`, `user_id`, `viewer_id`, `visibility`, `search`, `show_extended` (default `false`), `include_items`, `limit`, plus filter/sort item (`type`/`category`, `genre_id`/`genre_ids`, `item_search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `item_limit`) |
+| 17 | `update_collection.php` | `POST` | Mengubah nama, deskripsi, atau visibility koleksi | `id`, *(opsional)* `user_id`, `name`, `description`, `visibility` |
+| 18 | `delete_collection.php` | `POST` / `GET` | Menghapus koleksi beserta seluruh item di dalamnya | `id`, *(opsional)* `user_id` |
+| 19 | `add_to_collection.php` | `POST` | Menambahkan media ke dalam koleksi | `collection_id`, `media_id`, *(opsional)* `user_id` |
+| 20 | `remove_from_collection.php` | `POST` / `GET` | Menghapus media dari koleksi | `collection_id`, `media_id`, *(opsional)* `user_id` |
+| 21 | `get_feeds.php` | `GET` / `POST` | Social feed aktivitas teman yang di-follow (`wishlist`, `in_progress`, `finished`, `review`) | `user_id`, *(opsional)* `action_type` (multi), `include_self`, `limit`, `offset` |
+| 22 | `update_password.php` | `POST` | Mengubah password akun user | `user_id` (atau `username`/`email`), `old_password`, `new_password`, *(opsional)* `confirm_password` |
+| 23 | `get_account_detail.php` | `GET` / `POST` | Detail akun lengkap milik user (termasuk `email`, `created_at`, & statistik lengkap) | `user_id` (`id_user`/`id`), atau `username`, atau `email` |
+| 24 | `update_profile.php` | `POST` | Memperbarui profil dan pengaturan privasi shelf user | `user_id` (`id_user`/`id`), *(opsional, min. 1)* `username`, `name`, `email`, `avatar_url`, `bio`, `show_wishlist`, `show_in_progress`, `show_completed` |
+
+---
+
+## 3. Skema JSON `metadata`
+
+### `media_items.metadata` (berbeda per `type`)
+- **`movie`**: `duration_minutes`, `external_url`, `trailer_url`, `cast`, `age_rating`, `studio`
+- **`book`**: `publisher`, `page_count`, `isbn`, `external_url`
+- **`music`**: `duration_seconds`, `external_url`, `record_label`
+- **`game`**: `external_url`, `publisher`, `platform`, `estimated_hours`
+
+---
+
+## 4. Detail Endpoint
+
+### 4.1 Register User (`register.php`)
+
+- **File**: `ws/register.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memastikan 4 field wajib (`username`, `password`, `name`, `email`) dikirim dan tidak kosong.
+2. Memvalidasi format `email` menggunakan `filter_var($email, FILTER_VALIDATE_EMAIL)`.
+3. Mengecek tabel `users` (`WHERE username = ? OR email = ? LIMIT 1`) untuk membedakan pesan error apakah `username` atau `email` yang sudah terpakai.
+4. Melakukan hashing password menggunakan `password_hash($passInput, PASSWORD_DEFAULT)` lalu menjalankan `INSERT INTO users`.
+5. Mengambil `$c->insert_id` dan mengembalikan data profil user baru (tanpa `password`) dengan `followers_count: 0` dan `following_count: 0`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `username` | string | Ya | Username unik (maks. 50 karakter) |
+| `password` | string | Ya | Password plain text (otomatis di-hash di server) |
+| `name` | string | Ya | Nama lengkap (maks. 100 karakter) |
+| `email` | string | Ya | Email valid dan unik (maks. 100 karakter) |
+| `avatar_url` | string | Tidak | URL foto profil (default `NULL`) |
+| `bio` | string | Tidak | Bio singkat user (default `NULL`) |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/register.php" \
+  -d "username=budi_nmp" \
+  -d "password=rahasia123" \
+  -d "name=Budi Santoso" \
+  -d "email=budi@omnishelf.app"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Registration successful",
+    "data": {
+      "id": 7,
+      "username": "budi_nmp",
+      "name": "Budi Santoso",
+      "email": "budi@omnishelf.app",
+      "avatar_url": null,
+      "bio": null,
+      "show_wishlist": true,
+      "show_in_progress": true,
+      "show_completed": true,
+      "followers_count": 0,
+      "following_count": 0
+    }
+  }
+  ```
+- **Error** (field kosong / format email salah / duplikat):
+  ```json
+  { "status": "ERROR", "message": "username, password, name, and email are required" }
+  { "status": "ERROR", "message": "Invalid email format" }
+  { "status": "ERROR", "message": "Username already exists" }
+  { "status": "ERROR", "message": "Email already exists" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan hasil registrasi |
+| `data` | object | Objek profil user yang baru terdaftar |
+| `data.id` | int | ID user hasil auto-increment |
+| `data.username` | string | Username unik user |
+| `data.name` | string | Nama lengkap user |
+| `data.email` | string | Alamat email user |
+| `data.avatar_url` | string \| null | URL foto profil user (`null` jika tidak diisi) |
+| `data.bio` | string \| null | Bio singkat user (`null` jika tidak diisi) |
+| `data.show_wishlist` | boolean | Pengaturan visibilitas aktivitas/shelf `wishlist` (default `true`) |
+| `data.show_in_progress` | boolean | Pengaturan visibilitas aktivitas/shelf `in_progress` (default `true`) |
+| `data.show_completed` | boolean | Pengaturan visibilitas aktivitas/shelf `completed` (default `true`) |
+| `data.followers_count` | int | Jumlah follower awal (`0`) |
+| `data.following_count` | int | Jumlah following awal (`0`) |
+
+---
+
+### 4.2 Login User (`login.php`)
+
+- **File**: `ws/login.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Membaca identifier login dari `$_POST['username']` (atau fallback ke `$_POST['email']`) serta `$_POST['password']`.
+2. Mencari user dengan query `WHERE u.username = ? OR u.email = ? LIMIT 1` sekaligus menghitung `followers_count` (`COUNT(*)` dimana `id_user2 = u.id`) dan `following_count` (`COUNT(*)` dimana `id_user1 = u.id`) lewat subquery.
+3. Memverifikasi password dengan:
+   ```php
+   $isPasswordValid = password_verify($passInput, $user["password"]) || $passInput === $user["password"];
+   ```
+   Mendukung password ter-hash (`password_hash`/seeder bcrypt) maupun plain text untuk kebutuhan testing.
+4. Jika cocok, menghapus key `password` (`unset($user["password"])`), lalu mengembalikan objek user pada `data`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `username` | string | Ya* | Dapat diisi **username** maupun **email** |
+| `email` | string | Opsional* | Alternatif jika client mengirim key `email` alih-alih `username` |
+| `password` | string | Ya | Password akun |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/login.php" \
+  -d "username=rakha_dev" \
+  -d "password=password"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Login successful",
+    "data": {
+      "id": 1,
+      "username": "rakha_dev",
+      "name": "Rakha Pratama",
+      "email": "rakha@omnishelf.app",
+      "avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
+      "bio": "Penggemar berat Sci-Fi, Cyberpunk, dan RPG dengan cerita mendalam.",
+      "show_wishlist": true,
+      "show_in_progress": true,
+      "show_completed": true,
+      "created_at": "2026-11-25 06:39:19",
+      "followers_count": 4,
+      "following_count": 4
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "Invalid username or password" }
+  { "status": "ERROR", "message": "username and password are required" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan hasil autentikasi (`"Login successful"`) |
+| `data` | object | Objek profil user yang berhasil login (tanpa `password`) |
+| `data.id` | int | ID unik user |
+| `data.username` | string | Username user |
+| `data.name` | string | Nama lengkap user |
+| `data.email` | string | Alamat email user |
+| `data.avatar_url` | string \| null | URL foto profil user |
+| `data.bio` | string \| null | Bio singkat user |
+| `data.show_wishlist` | boolean | Apakah aktivitas/shelf `wishlist` user ditampilkan ke publik/follower |
+| `data.show_in_progress` | boolean | Apakah aktivitas/shelf `in_progress` user ditampilkan ke publik/follower |
+| `data.show_completed` | boolean | Apakah aktivitas/shelf `completed` user ditampilkan ke publik/follower |
+| `data.created_at` | string | Waktu pendaftaran akun (`YYYY-MM-DD HH:MM:SS`) |
+| `data.followers_count` | int | Jumlah user yang mengikuti akun ini |
+| `data.following_count` | int | Jumlah user yang diikuti oleh akun ini |
+
+---
+
+### 4.3 Ambil Profil Publik User (`get_profile.php`)
+
+- **File**: `ws/get_profile.php`
+- **Method**: `GET` atau `POST` (membaca dari `$_REQUEST`)
+
+#### Cara Kerja Kode
+1. Mengambil data profil publik user tanpa informasi pribadi (`password`, `email`, dan `created_at` tidak disertakan).
+2. Menambahkan empat subquery statistik per user:
+   - `followers_count`: jumlah user yang mengikuti (`f.id_user2 = u.id`).
+   - `following_count`: jumlah user yang diikuti (`f.id_user1 = u.id`).
+   - `reviews_count`: total review yang ditulis user (`r.id_user = u.id`).
+   - `public_collections_count`: jumlah koleksi berstatus `visibility = 'public'` milik user ditambah `+1` untuk masing-masing `show_wishlist`, `show_in_progress`, dan `show_completed` yang bernilai `true` (`1`).
+3. Mendukung filter berdasarkan `id` (`user_id`/`id_user`), `username`, atau pencarian `search` (`username`/`name`), serta opsional `limit`.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` / `user_id` / `id_user` | int | Tidak | Filter berdasarkan ID user tertentu |
+| `username` | string | Tidak | Filter berdasarkan username tertentu (diabaikan jika `id` diisi) |
+| `search` | string | Tidak | Pencarian kata kunci pada `username` atau `name` (diabaikan jika `id`/`username` diisi) |
+| `limit` | int | Tidak | Membatasi jumlah maksimum profil yang dikembalikan (`LIMIT ?`, harus > 0) |
+
+#### Cara Penggunaan
+```bash
+# Ambil semua profil publik
+curl "{BASE_URL}/get_profile.php"
+
+# Ambil profil publik user dengan id = 1
+curl "{BASE_URL}/get_profile.php?id=1"
+
+# Cari user berdasarkan nama/username
+curl "{BASE_URL}/get_profile.php?search=rakha&limit=10"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "username": "rakha_dev",
+        "name": "Rakha Pratama",
+        "avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
+        "bio": "Penggemar berat Sci-Fi, Cyberpunk, dan RPG dengan cerita mendalam.",
+        "show_wishlist": true,
+        "show_in_progress": true,
+        "show_completed": true,
+        "followers_count": 4,
+        "following_count": 4,
+        "reviews_count": 17,
+        "public_collections_count": 4
+      }
+    ]
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar profil publik user |
+| `data[].id` | int | ID unik user |
+| `data[].username` | string | Username user |
+| `data[].name` | string | Nama lengkap user |
+| `data[].avatar_url` | string \| null | URL foto profil user |
+| `data[].bio` | string \| null | Bio singkat user |
+| `data[].show_wishlist` | boolean | Pengaturan visibilitas `wishlist` user |
+| `data[].show_in_progress` | boolean | Pengaturan visibilitas `in_progress` user |
+| `data[].show_completed` | boolean | Pengaturan visibilitas `completed` user |
+| `data[].followers_count` | int | Jumlah follower user |
+| `data[].following_count` | int | Jumlah following user |
+| `data[].reviews_count` | int | Jumlah total review yang ditulis user |
+| `data[].public_collections_count` | int | Jumlah koleksi publik (`visibility = 'public'`) + 1 per flag `show_wishlist`, `show_in_progress`, `show_completed` yang bernilai `true` |
+
+---
+
+### 4.4 Ambil Data Followers / Following (`get_followers.php`)
+
+- **File**: `ws/get_followers.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+Mengacu pada definisi tabel `followers` di `schema.sql`: `id_user1` adalah **follower** (yang mengikuti) dan `id_user2` adalah **following** (yang diikuti).
+1. **Jika `id_user` dikirim dan `type` = `followers` (default)**:
+   - Melakukan `JOIN users u ON f.id_user1 = u.id WHERE f.id_user2 = ?` untuk mengambil profil seluruh user yang mengikuti `id_user`, diurutkan dari yang terbaru (`f.created_at DESC`).
+2. **Jika `id_user` dikirim dan `type` = `following`**:
+   - Melakukan `JOIN users u ON f.id_user2 = u.id WHERE f.id_user1 = ?` untuk mengambil profil seluruh user yang diikuti oleh `id_user`.
+3. **Jika `id_user` tidak dikirim**:
+   - Mengambil seluruh pasangan relasi pada tabel `followers` dengan 2 kali `JOIN users` (`u1` sebagai follower, `u2` sebagai following).
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id_user` | int | Tidak | ID user target |
+| `type` | string | Tidak | `followers` (default) atau `following` (berlaku jika `id_user` diisi) |
+| `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
+
+#### Cara Penggunaan
+```bash
+# Daftar follower milik user id=1
+curl "{BASE_URL}/get_followers.php?id_user=1"
+
+# Daftar user yang diikuti oleh user id=1 (maksimal 5 data)
+curl "{BASE_URL}/get_followers.php?id_user=1&type=following&limit=5"
+
+# Seluruh relasi followers di database
+curl "{BASE_URL}/get_followers.php"
+```
+
+#### Output yang Dihasilkan
+- **Sukses (dengan `id_user=1`)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 2,
+        "username": "nadia_reads",
+        "name": "Nadia Kusuma",
+        "avatar_url": "https://ui-avatars.com/api/?name=Nadia+Kusuma&background=6D28D9&color=fff&size=256",
+        "bio": "Pembaca novel fiksi sejarah & fantasi. Sering dengerin lagu pop dan indie lokal sambil baca.",
+        "followed_at": "2026-11-25 06:39:19"
+      }
+    ]
+  }
+  ```
+- **Sukses (tanpa `id_user`)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "follower_id": 1,
+        "follower_username": "rakha_dev",
+        "follower_name": "Rakha Pratama",
+        "follower_avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
+        "following_id": 2,
+        "following_username": "nadia_reads",
+        "following_name": "Nadia Kusuma",
+        "following_avatar_url": "https://ui-avatars.com/api/?name=Nadia+Kusuma&background=6D28D9&color=fff&size=256",
+        "created_at": "2026-11-25 06:39:19"
+      }
+    ]
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+**Jika parameter `id_user` dikirim (`type=followers` atau `type=following`)**:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar user follower atau following |
+| `data[].id` | int | ID user terkait |
+| `data[].username` | string | Username user terkait |
+| `data[].name` | string | Nama lengkap user terkait |
+| `data[].avatar_url` | string \| null | URL foto profil user terkait |
+| `data[].bio` | string \| null | Bio singkat user terkait |
+| `data[].followed_at` | string | Waktu mulai follow (`YYYY-MM-DD HH:MM:SS`) |
+
+**Jika parameter `id_user` tidak dikirim**:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Seluruh pasangan relasi follow di database |
+| `data[].follower_id` | int | ID user yang mengikuti (`id_user1`) |
+| `data[].follower_username` | string | Username follower |
+| `data[].follower_name` | string | Nama lengkap follower |
+| `data[].follower_avatar_url` | string \| null | URL avatar follower |
+| `data[].following_id` | int | ID user yang diikuti (`id_user2`) |
+| `data[].following_username` | string | Username user yang diikuti |
+| `data[].following_name` | string | Nama lengkap user yang diikuti |
+| `data[].following_avatar_url` | string \| null | URL avatar user yang diikuti |
+| `data[].created_at` | string | Waktu relasi follow dibuat |
+
+---
+
+### 4.5 Ambil Daftar Genre (`get_genre.php`)
+
+- **File**: `ws/get_genre.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Jika `id_media` dikirim (> 0), menjalankan query `JOIN genres_media` untuk mengambil seluruh genre milik media tersebut (`ORDER BY g.name ASC`).
+2. Jika `id` dikirim (> 0), mengambil satu genre berdasarkan `id`.
+3. Jika tanpa parameter, mengambil seluruh daftar genre dari tabel `genres` diurutkan alfabetis (`ORDER BY name ASC`).
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id_media` | int | Tidak | Mengambil daftar genre dari media tertentu |
+| `id` | int | Tidak | Mengambil satu genre berdasarkan ID (diabaikan jika `id_media` diisi) |
+| `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
+
+#### Cara Penggunaan
+```bash
+# Semua genre
+curl "{BASE_URL}/get_genre.php"
+
+# Ambil 10 genre pertama
+curl "{BASE_URL}/get_genre.php?limit=10"
+
+# Genre milik media id=1
+curl "{BASE_URL}/get_genre.php?id_media=1"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      { "id": 8, "name": "Action" },
+      { "id": 9, "name": "Adventure" },
+      { "id": 19, "name": "Animation" }
+    ]
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar genre |
+| `data[].id` | int | ID unik genre |
+| `data[].name` | string | Nama genre |
+
+---
+
+### 4.6 Ambil Daftar Media (`get_media.php`)
+
+- **File**: `ws/get_media.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Endpoint ringan khusus untuk menampilkan daftar/kartu media (`id`, `title`, `type`, `creator`, `release_year`, `cover_url`, `avg_rating`) tanpa query tambahan ke `genres`, `metadata`, `reviews`, `collections`, maupun `personal_notes`.
+2. Membangun klausa `WHERE` secara dinamis berdasarkan parameter filter opsional (`id`, `type`/`category`, `genre_id`/`genre_ids`, `search`, `release_year`, `avg_rating`) menggunakan prepared statement dengan spread operator (`$stmt->bind_param($types, ...$params)`).
+   - **Multiple category (`type` atau `category`)**: Memecah string dipisah koma (misal `movie,game`) maupun array (`type[]=movie&type[]=game`), lalu memfilter dengan `m.type IN (?, ...)`.
+   - **Multiple genre (`genre_id` atau `genre_ids`)**: Memecah string dipisah koma (misal `1,2,3`) maupun array (`genre_id[]=1&genre_id[]=2`), melakukan `JOIN genres_media gm ON m.id = gm.media_items_id`, memfilter dengan `gm.genre_id IN (?, ...)`, dan memakai `SELECT DISTINCT` agar media yang cocok lebih dari satu genre tidak terduplikasi.
+   - Jika `search` dikirim, mencocokkan `%search%` pada kolom `m.title` maupun `m.creator`.
+   - Jika `release_year` dikirim (> 0), memfilter media yang rilis tepat pada tahun tersebut (`m.release_year = ?`).
+   - Jika `avg_rating` dikirim (numerik), memfilter media dengan rata-rata rating minimal sebesar nilai tersebut (`m.avg_rating >= ?`).
+3. Mengurutkan hasil secara aman menggunakan whitelist kolom `sort_by` (`title` -> `m.title`, `year` -> `m.release_year`, `avg_rating` -> `m.avg_rating`, default `m.avg_rating`) dan `direction` (`ascending`/`asc` -> `ASC`, `descending`/`desc` -> `DESC`, default `DESC`), diikuti tie-breaker `m.id DESC`.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | int | Tidak | Filter 1 media berdasarkan ID |
+| `type` / `category` | string / array | Tidak | Filter satu atau beberapa kategori (`movie`, `book`, `music`, `game`), dipisah koma (`movie,game`) atau array (`type[]=movie&type[]=game`) |
+| `genre_id` / `genre_ids` | string / array | Tidak | Filter satu atau beberapa ID genre, dipisah koma (`1,2,3`) atau array (`genre_id[]=1&genre_id[]=2`) |
+| `search` | string | Tidak | Pencarian kata kunci pada `title` atau `creator` |
+| `release_year` | int | Tidak | Filter berdasarkan tahun rilis (`m.release_year = ?`) |
+| `avg_rating` | float | Tidak | Filter rating rata-rata minimal (`m.avg_rating >= ?`), misal `4` atau `4.5` |
+| `sort_by` | string | Tidak | Kolom pengurutan: `title`, `year` (`release_year`), atau `avg_rating` (default `avg_rating`) |
+| `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
+| `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
+
+> Semua filter dapat dikombinasikan sekaligus (misalnya `category=movie,game&genre_id=1,2&release_year=2026&avg_rating=4.5&sort_by=year&direction=descending&limit=10`).
+
+#### Cara Penggunaan
+```bash
+# Semua media (ringkas)
+curl "{BASE_URL}/get_media.php"
+
+# Filter multiple category (movie & game) dan multiple genre (Sci-Fi=1 & Cyberpunk=2), urut judul A-Z, maks 10 hasil
+curl "{BASE_URL}/get_media.php?type=movie,game&genre_id=1,2&sort_by=title&direction=ascending&limit=10"
+
+# Alternatif menggunakan parameter `category` dan format array
+curl "{BASE_URL}/get_media.php?category[]=movie&category[]=book&genre_id[]=1&genre_id[]=3"
+
+# Filter media rilis tahun 2025 dengan avg_rating minimal 4.5, urut rating tertinggi
+curl "{BASE_URL}/get_media.php?release_year=2025&avg_rating=4.5&sort_by=avg_rating&direction=descending"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "title": "Blade Runner 2049",
+        "type": "movie",
+        "creator": "Denis Villeneuve",
+        "release_year": 2017,
+        "cover_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+        "avg_rating": 0
+      }
+    ]
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar ringkas item media |
+| `data[].id` | int | ID unik media |
+| `data[].title` | string | Judul media |
+| `data[].type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
+| `data[].creator` | string | Sutradara, penulis, musisi, atau developer media |
+| `data[].release_year` | int | Tahun rilis media |
+| `data[].cover_url` | string | URL gambar sampul/poster media |
+| `data[].avg_rating` | float | Rata-rata rating dari seluruh review (`0.00`–`5.00`) |
+
+---
+
+### 4.7 Ambil Detail Media (`get_media_details.php`)
+
+- **File**: `ws/get_media_details.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Menerima seluruh parameter *search*, *filter*, *sorting*, dan *limit* yang sama persis dengan `get_media.php`, ditambah 2 parameter khusus: `user_id` dan `show_extended`.
+2. **Mode Ringkas (`show_extended=false` atau `0`)**:
+   - Hanya mengambil dan mengembalikan 8 field: `id`, `title`, `type`, `creator`, `release_year`, `description`, `avg_rating`, `rating_count` tanpa melakukan query relasi tambahan.
+3. **Mode Lengkap (`show_extended=true`, default)**:
+   - Mengambil seluruh field `media_items` (dengan `metadata` otomatis di-decode JSON) + daftar `genres`.
+   - Jika `user_id` dikirim (> 0), melampirkan data personal milik user tersebut:
+     - `my_rating` & `my_review`: dari tabel `reviews` (`id_user = user_id AND id_media = media_id`), atau `null` jika belum pernah review.
+     - `shelf_status`: dari tabel `shelf` (`wishlist`, `in_progress`, `finished`), atau `null` jika belum masuk shelf.
+     - `collection_ids`: JSON array berisi integer `collection_id` milik `user_id` (`collections.user_id = user_id`) yang menyimpan media ini, atau `null` jika tidak ada.
+     - `personal_notes`: JSON array berisi catatan pribadi milik `user_id` pada media ini (`id`, `notes`, `created_at`, `updated_at`), atau `null` jika tidak ada.
+   - Jika `user_id` tidak dikirim, kelima field personal di atas dikembalikan sebagai `null`.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` | int | Tidak | ID user yang sedang login untuk mengambil `my_rating`, `my_review`, `shelf_status`, `collection_ids`, dan `personal_notes` (juga menerima alias `id_user`) |
+| `show_extended` | boolean | Tidak | `true` (default) untuk detail lengkap + data personal; `false` / `0` untuk mengembalikan hanya `id`, `title`, `type`, `creator`, `release_year`, `description`, `avg_rating`, `rating_count` |
+| `id`, `type`/`category`, `genre_id`/`genre_ids`, `search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `limit` | — | Tidak | Sama seperti pada `get_media.php` |
+
+#### Cara Penggunaan
+```bash
+# Detail lengkap media id=1 untuk user_id=1
+curl "{BASE_URL}/get_media_details.php?id=1&user_id=1"
+
+# Detail tanpa field extended (hanya info inti + description + avg_rating + rating_count)
+curl "{BASE_URL}/get_media_details.php?id=1&show_extended=false"
+
+# Daftar detail media dengan filter multiple category & genre untuk user_id=1
+curl "{BASE_URL}/get_media_details.php?type=movie,game&genre_id=1,2&user_id=1&limit=5"
+```
+
+#### Output yang Dihasilkan
+- **Sukses (`show_extended=true`, `id=1&user_id=1`)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "title": "Blade Runner 2049",
+        "type": "movie",
+        "creator": "Denis Villeneuve",
+        "release_year": 2017,
+        "metadata": {
+          "duration_minutes": 164,
+          "external_url": "https://www.netflix.com/search?q=Blade%20Runner%202049",
+          "trailer_url": "https://www.youtube.com/results?search_query=Blade+Runner+2049+Official+Trailer",
+          "cast": "Ryan Gosling, Harrison Ford, Ana de Armas, Jared Leto",
+          "age_rating": "R",
+          "studio": "Warner Bros., Alcon Entertainment"
+        },
+        "description": "Seorang Blade Runner muda bernama K menemukan rahasia lama yang terkubur dan berpotensi menjerumuskan sisa peradaban manusia ke dalam kekacauan, membawanya mencari Rick Deckard yang telah hilang selama 30 tahun.",
+        "cover_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+        "rating_sum": 0,
+        "rating_count": 0,
+        "avg_rating": 0,
+        "created_at": "2026-11-25 06:39:19",
+        "genres": [
+          { "id": 2, "name": "Cyberpunk" },
+          { "id": 5, "name": "Drama" },
+          { "id": 11, "name": "Dystopian" },
+          { "id": 7, "name": "Melancholic" },
+          { "id": 1, "name": "Sci-Fi" }
+        ],
+        "my_rating": 5,
+        "my_review": "Sinematografi Roger Deakins dan atmosfer cyberpunk-nya benar-benar magis. Cocok banget dilanjut baca Neuromancer!",
+        "shelf_status": "finished",
+        "collection_ids": [1],
+        "personal_notes": [
+          {
+            "id": 1,
+            "notes": "Perhatikan transisi warna oranye Las Vegas di babak ketiga — referensi palet warna bagus buat proyek UI tema cyberpunk.",
+            "created_at": "2026-11-28 08:11:25",
+            "updated_at": "2026-11-28 08:11:25"
+          }
+        ]
+      }
+    ]
+  }
+  ```
+- **Sukses (`show_extended=false`, `id=1`)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "title": "Blade Runner 2049",
+        "type": "movie",
+        "creator": "Denis Villeneuve",
+        "release_year": 2017,
+        "description": "Seorang Blade Runner muda bernama K menemukan rahasia lama yang terkubur dan berpotensi menjerumuskan sisa peradaban manusia ke dalam kekacauan, membawanya mencari Rick Deckard yang telah hilang selama 30 tahun.",
+        "avg_rating": 0,
+        "rating_count": 0
+      }
+    ]
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+**Mode `show_extended=true` *(default)***:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar detail lengkap media |
+| `data[].id` | int | ID unik media |
+| `data[].title` | string | Judul media |
+| `data[].type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
+| `data[].creator` | string | Kreator media |
+| `data[].release_year` | int | Tahun rilis |
+| `data[].metadata` | object \| string \| null | Informasi tambahan per tipe media (otomatis di-decode dari JSON) |
+| `data[].description` | string \| null | Sinopsis/deskripsi media |
+| `data[].cover_url` | string | URL gambar sampul/poster |
+| `data[].rating_sum` | int | Total akumulasi seluruh skor rating |
+| `data[].rating_count` | int | Jumlah total review yang masuk |
+| `data[].avg_rating` | float | Rata-rata rating media (`0.00`–`5.00`) |
+| `data[].created_at` | string | Waktu media ditambahkan ke database |
+| `data[].genres` | array\<object\> | Daftar genre media |
+| `data[].genres[].id` | int | ID genre |
+| `data[].genres[].name` | string | Nama genre |
+| `data[].my_rating` | int \| null | Rating (`1`–`5`) milik `user_id` (`null` jika belum review / tanpa `user_id`) |
+| `data[].my_review` | string \| null | Komentar review milik `user_id` (`null` jika tidak ada) |
+| `data[].shelf_status` | string \| null | Status shelf milik `user_id` (`wishlist`, `in_progress`, `finished`, atau `null`) |
+| `data[].collection_ids` | array\<int\> \| null | Array ID koleksi milik `user_id` yang menyimpan media ini (`null` jika tidak ada) |
+| `data[].personal_notes` | array\<object\> \| null | Daftar catatan pribadi milik `user_id` pada media ini (`null` jika tidak ada) |
+| `data[].personal_notes[].id` | int | ID catatan pribadi |
+| `data[].personal_notes[].notes` | string | Isi teks catatan pribadi |
+| `data[].personal_notes[].created_at` | string | Waktu catatan dibuat |
+| `data[].personal_notes[].updated_at` | string | Waktu terakhir catatan diperbarui |
+
+**Mode `show_extended=false`**:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar media ringkas |
+| `data[].id` | int | ID unik media |
+| `data[].title` | string | Judul media |
+| `data[].type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
+| `data[].creator` | string | Kreator media |
+| `data[].release_year` | int | Tahun rilis |
+| `data[].description` | string \| null | Sinopsis/deskripsi media |
+| `data[].avg_rating` | float | Rata-rata rating media |
+| `data[].rating_count` | int | Jumlah total review media |
+
+---
+
+### 4.8 Ambil Daftar Review (`get_reviews.php`)
+
+- **File**: `ws/get_reviews.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Mengambil data dari tabel `reviews r` yang di-`JOIN` dengan tabel `users u` (mengambil `username`, `user_name`, `avatar_url`) dan `media_items m` (mengambil `media_title`, `media_type`, `media_creator`, `media_year`, `media_cover_url`).
+2. Mendukung filter dinamis berdasarkan `id_media`, `id_user`, atau kombinasi keduanya.
+3. Mengurutkan hasil dari review paling baru diperbarui (`ORDER BY r.updated_at DESC`), memanfaatkan index `idx_reviews_media_updated (id_media, updated_at)`.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id_media` | int | Tidak | Filter seluruh review untuk media tertentu |
+| `id_user` | int | Tidak | Filter seluruh review yang ditulis oleh user tertentu |
+| `limit` | int | Tidak | Membatasi jumlah maksimum review yang dikembalikan (`LIMIT ?`, harus > 0) |
+
+#### Cara Penggunaan
+```bash
+# 5 review terbaru untuk media id=1
+curl "{BASE_URL}/get_reviews.php?id_media=1&limit=5"
+
+# Semua review yang ditulis oleh user id=1
+curl "{BASE_URL}/get_reviews.php?id_user=1"
+
+# Cek review spesifik user id=1 pada media id=1
+curl "{BASE_URL}/get_reviews.php?id_user=1&id_media=1"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "id_user": 1,
+        "id_media": 1,
+        "rating": 5,
+        "comment": "Sinematografi Roger Deakins dan atmosfer cyberpunk-nya benar-benar magis. Cocok banget dilanjut baca Neuromancer!",
+        "updated_at": "2026-11-25 06:39:19",
+        "username": "rakha_dev",
+        "user_name": "Rakha Pratama",
+        "avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
+        "media_title": "Blade Runner 2049",
+        "media_type": "movie",
+        "media_creator": "Denis Villeneuve",
+        "media_year": 2017,
+        "media_cover_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg"
+      }
+    ]
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar review |
+| `data[].id` | int | ID unik review |
+| `data[].id_user` | int | ID user penulis review |
+| `data[].id_media` | int | ID media yang direview |
+| `data[].rating` | int | Nilai rating (`1`–`5`) |
+| `data[].comment` | string \| null | Isi komentar ulasan |
+| `data[].updated_at` | string | Waktu terakhir review dibuat/diperbarui |
+| `data[].username` | string | Username penulis review |
+| `data[].user_name` | string | Nama lengkap penulis review |
+| `data[].avatar_url` | string \| null | URL avatar penulis review |
+| `data[].media_title` | string | Judul media yang direview |
+| `data[].media_type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
+| `data[].media_creator` | string | Kreator media yang direview |
+| `data[].media_year` | int | Tahun rilis media yang direview |
+| `data[].media_cover_url` | string | URL cover media yang direview |
+
+---
+
+### 4.9 Tambah Review (`add_reviews.php`)
+
+- **File**: `ws/add_reviews.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `id_user` (atau alias `user_id`), `id_media` (atau alias `media_id`), dan `rating` (`1`–`5`).
+2. Membuka transaksi database (`begin_transaction()`), lalu menjalankan `INSERT INTO reviews (id_user, id_media, rating, comment)`.
+3. Menghitung ulang dan menyinkronkan kolom `rating_sum`, `rating_count`, dan `avg_rating` pada tabel `media_items` untuk `id_media` terkait.
+4. Mencatat aktivitas baru ke tabel `activities` (`action_type = 'review'`, `review_id = $newId`) untuk social feed, lalu `commit()`.
+5. Menangani error duplikat `unique_user_media_review` (kode `1062`) dan foreign key tidak valid (kode `1452`) dengan `rollback()`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id_user` / `user_id` | int | Ya | ID user yang memberi review |
+| `id_media` / `media_id` | int | Ya | ID media yang direview |
+| `rating` | int | Ya | Nilai rating antara `1` hingga `5` |
+| `comment` | string | Tidak | Komentar ulasan (default `NULL`) |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/add_reviews.php" \
+  -d "id_user=1" \
+  -d "id_media=10" \
+  -d "rating=5" \
+  -d "comment=Film drama musik paling menegangkan!"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Review added",
+    "data": {
+      "id": 86,
+      "id_user": 1,
+      "id_media": 10,
+      "rating": 5,
+      "comment": "Film drama musik paling menegangkan!"
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "id_user, id_media, and rating are required" }
+  { "status": "ERROR", "message": "rating must be between 1 and 5" }
+  { "status": "ERROR", "message": "User has already reviewed this media" }
+  { "status": "ERROR", "message": "Invalid id_user or id_media" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Review added"`) |
+| `data` | object | Data review yang baru dibuat |
+| `data.id` | int | ID review hasil auto-increment |
+| `data.id_user` | int | ID user penulis review |
+| `data.id_media` | int | ID media yang direview |
+| `data.rating` | int | Nilai rating (`1`–`5`) |
+| `data.comment` | string \| null | Komentar review (`null` jika tidak diisi) |
+
+---
+
+### 4.10 Update Review (`update_reviews.php`)
+
+- **File**: `ws/update_reviews.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Mencari review yang akan diperbarui berdasarkan `id` review (jika `id_user` ikut dikirim, sekaligus memverifikasi kepemilikan `AND id_user = ?`) **atau** pasangan `id_user` + `id_media`.
+2. Memastikan minimal salah satu dari `rating` (validasi `1`–`5`) atau `comment` dikirim; field yang tidak dikirim mempertahankan nilai sebelumnya.
+3. Dalam satu transaksi, menjalankan `UPDATE reviews` lalu menyinkronkan ulang `rating_sum`, `rating_count`, dan `avg_rating` pada `media_items`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | int | Ya* | ID review (*atau kirim pasangan `id_user` + `id_media`) |
+| `id_user` / `user_id` | int | Opsional* | ID user (wajib jika tanpa `id`; atau untuk verifikasi kepemilikan bersama `id`) |
+| `id_media` / `media_id` | int | Opsional* | ID media (wajib jika tanpa `id`) |
+| `rating` | int | Opsional** | Nilai rating baru (`1`–`5`) |
+| `comment` | string | Opsional** | Komentar baru (kirim string kosong untuk menghapus komentar menjadi `NULL`) |
+
+> **Minimal salah satu dari `rating` atau `comment` wajib dikirim.
+
+#### Cara Penggunaan
+```bash
+# Update menggunakan id_user & id_media
+curl -X POST "{BASE_URL}/update_reviews.php" \
+  -d "id_user=1" \
+  -d "id_media=10" \
+  -d "rating=4" \
+  -d "comment=Setelah nonton ulang, tetap keren banget!"
+
+# Atau update menggunakan id review
+curl -X POST "{BASE_URL}/update_reviews.php" \
+  -d "id=86" \
+  -d "id_user=1" \
+  -d "rating=5"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Review updated",
+    "data": {
+      "id": 86,
+      "id_user": 1,
+      "id_media": 10,
+      "rating": 4,
+      "comment": "Setelah nonton ulang, tetap keren banget!"
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "rating or comment is required to update" }
+  { "status": "ERROR", "message": "rating must be a number between 1 and 5" }
+  { "status": "ERROR", "message": "rating must be between 1 and 5" }
+  { "status": "ERROR", "message": "Provide review id, or both id_user and id_media" }
+  { "status": "ERROR", "message": "Review not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Review updated"`) |
+| `data` | object | Data review setelah diperbarui |
+| `data.id` | int | ID review yang diperbarui |
+| `data.id_user` | int | ID user pemilik review |
+| `data.id_media` | int | ID media yang direview |
+| `data.rating` | int | Nilai rating terbaru (`1`–`5`) |
+| `data.comment` | string \| null | Komentar terbaru (`null` jika dikosongkan) |
+
+---
+
+### 4.11 Hapus Review (`delete_reviews.php`)
+
+- **File**: `ws/delete_reviews.php`
+- **Method**: `POST` atau `GET` (membaca dari `$_REQUEST`)
+
+#### Cara Kerja Kode
+1. Mencari review berdasarkan `id` (plus opsional `id_user` untuk verifikasi kepemilikan) atau pasangan `id_user` + `id_media`.
+2. Dalam satu transaksi, menghapus baris dari `reviews` (`DELETE FROM reviews WHERE id = ?`) dan menyinkronkan ulang `rating_sum`, `rating_count`, serta `avg_rating` pada `media_items` (kembali ke `0` / `0.00` jika tidak ada review tersisa).
+
+#### Parameter Request (`POST` / `GET`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` | int | Ya* | ID review (*atau kirim pasangan `id_user` + `id_media`) |
+| `id_user` / `user_id` | int | Opsional* | ID user (wajib jika tanpa `id`; atau untuk verifikasi kepemilikan bersama `id`) |
+| `id_media` / `media_id` | int | Opsional* | ID media (wajib jika tanpa `id`) |
+
+#### Cara Penggunaan
+```bash
+# Hapus berdasarkan id_user & id_media
+curl -X POST "{BASE_URL}/delete_reviews.php" \
+  -d "id_user=1" \
+  -d "id_media=10"
+
+# Atau hapus berdasarkan id review
+curl -X POST "{BASE_URL}/delete_reviews.php" \
+  -d "id=86" \
+  -d "id_user=1"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Review deleted" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "Provide review id, or both id_user and id_media" }
+  { "status": "ERROR", "message": "Review not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Review deleted"`) |
+
+---
+
+### 4.12 Ambil Daftar Shelf (`get_shelf.php`)
+
+- **File**: `ws/get_shelf.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Mengelompokkan shelf milik `user_id` (`id_user`, wajib) per status (`wishlist`, `in_progress`, `finished`; juga menerima alias filter `completed` -> `finished`) sehingga formatnya seragam dengan `get_collection.php`.
+2. **Kontrol Privasi (`viewer_id`)**:
+   - Menentukan `visibility` tiap status shelf dari tabel `users` (`show_wishlist`, `show_in_progress`, `show_completed`: `1` = `"public"`, `0` = `"private"`).
+   - Jika `viewer_id == user_id` (pemilik melihat shelf sendiri): seluruh status (`public` & `private`) dapat diakses.
+   - Jika `viewer_id != user_id` atau `viewer_id` tidak dikirim: hanya status shelf yang ber-visibility `"public"` yang dikembalikan.
+3. **Mode Ringkas (`show_extended=false`, default)**:
+   - Hanya mengembalikan 3 field per grup status: `status`, `item_count`, dan `cover_url` dari 1 item terakhir yang ditambahkan (`ORDER BY s.created_at DESC, s.id_media DESC LIMIT 1`, bernilai `null` jika kosong).
+4. **Mode Lengkap (`show_extended=true` atau `1`)**:
+   - Mengembalikan struktur seperti `get_collection.php` (`user_id`, `visibility`, `updated_at`, `owner_username`, `owner_name`, `owner_avatar_url`, `item_count`, `items`) dengan `id` diganti menjadi `status` serta tanpa `name`, `description`, dan `created_at`.
+   - Array `items` hanya berisi `id`, `title`, dan `cover_url`, serta mendukung filter (`type`/`category` multi, `genre_id`/`genre_ids` multi, `item_search`/`search`, `release_year`, `avg_rating`), sorting (`sort_by`: `added_at`/`created_at`, `title`, `year`, `avg_rating`; `direction`: `ascending`/`descending`), dan `item_limit`/`limit`.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` | int | Ya | ID pemilik shelf yang ingin dilihat |
+| `viewer_id` | int | Tidak | ID user yang sedang login/melihat; wajib sama dengan `user_id` untuk melihat status yang flag `show_*`-nya `false` |
+| `status` | string / array | Tidak | Filter status shelf: `wishlist`, `in_progress`, `finished` (alias `completed`), bisa dipisah koma atau array |
+| `visibility` | string | Tidak | Filter `public` atau `private` (status `private` tetap hanya tampil bila `viewer_id == user_id`) |
+| `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`status`, `item_count`, `cover_url`); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `cover_url`) |
+| `include_items` | boolean | Tidak | Hanya berlaku saat `show_extended=true`: `true` (default) untuk menyertakan array `items`, `false`/`0` untuk tanpa `items` |
+| `type` / `category` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa kategori media (`movie,game` atau array) |
+| `genre_id` / `genre_ids` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa ID genre (`1,2` atau array) |
+| `item_search` / `search` | string | Tidak | *(Filter item, saat `show_extended=true`)* Pencarian kata kunci pada `title` atau `creator` media |
+| `release_year` | int | Tidak | *(Filter item, saat `show_extended=true`)* Filter tahun rilis media (`m.release_year = ?`) |
+| `avg_rating` | float | Tidak | *(Filter item, saat `show_extended=true`)* Filter rating rata-rata minimal media (`m.avg_rating >= ?`) |
+| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `added_at` / `created_at` (default), `title`, `year` (`release_year`), atau `avg_rating` |
+| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
+| `item_limit` / `limit` | int | Tidak | *(Limit item, saat `show_extended=true`)* Membatasi jumlah maksimum item per status shelf (`LIMIT ?`, harus > 0) |
+
+#### Cara Penggunaan
+```bash
+# Ringkasan shelf milik user 5 dilihat oleh user 5 sendiri (show_extended=false)
+curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=5"
+
+# Ringkasan shelf milik user 5 dilihat oleh user 10 (hanya status public; in_progress tersembunyi karena show_in_progress=0)
+curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=10"
+
+# Detail lengkap shelf status finished milik user 5 beserta items (filter & sort)
+curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=5&status=finished&show_extended=true&sort_by=title&direction=ascending"
+```
+
+#### Output yang Dihasilkan
+- **Sukses (`show_extended=false`, default)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "status": "wishlist",
+        "item_count": 1,
+        "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1030300/header.jpg"
+      },
+      {
+        "status": "in_progress",
+        "item_count": 2,
+        "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/413150/header.jpg"
+      },
+      {
+        "status": "finished",
+        "item_count": 5,
+        "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/header.jpg"
+      }
+    ]
+  }
+  ```
+- **Sukses (`show_extended=true`, `user_id=5&viewer_id=5&status=finished`)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "status": "finished",
+        "user_id": 5,
+        "visibility": "public",
+        "updated_at": "2026-05-02 22:15:00",
+        "owner_username": "bagas_beats",
+        "owner_name": "Bagas Mahendra",
+        "owner_avatar_url": "https://ui-avatars.com/api/?name=Bagas+Mahendra&background=B45309&color=fff&size=256",
+        "item_count": 5,
+        "items": [
+          {
+            "id": 64,
+            "title": "Hades II",
+            "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/header.jpg"
+          }
+        ]
+      }
+    ]
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id (or id_user) is required" }
+  { "status": "ERROR", "message": "User not found" }
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+**Mode `show_extended=false` *(default)***:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar ringkas grup shelf per status |
+| `data[].status` | string | Status shelf (`"wishlist"`, `"in_progress"`, atau `"finished"`) |
+| `data[].item_count` | int | Jumlah total media pada status shelf tersebut |
+| `data[].cover_url` | string \| null | URL cover dari 1 item terakhir yang ditambahkan (`null` jika kosong) |
+
+**Mode `show_extended=true`**:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar detail grup shelf per status |
+| `data[].status` | string | Status shelf (`"wishlist"`, `"in_progress"`, atau `"finished"`) |
+| `data[].user_id` | int | ID user pemilik shelf |
+| `data[].visibility` | string | Visibilitas status shelf (`"public"` atau `"private"`, mengikuti kolom `show_*` user) |
+| `data[].updated_at` | string \| null | Waktu aktivitas terakhir pada status shelf (`null` jika kosong) |
+| `data[].owner_username` | string | Username pemilik shelf |
+| `data[].owner_name` | string | Nama lengkap pemilik shelf |
+| `data[].owner_avatar_url` | string \| null | URL avatar pemilik shelf |
+| `data[].item_count` | int | Jumlah total media pada status shelf tersebut |
+| `data[].items` | array\<object\> | Daftar item media pada status shelf *(muncul jika `include_items=true`)* |
+| `data[].items[].id` | int | ID media |
+| `data[].items[].title` | string | Judul media |
+| `data[].items[].cover_url` | string | URL gambar sampul media |
+
+---
+
+### 4.13 Tambah Item ke Shelf (`add_to_shelf.php`)
+
+- **File**: `ws/add_to_shelf.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memastikan parameter wajib `id_user` dan `id_media` tersedia.
+2. Mengambil `status` (jika tidak dikirim atau kosong, default ke `"wishlist"`) dan memvalidasinya terhadap whitelist `["wishlist", "in_progress", "finished"]`.
+3. Dalam transaksi database (`begin_transaction()`), menjalankan `INSERT INTO shelf` (`completed_at = NOW()` jika `status === "finished"`, selain itu `NULL`) sekaligus mencatat aktivitas ke tabel `activities` (`action_type = $status`), lalu `commit()`.
+4. Menangkap `mysqli_sql_exception` dengan `rollback()` berdasarkan kode error MySQL:
+   - Kode `1062` (Duplicate Primary Key `(id_user, id_media)`) -> `"Media is already in shelf"`.
+   - Kode `1452` (Foreign Key constraint gagal) -> `"Invalid id_user or id_media"`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id_user` | int | Ya | ID user pemilik shelf |
+| `id_media` | int | Ya | ID media yang akan ditambahkan |
+| `status` | string | Tidak | `wishlist` (default), `in_progress`, atau `finished` |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/add_to_shelf.php" \
+  -d "id_user=1" \
+  -d "id_media=10" \
+  -d "status=wishlist"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Media added to shelf" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "id_user and id_media are required" }
+  { "status": "ERROR", "message": "Invalid status. Allowed values: wishlist, in_progress, finished" }
+  { "status": "ERROR", "message": "Media is already in shelf" }
+  { "status": "ERROR", "message": "Invalid id_user or id_media" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Media added to shelf"`) |
+
+---
+
+### 4.14 Update Status Shelf (`update_shelf.php`)
+
+- **File**: `ws/update_shelf.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memastikan ketiga parameter wajib (`id_user`, `id_media`, `status`) dikirim.
+2. Memvalidasi nilai `status` terhadap whitelist `["wishlist", "in_progress", "finished"]`.
+3. Mengecek terlebih dahulu keberadaan pasangan `(id_user, id_media)` di tabel `shelf` (`SELECT status FROM shelf WHERE id_user = ? AND id_media = ? LIMIT 1`). Jika tidak ditemukan, langsung mengembalikan error `"Shelf item not found"`.
+4. Dalam transaksi database, menjalankan `UPDATE shelf` (`completed_at = NOW()` saat `finished`, atau `NULL` saat status lain) dan mencatat aktivitas baru ke tabel `activities` **hanya jika status berubah** (`$status !== $oldStatus`), lalu `commit()`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id_user` | int | Ya | ID user pemilik shelf |
+| `id_media` | int | Ya | ID media di dalam shelf |
+| `status` | string | Ya | Status baru: `wishlist`, `in_progress`, atau `finished` |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/update_shelf.php" \
+  -d "id_user=1" \
+  -d "id_media=10" \
+  -d "status=finished"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Shelf updated" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "id_user, id_media, and status are required" }
+  { "status": "ERROR", "message": "Invalid status. Allowed values: wishlist, in_progress, finished" }
+  { "status": "ERROR", "message": "Shelf item not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Shelf updated"`) |
+
+---
+
+### 4.15 Buat Collection (`create_collection.php`)
+
+- **File**: `ws/create_collection.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `user_id` (alias `id_user`) dan `name`.
+2. Memvalidasi `visibility` terhadap whitelist `["public", "private"]` (default `"private"` sesuai `schema.sql`).
+3. Menjalankan `INSERT INTO collections (name, description, user_id, visibility)` dan mengembalikan objek koleksi baru dengan `item_count: 0` dan `items: []`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` | int | Ya | ID user pembuat koleksi |
+| `name` | string | Ya | Nama koleksi (maks. 100 karakter) |
+| `description` | string | Tidak | Deskripsi koleksi (default `NULL`) |
+| `visibility` | string | Tidak | `private` (default) atau `public` |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/create_collection.php" \
+  -d "user_id=1" \
+  -d "name=Film Sci-Fi 2026" \
+  -d "description=Daftar tontonan fiksi ilmiah terbaik tahun 2026" \
+  -d "visibility=public"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Collection created",
+    "data": {
+      "id": 8,
+      "name": "Film Sci-Fi 2026",
+      "description": "Daftar tontonan fiksi ilmiah terbaik tahun 2026",
+      "user_id": 1,
+      "visibility": "public",
+      "item_count": 0,
+      "items": []
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id and name are required" }
+  { "status": "ERROR", "message": "Invalid visibility. Allowed values: public, private" }
+  { "status": "ERROR", "message": "Invalid user_id" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Collection created"`) |
+| `data` | object | Objek koleksi yang baru dibuat |
+| `data.id` | int | ID koleksi hasil auto-increment |
+| `data.name` | string | Nama koleksi |
+| `data.description` | string \| null | Deskripsi koleksi (`null` jika tidak diisi) |
+| `data.user_id` | int | ID user pemilik koleksi |
+| `data.visibility` | string | Visibilitas koleksi (`"public"` atau `"private"`) |
+| `data.item_count` | int | Jumlah item awal (`0`) |
+| `data.items` | array | Daftar item awal (`[]`) |
+
+---
+
+### 4.16 Ambil Daftar Collection (`get_collection.php`)
+
+- **File**: `ws/get_collection.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. **Kontrol Privasi (`viewer_id`)**:
+   - Jika `viewer_id` dikirim (> 0), server menerapkan `(col.visibility = 'public' OR col.user_id = viewer_id)`. Artinya pemilik (`viewer_id == user_id`) dapat melihat koleksi `public` maupun `private`, sedangkan user lain (`viewer_id != user_id`) hanya dapat melihat koleksi `public` (termasuk saat mengakses koleksi langsung via `id`).
+   - Jika `viewer_id` tidak dikirim, server otomatis hanya mengembalikan `col.visibility = 'public'`.
+2. Mendukung filter opsional: `id` (atau `collection_id`), `user_id` (atau `id_user`), `viewer_id`, `visibility` (`public`/`private`), `search` (`name` atau `description`), `show_extended`, `include_items`, dan `limit`.
+3. **Mode Ringkas (`show_extended=false`, default)**:
+   - Hanya mengembalikan 5 field: `id`, `name`, `item_count`, `visibility`, dan `cover_url` dari 1 item terakhir yang ditambahkan ke koleksi tersebut (`ORDER BY ci.added_at DESC, ci.media_id DESC LIMIT 1`, bernilai `null` jika koleksi kosong).
+4. **Mode Lengkap (`show_extended=true` atau `1`)**:
+   - Mengembalikan seluruh informasi koleksi + pemilik (`owner_username`, `owner_name`, `owner_avatar_url`) + `item_count`, dan jika `include_items=true` (default), melampirkan array `items` yang masing-masing hanya berisi `id`, `title`, dan `cover_url`.
+   - Array `items` mendukung filter (`type`/`category` multi, `genre_id`/`genre_ids` multi via `EXISTS`, `item_search`, `release_year`, `avg_rating`), pengurutan aman dengan whitelist (`sort_by`: `added_at`, `title`, `year`, `avg_rating`; `direction`: `ascending`/`descending`), serta `item_limit`.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` / `collection_id` | int | Tidak | Filter 1 koleksi berdasarkan ID |
+| `user_id` / `id_user` | int | Tidak | ID pemilik koleksi yang ingin dilihat |
+| `viewer_id` | int | Tidak | ID user yang sedang login/melihat; wajib sama dengan `user_id` pemilik untuk melihat koleksi `private` |
+| `visibility` | string | Tidak | Filter `public` atau `private` (koleksi `private` tetap hanya tampil bila `viewer_id == pemilik`) |
+| `search` | string | Tidak | Pencarian kata kunci pada `name` atau `description` koleksi |
+| `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`id`, `name`, `item_count`, `visibility`, `cover_url` item terakhir); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `cover_url`) |
+| `include_items` | boolean | Tidak | Hanya berlaku saat `show_extended=true`: `true` (default) untuk menyertakan array `items`, `false`/`0` untuk tanpa `items` |
+| `limit` | int | Tidak | Membatasi jumlah maksimum koleksi (`LIMIT ?`, harus > 0) |
+| `type` / `category` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa kategori media (`movie,game` atau array) |
+| `genre_id` / `genre_ids` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa ID genre (`1,2` atau array) |
+| `item_search` | string | Tidak | *(Filter item, saat `show_extended=true`)* Pencarian kata kunci pada `title` atau `creator` media di dalam koleksi |
+| `release_year` | int | Tidak | *(Filter item, saat `show_extended=true`)* Filter tahun rilis media (`m.release_year = ?`) |
+| `avg_rating` | float | Tidak | *(Filter item, saat `show_extended=true`)* Filter rating rata-rata minimal media (`m.avg_rating >= ?`) |
+| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `added_at` (default), `title`, `year` (`release_year`), atau `avg_rating` |
+| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
+| `item_limit` | int | Tidak | *(Limit item, saat `show_extended=true`)* Membatasi jumlah maksimum item per koleksi (`LIMIT ?`, harus > 0) |
+
+#### Cara Penggunaan
+```bash
+# User 1 melihat semua koleksinya sendiri (public + private)
+curl "{BASE_URL}/get_collection.php?user_id=1&viewer_id=1"
+
+# User 10 melihat koleksi milik user 1 (otomatis hanya yang public)
+curl "{BASE_URL}/get_collection.php?user_id=1&viewer_id=10"
+
+# Detail lengkap koleksi id=1 beserta daftar items (id, title, cover_url)
+curl "{BASE_URL}/get_collection.php?id=1&viewer_id=1&show_extended=true"
+
+# Detail koleksi id=1 dengan filter item (movie & game, genre 1/2) dan urut judul A-Z
+curl "{BASE_URL}/get_collection.php?id=1&viewer_id=1&show_extended=true&type=movie,game&genre_id=1,2&sort_by=title&direction=ascending"
+```
+
+#### Output yang Dihasilkan
+- **Sukses (`show_extended=false`, default)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "name": "Cyberpunk & Sci-Fi Essentials",
+        "item_count": 6,
+        "visibility": "public",
+        "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg"
+      }
+    ]
+  }
+  ```
+- **Sukses (`show_extended=true`)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "name": "Cyberpunk & Sci-Fi Essentials",
+        "description": "Kumpulan film, buku, dan game bertema cyberpunk serta fiksi ilmiah wajib dinikmati.",
+        "user_id": 1,
+        "visibility": "public",
+        "created_at": "2026-11-28 08:00:00",
+        "updated_at": "2026-11-28 08:00:00",
+        "owner_username": "rakha_dev",
+        "owner_name": "Rakha Pratama",
+        "owner_avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
+        "item_count": 6,
+        "items": [
+          {
+            "id": 31,
+            "title": "Cyberpunk 2077",
+            "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg"
+          },
+          {
+            "id": 18,
+            "title": "Project Hail Mary",
+            "cover_url": "https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg"
+          }
+        ]
+      }
+    ]
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+**Mode `show_extended=false` *(default)***:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar koleksi ringkas |
+| `data[].id` | int | ID unik koleksi |
+| `data[].name` | string | Nama koleksi |
+| `data[].item_count` | int | Jumlah total media di dalam koleksi |
+| `data[].visibility` | string | Visibilitas koleksi (`"public"` atau `"private"`) |
+| `data[].cover_url` | string \| null | URL cover dari 1 item terakhir yang ditambahkan (`null` jika koleksi kosong) |
+
+**Mode `show_extended=true`**:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar koleksi lengkap |
+| `data[].id` | int | ID unik koleksi |
+| `data[].name` | string | Nama koleksi |
+| `data[].description` | string \| null | Deskripsi koleksi |
+| `data[].user_id` | int | ID user pemilik koleksi |
+| `data[].visibility` | string | Visibilitas koleksi (`"public"` atau `"private"`) |
+| `data[].created_at` | string | Waktu koleksi dibuat |
+| `data[].updated_at` | string | Waktu terakhir koleksi/isinya diperbarui |
+| `data[].owner_username` | string | Username pemilik koleksi |
+| `data[].owner_name` | string | Nama lengkap pemilik koleksi |
+| `data[].owner_avatar_url` | string \| null | URL avatar pemilik koleksi |
+| `data[].item_count` | int | Jumlah total media di dalam koleksi |
+| `data[].items` | array\<object\> | Daftar item media di dalam koleksi *(muncul jika `include_items=true`)* |
+| `data[].items[].id` | int | ID media |
+| `data[].items[].title` | string | Judul media |
+| `data[].items[].cover_url` | string | URL gambar sampul media |
+
+---
+
+### 4.17 Update Collection (`update_collection.php`)
+
+- **File**: `ws/update_collection.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memastikan `id` (atau `collection_id`) dan minimal salah satu field (`name`, `description`, `visibility`) dikirim.
+2. Jika `user_id` ikut dikirim, sekaligus memverifikasi kepemilikan (`WHERE id = ? AND user_id = ?`).
+3. Mempertahankan nilai lama untuk field yang tidak dikirim, lalu menjalankan `UPDATE collections` (`updated_at` diperbarui otomatis oleh MySQL).
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` / `collection_id` | int | Ya | ID koleksi yang akan diubah |
+| `user_id` / `id_user` | int | Tidak | Opsional untuk memverifikasi pemilik koleksi |
+| `name` | string | Opsional* | Nama koleksi baru (tidak boleh kosong jika dikirim) |
+| `description` | string | Opsional* | Deskripsi baru (kirim kosong untuk mengubah menjadi `NULL`) |
+| `visibility` | string | Opsional* | `public` atau `private` |
+
+> *Minimal salah satu dari `name`, `description`, atau `visibility` wajib dikirim.
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/update_collection.php" \
+  -d "id=2" \
+  -d "user_id=1" \
+  -d "visibility=public"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Collection updated",
+    "data": {
+      "id": 2,
+      "name": "RPG Epik dengan Cerita Dalam",
+      "description": "Daftar game RPG favorit dengan world-building kuat dan pilihan cerita bermakna.",
+      "user_id": 1,
+      "visibility": "public"
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "id (or collection_id) is required" }
+  { "status": "ERROR", "message": "At least one of name, description, or visibility is required" }
+  { "status": "ERROR", "message": "name cannot be empty" }
+  { "status": "ERROR", "message": "Invalid visibility. Allowed values: public, private" }
+  { "status": "ERROR", "message": "Collection not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Collection updated"`) |
+| `data` | object | Objek koleksi setelah diperbarui |
+| `data.id` | int | ID koleksi |
+| `data.name` | string | Nama koleksi terbaru |
+| `data.description` | string \| null | Deskripsi koleksi terbaru |
+| `data.user_id` | int | ID user pemilik koleksi |
+| `data.visibility` | string | Visibilitas koleksi terbaru (`"public"` atau `"private"`) |
+
+---
+
+### 4.18 Hapus Collection (`delete_collection.php`)
+
+- **File**: `ws/delete_collection.php`
+- **Method**: `POST` atau `GET`
+
+#### Cara Kerja Kode
+1. Memverifikasi keberadaan koleksi berdasarkan `id` (atau `collection_id`), serta kepemilikan jika `user_id` dikirim.
+2. Menghapus koleksi dari `collections`; seluruh baris terkait di `collection_items` otomatis ikut terhapus berkat `ON DELETE CASCADE`.
+
+#### Parameter Request (`POST` / `GET`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` / `collection_id` | int | Ya | ID koleksi yang akan dihapus |
+| `user_id` / `id_user` | int | Tidak | Opsional untuk verifikasi pemilik koleksi |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/delete_collection.php" \
+  -d "id=8" \
+  -d "user_id=1"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Collection deleted" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "id (or collection_id) is required" }
+  { "status": "ERROR", "message": "Collection not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Collection deleted"`) |
+
+---
+
+### 4.19 Tambah Media ke Collection (`add_to_collection.php`)
+
+- **File**: `ws/add_to_collection.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `collection_id` (alias `id_collection`) dan `media_id` (alias `id_media`).
+2. Jika `user_id` ikut dikirim, mengecek apakah `collection_id` benar dimiliki oleh `user_id`.
+3. Dalam transaksi, menambahkan pasangan `(collection_id, media_id)` ke `collection_items` dan memperbarui `collections.updated_at = CURRENT_TIMESTAMP`.
+4. Menangani error duplikat (`1062` -> `"Media is already in collection"`) dan foreign key (`1452` -> `"Invalid collection_id or media_id"`).
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `collection_id` / `id_collection` | int | Ya | ID koleksi tujuan |
+| `media_id` / `id_media` | int | Ya | ID media yang akan dimasukkan |
+| `user_id` / `id_user` | int | Tidak | Opsional untuk verifikasi pemilik koleksi |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/add_to_collection.php" \
+  -d "collection_id=1" \
+  -d "media_id=42" \
+  -d "user_id=1"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Media added to collection" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "collection_id and media_id are required" }
+  { "status": "ERROR", "message": "Collection not found or access denied" }
+  { "status": "ERROR", "message": "Media is already in collection" }
+  { "status": "ERROR", "message": "Invalid collection_id or media_id" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Media added to collection"`) |
+
+---
+
+### 4.20 Hapus Media dari Collection (`remove_from_collection.php`)
+
+- **File**: `ws/remove_from_collection.php`
+- **Method**: `POST` atau `GET`
+
+#### Cara Kerja Kode
+1. Mengecek keberadaan `(collection_id, media_id)` di tabel `collection_items` (sekaligus memverifikasi `collections.user_id = ?` bila `user_id` dikirim).
+2. Dalam transaksi, menghapus baris dari `collection_items` dan memperbarui `collections.updated_at = CURRENT_TIMESTAMP`.
+
+#### Parameter Request (`POST` / `GET`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `collection_id` / `id_collection` | int | Ya | ID koleksi |
+| `media_id` / `id_media` | int | Ya | ID media yang akan dikeluarkan |
+| `user_id` / `id_user` | int | Tidak | Opsional untuk verifikasi pemilik koleksi |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/remove_from_collection.php" \
+  -d "collection_id=1" \
+  -d "media_id=42" \
+  -d "user_id=1"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Media removed from collection" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "collection_id and media_id are required" }
+  { "status": "ERROR", "message": "Item not found in collection" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Media removed from collection"`) |
+
+---
+
+### 4.21 Ambil Social Feeds (`get_feeds.php`)
+
+- **File**: `ws/get_feeds.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Mengambil timeline aktivitas dari tabel `activities` milik user-user yang di-follow oleh `user_id` (`followers.id_user1 = user_id AND followers.id_user2 = activities.user_id`). Jika `include_self=true`, aktivitas milik `user_id` sendiri juga disertakan.
+2. Aktivitas tercatat otomatis oleh:
+   - `add_to_shelf.php` (`wishlist`, `in_progress`, atau `finished`)
+   - `update_shelf.php` (hanya saat status berubah)
+   - `add_reviews.php` (`review` beserta `review_id`)
+   - Penghapusan review di `delete_reviews.php` otomatis menghapus entri feed terkait via `ON DELETE CASCADE`.
+3. Melakukan `LEFT JOIN reviews` (untuk detail `rating` dan `comment` bila `action_type = 'review'`) dan `LEFT JOIN shelf my_s` untuk mengetahui apakah media tersebut sudah ada di shelf milik `user_id` (`my_shelf_status`), sehingga client bisa menentukan tombol **"Add to my Shelf"** vs badge status.
+4. Otomatis memfilter aktivitas shelf teman sesuai pengaturan privasi di tabel `users` (`show_wishlist`, `show_in_progress`, `show_completed`): jika teman mematikan salah satunya (`0`), aktivitas bertipe tersebut tidak ditampilkan di feed follower.
+5. Diurutkan dari aktivitas terbaru (`ORDER BY a.created_at DESC, a.id DESC`) dengan dukungan *pagination* `limit` (default `20`) dan `offset` (default `0`).
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` | int | Ya | ID user yang sedang login |
+| `action_type` | string / array | Tidak | Filter satu atau beberapa jenis aktivitas: `wishlist`, `in_progress`, `finished` (alias `completed`), `review` (dipisah koma atau array) |
+| `include_self` | boolean | Tidak | `false` (default, hanya teman yang di-follow) atau `true`/`1` (sertakan aktivitas sendiri) |
+| `limit` | int | Tidak | Jumlah maksimum item feed (default `20`) |
+| `offset` | int | Tidak | Offset pagination (default `0`) |
+
+#### Cara Penggunaan
+```bash
+# Ambil 20 aktivitas terbaru dari teman yang di-follow oleh user_id=1
+curl "{BASE_URL}/get_feeds.php?user_id=1"
+
+# Pagination halaman berikutnya (item ke-11 sampai 20)
+curl "{BASE_URL}/get_feeds.php?user_id=1&limit=10&offset=10"
+
+# Filter hanya aktivitas review dan finished
+curl "{BASE_URL}/get_feeds.php?user_id=1&action_type=review,finished"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": [
+      {
+        "id": 1,
+        "action_type": "wishlist",
+        "created_at": "2026-11-27 18:45:00",
+        "user": {
+          "id": 2,
+          "username": "nadia_reads",
+          "name": "Nadia Kusuma",
+          "avatar_url": "https://ui-avatars.com/api/?name=Nadia+Kusuma&background=6D28D9&color=fff&size=256"
+        },
+        "media": {
+          "id": 69,
+          "title": "Sunrise on the Reaping",
+          "type": "book",
+          "creator": "Suzanne Collins",
+          "release_year": 2025,
+          "cover_url": "https://covers.openlibrary.org/b/isbn/9781546171461-L.jpg"
+        },
+        "review": null,
+        "my_shelf_status": null
+      },
+      {
+        "id": 2,
+        "action_type": "review",
+        "created_at": "2026-11-27 17:30:00",
+        "user": {
+          "id": 2,
+          "username": "nadia_reads",
+          "name": "Nadia Kusuma",
+          "avatar_url": "https://ui-avatars.com/api/?name=Nadia+Kusuma&background=6D28D9&color=fff&size=256"
+        },
+        "media": {
+          "id": 16,
+          "title": "Laut Bercerita",
+          "type": "book",
+          "creator": "Leila S. Chudori",
+          "release_year": 2017,
+          "cover_url": "https://covers.openlibrary.org/b/isbn/9786024246945-L.jpg"
+        },
+        "review": {
+          "id": 20,
+          "rating": 5,
+          "comment": "Salah satu novel sejarah Indonesia terbaik. Menguras air mata sekaligus membuka mata tentang masa lalu."
+        },
+        "my_shelf_status": null
+      }
+    ]
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id is required" }
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar aktivitas social feed terurut dari yang terbaru |
+| `data[].id` | int | ID unik aktivitas |
+| `data[].action_type` | string | Jenis aksi (`"wishlist"`, `"in_progress"`, `"finished"`, atau `"review"`) |
+| `data[].created_at` | string | Waktu terjadinya aktivitas (`YYYY-MM-DD HH:MM:SS`) |
+| `data[].user` | object | Profil singkat user pelaku aktivitas |
+| `data[].user.id` | int | ID user pelaku aktivitas |
+| `data[].user.username` | string | Username pelaku aktivitas |
+| `data[].user.name` | string | Nama lengkap pelaku aktivitas |
+| `data[].user.avatar_url` | string \| null | URL avatar pelaku aktivitas |
+| `data[].media` | object | Ringkasan media terkait aktivitas |
+| `data[].media.id` | int | ID media |
+| `data[].media.title` | string | Judul media |
+| `data[].media.type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
+| `data[].media.creator` | string | Kreator media |
+| `data[].media.release_year` | int | Tahun rilis media |
+| `data[].media.cover_url` | string | URL gambar sampul media |
+| `data[].review` | object \| null | Detail review (`null` jika `action_type` bukan `"review"`) |
+| `data[].review.id` | int | ID review |
+| `data[].review.rating` | int | Nilai rating (`1`–`5`) |
+| `data[].review.comment` | string \| null | Isi komentar ulasan |
+| `data[].my_shelf_status` | string \| null | Status media ini di shelf milik `user_id` (`"wishlist"`, `"in_progress"`, `"finished"`, atau `null` jika belum masuk shelf) |
+
+---
+
+### 4.22 Ganti Password (`update_password.php`)
+
+- **File**: `ws/update_password.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memastikan identitas user (`user_id`/`id_user`/`id`, atau `username`/`email`) serta `old_password` dan `new_password` dikirim.
+2. Jika `confirm_password` ikut dikirim, memastikan nilainya sama dengan `new_password`; juga memastikan `new_password` berbeda dari `old_password`.
+3. Mengambil hash password user dari tabel `users` lalu memverifikasi `old_password` menggunakan `password_verify()` (dengan dukungan plain text untuk data dummy).
+4. Meng-hash `new_password` dengan `password_hash(..., PASSWORD_DEFAULT)` dan memperbarui kolom `users.password`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` / `id` | int | Ya* | ID user (*atau kirim `username` / `email`) |
+| `username` / `email` | string | Opsional* | Alternatif identifikasi user jika tidak mengirim `user_id` |
+| `old_password` | string | Ya | Password lama saat ini |
+| `new_password` | string | Ya | Password baru (harus berbeda dari `old_password`) |
+| `confirm_password` | string | Tidak | Konfirmasi password baru (jika dikirim, wajib cocok dengan `new_password`) |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/update_password.php" \
+  -d "user_id=1" \
+  -d "old_password=password" \
+  -d "new_password=passwordBaru123" \
+  -d "confirm_password=passwordBaru123"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Password changed successfully" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id (or username/email), old_password, and new_password are required" }
+  { "status": "ERROR", "message": "New password and confirm password do not match" }
+  { "status": "ERROR", "message": "New password must be different from old password" }
+  { "status": "ERROR", "message": "User not found" }
+  { "status": "ERROR", "message": "Old password is incorrect" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Password changed successfully"`) |
+
+---
+
+### 4.23 Ambil Detail Akun Lengkap (`get_account_detail.php`)
+
+- **File**: `ws/get_account_detail.php`
+- **Method**: `GET` atau `POST` (membaca dari `$_REQUEST`)
+
+#### Cara Kerja Kode
+1. Khusus untuk halaman detail/pengaturan akun milik user sendiri; mewajibkan salah satu identitas (`user_id`/`id_user`/`id`, `username`, atau `email`).
+2. Mengambil seluruh informasi akun user (termasuk `email`, `created_at`, serta pengaturan privasi `show_wishlist`, `show_in_progress`, `show_completed`) tanpa menyertakan `password`.
+3. Melampirkan statistik lengkap akun: `followers_count`, `following_count`, `reviews_count`, `collections_count` (total public + private), `public_collections_count`, dan `shelf_count`.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` / `id` | int | Ya* | ID user (*atau kirim `username` / `email`) |
+| `username` | string | Opsional* | Username user (diabaikan jika `user_id` diisi) |
+| `email` | string | Opsional* | Email user (diabaikan jika `user_id`/`username` diisi) |
+
+#### Cara Penggunaan
+```bash
+# Ambil detail akun lengkap milik user_id=1
+curl "{BASE_URL}/get_account_detail.php?user_id=1"
+
+# Alternatif menggunakan username
+curl "{BASE_URL}/get_account_detail.php?username=rakha_dev"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": {
+      "id": 1,
+      "username": "rakha_dev",
+      "name": "Rakha Pratama",
+      "email": "rakha@omnishelf.app",
+      "avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
+      "bio": "Penggemar berat Sci-Fi, Cyberpunk, dan RPG dengan cerita mendalam.",
+      "show_wishlist": true,
+      "show_in_progress": true,
+      "show_completed": true,
+      "created_at": "2026-11-25 06:39:19",
+      "followers_count": 4,
+      "following_count": 4,
+      "reviews_count": 17,
+      "collections_count": 2,
+      "public_collections_count": 4,
+      "shelf_count": 12
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id (or username/email) is required" }
+  { "status": "ERROR", "message": "User not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | object | Objek detail akun lengkap user |
+| `data.id` | int | ID unik user |
+| `data.username` | string | Username user |
+| `data.name` | string | Nama lengkap user |
+| `data.email` | string | Alamat email user |
+| `data.avatar_url` | string \| null | URL foto profil user |
+| `data.bio` | string \| null | Bio singkat user |
+| `data.show_wishlist` | boolean | Pengaturan visibilitas `wishlist` |
+| `data.show_in_progress` | boolean | Pengaturan visibilitas `in_progress` |
+| `data.show_completed` | boolean | Pengaturan visibilitas `completed` |
+| `data.created_at` | string | Waktu pendaftaran akun (`YYYY-MM-DD HH:MM:SS`) |
+| `data.followers_count` | int | Jumlah follower |
+| `data.following_count` | int | Jumlah following |
+| `data.reviews_count` | int | Jumlah total review yang ditulis user |
+| `data.collections_count` | int | Total seluruh koleksi milik user (`public` + `private`) |
+| `data.public_collections_count` | int | Jumlah koleksi publik (`visibility = 'public'`) + 1 per flag `show_wishlist`, `show_in_progress`, `show_completed` yang bernilai `true` |
+| `data.shelf_count` | int | Total media yang tersimpan di shelf user |
+
+---
+
+### 4.24 Update Profil User (`update_profile.php`)
+
+- **File**: `ws/update_profile.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memastikan `user_id` (`id_user`/`id`) dan minimal salah satu field yang akan diubah dikirim.
+2. Melakukan validasi per field yang dikirim: `username` dan `name` tidak boleh kosong, `email` harus valid, serta `show_wishlist`/`show_in_progress`/`show_completed` harus bernilai `true`/`false`/`1`/`0`.
+3. Mengecek keberadaan user serta mengecek duplikasi `username`/`email` terhadap user lain (`id != ?`).
+4. Mempertahankan nilai lama untuk field yang tidak dikirim, lalu menjalankan `UPDATE users` dan mengembalikan objek `data` profil terbaru.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` / `id` | int | Ya | ID user yang profilnya akan diperbarui |
+| `username` | string | Opsional* | Username baru (unik, tidak boleh kosong jika dikirim) |
+| `name` | string | Opsional* | Nama lengkap baru (tidak boleh kosong jika dikirim) |
+| `email` | string | Opsional* | Email baru (valid & unik) |
+| `avatar_url` | string | Opsional* | URL foto profil baru (kirim string kosong untuk mengubah jadi `NULL`) |
+| `bio` | string | Opsional* | Bio baru (kirim string kosong untuk mengubah jadi `NULL`) |
+| `show_wishlist` | boolean | Opsional* | `true`/`1` atau `false`/`0` |
+| `show_in_progress` | boolean | Opsional* | `true`/`1` atau `false`/`0` |
+| `show_completed` | boolean | Opsional* | `true`/`1` atau `false`/`0` |
+
+> *Minimal salah satu field opsional di atas wajib dikirim.
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/update_profile.php" \
+  -d "user_id=1" \
+  -d "name=Rakha Pratama Putra" \
+  -d "bio=Sci-Fi & RPG enthusiast." \
+  -d "show_wishlist=false"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Profile updated",
+    "data": {
+      "id": 1,
+      "username": "rakha_dev",
+      "name": "Rakha Pratama Putra",
+      "email": "rakha@omnishelf.app",
+      "avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
+      "bio": "Sci-Fi & RPG enthusiast.",
+      "show_wishlist": false,
+      "show_in_progress": true,
+      "show_completed": true
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id is required" }
+  { "status": "ERROR", "message": "At least one field to update is required" }
+  { "status": "ERROR", "message": "Invalid email format" }
+  { "status": "ERROR", "message": "Username already exists" }
+  { "status": "ERROR", "message": "Email already exists" }
+  { "status": "ERROR", "message": "User not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Profile updated"`) |
+| `data` | object | Objek profil user setelah diperbarui |
+| `data.id` | int | ID user |
+| `data.username` | string | Username terbaru |
+| `data.name` | string | Nama lengkap terbaru |
+| `data.email` | string | Alamat email terbaru |
+| `data.avatar_url` | string \| null | URL foto profil terbaru |
+| `data.bio` | string \| null | Bio terbaru |
+| `data.show_wishlist` | boolean | Pengaturan visibilitas `wishlist` terbaru |
+| `data.show_in_progress` | boolean | Pengaturan visibilitas `in_progress` terbaru |
+| `data.show_completed` | boolean | Pengaturan visibilitas `finished` terbaru |
+
+---
+
+## 5. Panduan Integrasi Android (Volley)
+
+### Contoh Request `POST` (misal: `login.php` / `add_to_shelf.php` / `update_shelf.php`)
+```kotlin
+val url = "http://10.0.2.2/UAS_NMP/ws/login.php"
+val request = object : StringRequest(
+    Method.POST, url,
+    { response ->
+        val json = JSONObject(response)
+        if (json.getString("status") == "SUCCESS") {
+            val user = json.getJSONObject("data")
+            val userId = user.getInt("id")
+            val name = user.getString("name")
+        } else {
+            val errorMsg = json.getString("message")
+        }
+    },
+    { error ->
+        // Tangani error jaringan
+    }
+) {
+    override fun getParams(): MutableMap<String, String> {
+        return hashMapOf(
+            "username" to "rakha_dev",
+            "password" to "password"
+        )
+    }
+}
+queue.add(request)
+```
+
+### Contoh Request `GET` (daftar ringkas `get_media.php`)
+```kotlin
+val url = "http://10.0.2.2/UAS_NMP/ws/get_media.php?type=movie,game&genre_id=1,2&sort_by=avg_rating&direction=descending"
+val request = StringRequest(
+    Request.Method.GET, url,
+    { response ->
+        val json = JSONObject(response)
+        if (json.getString("status") == "SUCCESS") {
+            val mediaArray = json.getJSONArray("data")
+            for (i in 0 until mediaArray.length()) {
+                val item = mediaArray.getJSONObject(i)
+                val id = item.getInt("id")
+                val title = item.getString("title")
+                val type = item.getString("type")
+                val coverUrl = item.getString("cover_url")
+                val avgRating = item.getDouble("avg_rating")
+            }
+        }
+    },
+    { error ->
+        // Tangani error jaringan
+    }
+)
+queue.add(request)
+```
+
+### Contoh Request `GET` (detail lengkap `get_media_details.php`)
+```kotlin
+val url = "http://10.0.2.2/UAS_NMP/ws/get_media_details.php?id=1&user_id=1"
+val request = StringRequest(
+    Request.Method.GET, url,
+    { response ->
+        val json = JSONObject(response)
+        if (json.getString("status") == "SUCCESS") {
+            val item = json.getJSONArray("data").getJSONObject(0)
+            val metadata = item.optJSONObject("metadata")
+            val genres = item.getJSONArray("genres")
+            val shelfStatus = if (item.isNull("shelf_status")) null else item.getString("shelf_status")
+            val collectionIds = item.optJSONArray("collection_ids") // null jika belum masuk koleksi
+            val personalNotes = item.optJSONArray("personal_notes") // null jika belum ada catatan
+        }
+    },
+    { error ->
+        // Tangani error jaringan
+    }
+)
+queue.add(request)
+```

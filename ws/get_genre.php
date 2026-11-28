@@ -1,29 +1,16 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-error_reporting(0);
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+require_once __DIR__ . '/koneksi.php';
 
-$servername = "localhost";
-$username = "hybrid_160424057";
-$password = "ubaya";
-$dbname = "hybrid_160424057"; // ganti ke "omnishelf_db" jika menggunakan database lokal
-
-try {
-    $c = new mysqli($servername, $username, $password, $dbname);
-    $c->set_charset("utf8mb4");
-} catch (Exception $e) {
-    $info = array(
-        "status" => "ERROR",
-        "message" => "Connection failed: " . $e->getMessage()
-    );
-    echo json_encode($info);
-    die();
-}
+$koneksi = new Koneksi();
+$c = $koneksi->getConnection();
 
 try {
     $id = isset($_REQUEST['id']) ? (int) $_REQUEST['id'] : null;
     $idMedia = isset($_REQUEST['id_media']) ? (int) $_REQUEST['id_media'] : null;
+    $limit = (isset($_REQUEST['limit']) && trim($_REQUEST['limit']) !== "") ? (int) $_REQUEST['limit'] : null;
+
+    $params = array();
+    $types = "";
 
     if ($idMedia !== null && $idMedia > 0) {
         $sql = "SELECT g.id, g.name
@@ -31,15 +18,25 @@ try {
                 JOIN genres_media gm ON g.id = gm.genre_id
                 WHERE gm.media_items_id = ?
                 ORDER BY g.name ASC";
-        $stmt = $c->prepare($sql);
-        $stmt->bind_param("i", $idMedia);
+        $params[] = $idMedia;
+        $types .= "i";
     } elseif ($id !== null && $id > 0) {
         $sql = "SELECT id, name FROM genres WHERE id = ?";
-        $stmt = $c->prepare($sql);
-        $stmt->bind_param("i", $id);
+        $params[] = $id;
+        $types .= "i";
     } else {
         $sql = "SELECT id, name FROM genres ORDER BY name ASC";
-        $stmt = $c->prepare($sql);
+    }
+
+    if ($limit !== null && $limit > 0) {
+        $sql .= " LIMIT ?";
+        $params[] = $limit;
+        $types .= "i";
+    }
+
+    $stmt = $c->prepare($sql);
+    if (count($params) > 0) {
+        $stmt->bind_param($types, ...$params);
     }
 
     $stmt->execute();
@@ -71,5 +68,5 @@ try {
     echo json_encode($info);
 }
 
-$c->close();
+$koneksi->close();
 ?>

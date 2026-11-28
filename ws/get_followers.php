@@ -1,29 +1,16 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-error_reporting(0);
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+require_once __DIR__ . '/koneksi.php';
 
-$servername = "localhost";
-$username = "hybrid_160424057";
-$password = "ubaya";
-$dbname = "hybrid_160424057"; // ganti ke "omnishelf_db" jika menggunakan database lokal
-
-try {
-    $c = new mysqli($servername, $username, $password, $dbname);
-    $c->set_charset("utf8mb4");
-} catch (Exception $e) {
-    $info = array(
-        "status" => "ERROR",
-        "message" => "Connection failed: " . $e->getMessage()
-    );
-    echo json_encode($info);
-    die();
-}
+$koneksi = new Koneksi();
+$c = $koneksi->getConnection();
 
 try {
     $idUser = isset($_REQUEST['id_user']) ? (int) $_REQUEST['id_user'] : null;
     $type = isset($_REQUEST['type']) ? strtolower(trim($_REQUEST['type'])) : "followers";
+    $limit = (isset($_REQUEST['limit']) && trim($_REQUEST['limit']) !== "") ? (int) $_REQUEST['limit'] : null;
+
+    $params = array();
+    $types = "";
 
     if ($idUser !== null && $idUser > 0) {
         if ($type === "following") {
@@ -41,8 +28,8 @@ try {
                     WHERE f.id_user2 = ?
                     ORDER BY f.created_at DESC";
         }
-        $stmt = $c->prepare($sql);
-        $stmt->bind_param("i", $idUser);
+        $params[] = $idUser;
+        $types .= "i";
     } else {
         // Jika id_user tidak dikirim, tampilkan seluruh relasi followers
         $sql = "SELECT f.id_user1 AS follower_id, u1.username AS follower_username, u1.name AS follower_name, u1.avatar_url AS follower_avatar_url,
@@ -52,7 +39,17 @@ try {
                 JOIN users u1 ON f.id_user1 = u1.id
                 JOIN users u2 ON f.id_user2 = u2.id
                 ORDER BY f.created_at DESC";
-        $stmt = $c->prepare($sql);
+    }
+
+    if ($limit !== null && $limit > 0) {
+        $sql .= " LIMIT ?";
+        $params[] = $limit;
+        $types .= "i";
+    }
+
+    $stmt = $c->prepare($sql);
+    if (count($params) > 0) {
+        $stmt->bind_param($types, ...$params);
     }
 
     $stmt->execute();
@@ -90,5 +87,5 @@ try {
     echo json_encode($info);
 }
 
-$c->close();
+$koneksi->close();
 ?>

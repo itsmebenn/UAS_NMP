@@ -16,7 +16,9 @@ CREATE TABLE users (
     email VARCHAR(100) NOT NULL UNIQUE,
     avatar_url VARCHAR(255) DEFAULT NULL,
     bio TEXT DEFAULT NULL,
-    preferences TEXT NOT NULL, -- Disimpan JSON string dari backend saat register
+    show_wishlist TINYINT(1) NOT NULL DEFAULT 1,
+    show_in_progress TINYINT(1) NOT NULL DEFAULT 1,
+    show_completed TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -103,7 +105,7 @@ CREATE TABLE reviews (
 CREATE TABLE shelf (
     id_user INT NOT NULL,
     id_media INT NOT NULL,
-    status ENUM('wishlist', 'in_progress', 'completed') NOT NULL DEFAULT 'wishlist',
+    status ENUM('wishlist', 'in_progress', 'finished') NOT NULL DEFAULT 'wishlist',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completed_at DATETIME DEFAULT NULL,
 
@@ -111,4 +113,70 @@ CREATE TABLE shelf (
     INDEX idx_shelf_user_status (id_user, status),
     FOREIGN KEY (id_user) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (id_media) REFERENCES media_items(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ==========================================
+-- 8. TABEL COLLECTIONS
+-- ==========================================
+CREATE TABLE collections (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT DEFAULT NULL,
+    user_id INT NOT NULL,
+    visibility ENUM('public', 'private') NOT NULL DEFAULT 'private',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    INDEX idx_collections_user (user_id),
+    INDEX idx_collections_visibility (visibility),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ==========================================
+-- 9. TABEL COLLECTION_ITEMS (Many-to-Many Collections <-> Media_items)
+-- ==========================================
+CREATE TABLE collection_items (
+    collection_id INT NOT NULL,
+    media_id INT NOT NULL,
+    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (collection_id, media_id),
+    INDEX idx_ci_media (media_id),
+    FOREIGN KEY (collection_id) REFERENCES collections(id) ON DELETE CASCADE,
+    FOREIGN KEY (media_id) REFERENCES media_items(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ==========================================
+-- 10. TABEL PERSONAL_NOTES
+-- ==========================================
+CREATE TABLE personal_notes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    media_id INT NOT NULL,
+    notes TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    INDEX idx_personal_notes_user_media (user_id, media_id),
+    INDEX idx_personal_notes_media (media_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (media_id) REFERENCES media_items(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ==========================================
+-- 11. TABEL ACTIVITIES (Social Feed Event Log)
+-- ==========================================
+CREATE TABLE activities (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    media_id INT NOT NULL,
+    action_type ENUM('wishlist', 'in_progress', 'finished', 'review') NOT NULL,
+    review_id INT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_activities_user_created (user_id, created_at DESC),
+    INDEX idx_activities_media (media_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (media_id) REFERENCES media_items(id) ON DELETE CASCADE,
+    FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

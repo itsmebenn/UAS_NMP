@@ -1,25 +1,8 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-error_reporting(0);
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+require_once __DIR__ . '/koneksi.php';
 
-$servername = "localhost";
-$username = "hybrid_160424057";
-$password = "ubaya";
-$dbname = "hybrid_160424057"; // ganti ke "omnishelf_db" jika menggunakan database lokal
-
-try {
-    $c = new mysqli($servername, $username, $password, $dbname);
-    $c->set_charset("utf8mb4");
-} catch (Exception $e) {
-    $info = array(
-        "status" => "ERROR",
-        "message" => "Connection failed: " . $e->getMessage()
-    );
-    echo json_encode($info);
-    die();
-}
+$koneksi = new Koneksi();
+$c = $koneksi->getConnection();
 
 $identifier = null;
 if (isset($_POST['username']) && trim($_POST['username']) !== "") {
@@ -32,7 +15,8 @@ if ($identifier !== null && isset($_POST['password']) && $_POST['password'] !== 
     $passInput = $_POST['password'];
 
     try {
-        $sql = "SELECT u.id, u.username, u.password, u.name, u.email, u.avatar_url, u.bio, u.preferences, u.created_at,
+        $sql = "SELECT u.id, u.username, u.password, u.name, u.email, u.avatar_url, u.bio,
+                       u.show_wishlist, u.show_in_progress, u.show_completed, u.created_at,
                        (SELECT COUNT(*) FROM followers f WHERE f.id_user2 = u.id) AS followers_count,
                        (SELECT COUNT(*) FROM followers f WHERE f.id_user1 = u.id) AS following_count
                 FROM users u
@@ -52,13 +36,11 @@ if ($identifier !== null && isset($_POST['password']) && $_POST['password'] !== 
             if ($isPasswordValid) {
                 unset($user["password"]);
                 $user["id"] = (int) $user["id"];
+                $user["show_wishlist"] = (bool) $user["show_wishlist"];
+                $user["show_in_progress"] = (bool) $user["show_in_progress"];
+                $user["show_completed"] = (bool) $user["show_completed"];
                 $user["followers_count"] = (int) $user["followers_count"];
                 $user["following_count"] = (int) $user["following_count"];
-
-                $decodedPref = json_decode($user["preferences"], true);
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    $user["preferences"] = $decodedPref;
-                }
 
                 $info = array(
                     "status" => "SUCCESS",
@@ -95,5 +77,5 @@ if ($identifier !== null && isset($_POST['password']) && $_POST['password'] !== 
     echo json_encode($info);
 }
 
-$c->close();
+$koneksi->close();
 ?>
