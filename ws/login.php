@@ -5,10 +5,8 @@ $koneksi = new Koneksi();
 $c = $koneksi->getConnection();
 
 $identifier = null;
-if (isset($_POST['username']) && trim($_POST['username']) !== "") {
-    $identifier = trim($_POST['username']);
-} elseif (isset($_POST['email']) && trim($_POST['email']) !== "") {
-    $identifier = trim($_POST['email']);
+if (isset($_POST['identifier']) && trim($_POST['identifier']) !== "") {
+    $identifier = trim($_POST['identifier']);
 }
 
 if ($identifier !== null && isset($_POST['password']) && $_POST['password'] !== "") {

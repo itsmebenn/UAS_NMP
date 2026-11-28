@@ -35,6 +35,7 @@ Android Client (Volley / Retrofit)
 ```
 
 ### Prasyarat
+
 - Server Ubuntu 22.04 LTS atau 24.04 LTS dengan akses `sudo`.
 - IP publik server (atau domain yang sudah diarahkan lewat A-record ke IP server jika ingin memasang HTTPS).
 
@@ -94,7 +95,8 @@ sudo systemctl status php8.5-fpm --no-pager
 ls -la /run/php/php8.5-fpm.sock
 ```
 
-### Pengaturan PHP-FPM untuk Produksi *(Direkomendasikan)*
+### Pengaturan PHP-FPM untuk Produksi _(Direkomendasikan)_
+
 Edit `/etc/php/8.5/fpm/php.ini`:
 
 ```bash
@@ -102,6 +104,7 @@ sudo nano /etc/php/8.5/fpm/php.ini
 ```
 
 Pastikan nilai berikut sesuai:
+
 ```ini
 expose_php = Off
 display_errors = Off
@@ -111,6 +114,7 @@ date.timezone = Asia/Jakarta
 ```
 
 Lalu restart PHP-FPM:
+
 ```bash
 sudo systemctl restart php8.5-fpm
 ```
@@ -120,6 +124,7 @@ sudo systemctl restart php8.5-fpm
 ## 5. Instalasi & Setup Database MySQL
 
 ### 5.1 Instalasi MySQL Server
+
 ```bash
 sudo apt install -y mysql-server
 sudo systemctl enable --now mysql
@@ -130,13 +135,14 @@ sudo mysql_secure_installation
 ```
 
 ### 5.2 Buat User Khusus untuk Aplikasi
+
 Hindari menggunakan user `root` di aplikasi PHP. Masuk ke shell MySQL:
 
 ```bash
 sudo mysql
 ```
 
-Jalankan perintah SQL berikut *(ganti `GantiPasswordKuat!123` dengan password yang kuat)*:
+Jalankan perintah SQL berikut _(ganti `GantiPasswordKuat!123` dengan password yang kuat)_:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS omnishelf_db
@@ -154,9 +160,11 @@ EXIT;
 ```
 
 ### 5.3 Import `schema.sql` dan `seeder.sql`
-Upload terlebih dahulu file `schema.sql` dan `seeder.sql` ke folder sementara (misal `/tmp/`), lalu jalankan import dengan `utf8mb4`:
+
+Upload terlebih dahulu file `schema.sql` dan `seeder.sql` ke folder sementara (misal `/home/[nama]`), lalu jalankan import dengan `utf8mb4`:
 
 ```bash
+cd /home/[nama]
 # 1. Buat seluruh tabel (11 tabel)
 sudo mysql --default-character-set=utf8mb4 < schema.sql
 
@@ -184,19 +192,21 @@ Tabel yang harus tersedia (11 tabel):
 ## 6. Upload Source Code & Konfigurasi `koneksi.php`
 
 ### 6.1 Buat Direktori Aplikasi
+
 ```bash
 sudo mkdir -p /var/www/omnishelf
 ```
 
 ### 6.2 Upload File PHP dari Komputer Lokal
-Jalankan dari komputer lokal (PowerShell / Terminal) untuk mengunggah **hanya file `.php`** ke server *(jangan unggah folder `example/`, `.sql`, atau `.md` ke direktori web publik)*:
+
+Jalankan dari komputer lokal (PowerShell / Terminal) untuk mengunggah **hanya file `.php`** ke server _(jangan unggah folder `example/`, `.sql`, atau `.md` ke direktori web publik)_:
 
 ```bash
 # Dari Windows PowerShell (folder UAS_NMP)
 scp ws\*.php user_ubuntu@IP_SERVER:/tmp/ws_upload/
 ```
 
-*(Pastikan folder `/tmp/ws_upload` sudah dibuat di server terlebih dahulu, atau gunakan `rsync` / `git clone`).*
+_(Pastikan folder `/tmp/ws_upload` sudah dibuat di server terlebih dahulu, atau gunakan `rsync` / `git clone`)._
 
 Lalu di server Ubuntu, pindahkan file ke `/var/www/omnishelf`:
 
@@ -206,6 +216,7 @@ rm -rf /tmp/ws_upload
 ```
 
 ### 6.3 Sesuaikan Kredensial di `koneksi.php`
+
 Edit `/var/www/omnishelf/koneksi.php`:
 
 ```bash
@@ -222,6 +233,7 @@ private $dbname = "omnishelf_db";
 ```
 
 ### 6.4 Atur Kepemilikan & Permission File
+
 ```bash
 sudo chown -R www-data:www-data /var/www/omnishelf
 sudo find /var/www/omnishelf -type d -exec chmod 755 {} \;
@@ -293,6 +305,7 @@ server {
 ```
 
 ### Aktifkan Konfigurasi & Reload Nginx
+
 ```bash
 # Buat symlink ke sites-enabled
 sudo ln -s /etc/nginx/sites-available/omnishelf /etc/nginx/sites-enabled/
@@ -309,7 +322,7 @@ sudo systemctl reload nginx
 
 ---
 
-## 8. Aktifkan HTTPS dengan Certbot *(Opsional, Direkomendasikan)*
+## 8. Aktifkan HTTPS dengan Certbot _(Opsional, Direkomendasikan)_
 
 Jika kamu menggunakan **domain** (bukan IP mentah), pasang sertifikat SSL gratis dari Let's Encrypt agar komunikasi Android <-> Server terenkripsi dan Android tidak memerlukan `usesCleartextTraffic="true"`:
 
@@ -330,7 +343,7 @@ sudo certbot renew --dry-run
 
 ## 9. Pengujian & Verifikasi Deployment
 
-Jalankan serangkaian tes `curl` dari server maupun komputer lokal *(ganti `{HOST}` dengan `http://IP_SERVER` atau `https://api.domainkamu.com`)*:
+Jalankan serangkaian tes `curl` dari server maupun komputer lokal _(ganti `{HOST}` dengan `http://IP_SERVER` atau `https://api.domainkamu.com`)_:
 
 ```bash
 # 1. Uji endpoint publik sederhana (get_genre)
@@ -355,6 +368,7 @@ curl -I "{HOST}/omnishelf/koneksi.php"
 ```
 
 Hasil yang diharapkan:
+
 - Tes 1–5 mengembalikan JSON valid dengan `"status":"SUCCESS"`.
 - Tes 6 mengembalikan `HTTP/1.1 404 Not Found` (bukan `200 OK`).
 
@@ -364,14 +378,15 @@ Hasil yang diharapkan:
 
 ### Masalah Umum & Solusinya
 
-| Gejala | Kemungkinan Penyebab | Cara Cek & Solusi |
-|---|---|---|
-| **502 Bad Gateway** | Service `php8.5-fpm` mati atau path socket di Nginx salah | Cek `sudo systemctl status php8.5-fpm` dan pastikan `fastcgi_pass` sama persis dengan `ls /run/php/php8.5-fpm.sock` |
-| **JSON `"Connection failed"`** | Kredensial di `koneksi.php` salah atau MySQL belum jalan | Cek `sudo systemctl status mysql`, uji manual `mysql -h 127.0.0.1 -u omnishelf_user -p omnishelf_db` |
-| **403 Forbidden / 404 Not Found** | Salah `root` di Nginx, izin file salah, atau huruf besar/kecil nama file salah (Linux *case-sensitive*) | Cek `ls -la /var/www/omnishelf/`, pastikan semua file milik `www-data` dan nama `koneksi.php` huruf kecil semua |
-| **500 Internal Server Error / Response Kosong** | Error fatal PHP (misal ekstensi `php8.5-mysql` belum terpasang) | Cek log di `/var/log/nginx/omnishelf_error.log` dan `/var/log/php8.5-fpm-error.log`, cek `php -m \| grep mysqli` |
+| Gejala                                          | Kemungkinan Penyebab                                                                                    | Cara Cek & Solusi                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **502 Bad Gateway**                             | Service `php8.5-fpm` mati atau path socket di Nginx salah                                               | Cek `sudo systemctl status php8.5-fpm` dan pastikan `fastcgi_pass` sama persis dengan `ls /run/php/php8.5-fpm.sock` |
+| **JSON `"Connection failed"`**                  | Kredensial di `koneksi.php` salah atau MySQL belum jalan                                                | Cek `sudo systemctl status mysql`, uji manual `mysql -h 127.0.0.1 -u omnishelf_user -p omnishelf_db`                |
+| **403 Forbidden / 404 Not Found**               | Salah `root` di Nginx, izin file salah, atau huruf besar/kecil nama file salah (Linux _case-sensitive_) | Cek `ls -la /var/www/omnishelf/`, pastikan semua file milik `www-data` dan nama `koneksi.php` huruf kecil semua     |
+| **500 Internal Server Error / Response Kosong** | Error fatal PHP (misal ekstensi `php8.5-mysql` belum terpasang)                                         | Cek log di `/var/log/nginx/omnishelf_error.log` dan `/var/log/php8.5-fpm-error.log`, cek `php -m \| grep mysqli`    |
 
 ### Perintah Monitoring Log
+
 ```bash
 # Pantau error Nginx secara real-time
 sudo tail -f /var/log/nginx/omnishelf_error.log
@@ -381,6 +396,7 @@ sudo tail -f /var/log/php8.5-fpm-error.log
 ```
 
 ### Backup Database Rutin
+
 Untuk mencadangkan database `omnishelf_db` sewaktu-waktu:
 
 ```bash

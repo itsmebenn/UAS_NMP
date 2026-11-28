@@ -14,7 +14,9 @@ if (
     $passInput = $_POST['password'];
     $name = trim($_POST['name']);
     $email = trim($_POST['email']);
-    $avatarUrl = (isset($_POST['avatar_url']) && trim($_POST['avatar_url']) !== "") ? trim($_POST['avatar_url']) : null;
+    // name for avatar. replace the space with +
+    $avatarName = str_replace(" ", "+", $name);
+    $avatarUrl = (isset($_POST['avatar_url']) && trim($_POST['avatar_url']) !== "") ? trim($_POST['avatar_url']) : "https://ui-avatars.com/api/?name={$avatarName}&background=1D4ED8&color=fff&size=256&bold=true";
     $bio = (isset($_POST['bio']) && trim($_POST['bio']) !== "") ? trim($_POST['bio']) : null;
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
