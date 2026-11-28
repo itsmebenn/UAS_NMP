@@ -15,9 +15,8 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.3 Ambil Profil Publik User (`get_profile.php`)](#43-ambil-profil-publik-user-get_profilephp)
    - [4.4 Ambil Data Followers / Following (`get_followers.php`)](#44-ambil-data-followers--following-get_followersphp)
    - [4.5 Ambil Daftar Genre (`get_genre.php`)](#45-ambil-daftar-genre-get_genrephp)
-   - [4.6 Ambil Daftar Media (`get_media.php`)](#46-ambil-daftar-media-get_mediaphp)
-   - [4.7 Ambil Detail Media (`get_media_details.php`)](#47-ambil-detail-media-get_media_detailsphp)
-   - [4.8 Ambil Daftar Review (`get_reviews.php`)](#48-ambil-daftar-review-get_reviewsphp)
+   - [4.6 Ambil Data & Detail Media (`get_media.php`)](#46-ambil-data--detail-media-get_mediaphp)
+   - [4.7 Ambil Daftar Review (`get_reviews.php`)](#47-ambil-daftar-review-get_reviewsphp)
    - [4.9 Tambah Review (`add_reviews.php`)](#49-tambah-review-add_reviewsphp)
    - [4.10 Update Review (`update_reviews.php`)](#410-update-review-update_reviewsphp)
    - [4.11 Hapus Review (`delete_reviews.php`)](#411-hapus-review-delete_reviewsphp)
@@ -108,8 +107,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 3 | `get_profile.php` | `GET` / `POST` | Profil publik user (tanpa `email`/`created_at`) + jumlah followers, review, & collection public | *(opsional)* `id` (`user_id`), `username`, `search`, `limit` |
 | 4 | `get_followers.php` | `GET` / `POST` | Daftar followers / following user | *(opsional)* `id_user`, `type` (`followers`/`following`), `limit` |
 | 5 | `get_genre.php` | `GET` / `POST` | Daftar seluruh genre atau genre milik media | *(opsional)* `id`, `id_media`, `limit` |
-| 6 | `get_media.php` | `GET` / `POST` | Daftar ringkas katalog media (untuk list/grid) | *(opsional)* `id`, `type`/`category` (multi), `genre_id`/`genre_ids` (multi), `search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `limit` |
-| 7 | `get_media_details.php` | `GET` / `POST` | Detail lengkap media + data personal user (`my_rating`, `my_review`, `shelf_status`, `collection_ids`, `personal_notes`) | *(opsional)* semua filter `get_media.php` + `user_id`, `show_extended` (`true`/`false`) |
+| 6 | `get_media.php` | `GET` / `POST` | Katalog media ringkas (`show_extended=false`) atau detail lengkap + data personal user (`show_extended=true`) | *(opsional)* `id`, `type`/`category` (multi), `genre_id`/`genre_ids` (multi), `search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `limit`, `user_id`, `show_extended` (default `false`) |
 | 8 | `get_reviews.php` | `GET` / `POST` | Daftar review beserta info user & media | *(opsional)* `id_media`, `id_user`, `limit` |
 | 9 | `add_reviews.php` | `POST` | Menambahkan review baru + sinkronisasi rating media | `id_user` (`user_id`), `id_media` (`media_id`), `rating` (1–5), *(opsional)* `comment` |
 | 10 | `update_reviews.php` | `POST` | Mengubah rating/komentar review + sinkronisasi rating media | `id` atau (`id_user` + `id_media`), serta `rating` (1–5) dan/atau `comment` |
@@ -527,20 +525,29 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
 
 ---
 
-### 4.6 Ambil Daftar Media (`get_media.php`)
+### 4.6 Ambil Data & Detail Media (`get_media.php`)
 
 - **File**: `ws/get_media.php`
 - **Method**: `GET` atau `POST`
 
 #### Cara Kerja Kode
-1. Endpoint ringan khusus untuk menampilkan daftar/kartu media (`id`, `title`, `type`, `creator`, `release_year`, `cover_url`, `avg_rating`) tanpa query tambahan ke `genres`, `metadata`, `reviews`, `collections`, maupun `personal_notes`.
-2. Membangun klausa `WHERE` secara dinamis berdasarkan parameter filter opsional (`id`, `type`/`category`, `genre_id`/`genre_ids`, `search`, `release_year`, `avg_rating`) menggunakan prepared statement dengan spread operator (`$stmt->bind_param($types, ...$params)`).
+1. Membangun klausa `WHERE` secara dinamis berdasarkan parameter filter opsional (`id`, `type`/`category`, `genre_id`/`genre_ids`, `search`, `release_year`, `avg_rating`) menggunakan prepared statement dengan spread operator (`$stmt->bind_param($types, ...$params)`).
    - **Multiple category (`type` atau `category`)**: Memecah string dipisah koma (misal `movie,game`) maupun array (`type[]=movie&type[]=game`), lalu memfilter dengan `m.type IN (?, ...)`.
    - **Multiple genre (`genre_id` atau `genre_ids`)**: Memecah string dipisah koma (misal `1,2,3`) maupun array (`genre_id[]=1&genre_id[]=2`), melakukan `JOIN genres_media gm ON m.id = gm.media_items_id`, memfilter dengan `gm.genre_id IN (?, ...)`, dan memakai `SELECT DISTINCT` agar media yang cocok lebih dari satu genre tidak terduplikasi.
    - Jika `search` dikirim, mencocokkan `%search%` pada kolom `m.title` maupun `m.creator`.
    - Jika `release_year` dikirim (> 0), memfilter media yang rilis tepat pada tahun tersebut (`m.release_year = ?`).
    - Jika `avg_rating` dikirim (numerik), memfilter media dengan rata-rata rating minimal sebesar nilai tersebut (`m.avg_rating >= ?`).
-3. Mengurutkan hasil secara aman menggunakan whitelist kolom `sort_by` (`title` -> `m.title`, `year` -> `m.release_year`, `avg_rating` -> `m.avg_rating`, default `m.avg_rating`) dan `direction` (`ascending`/`asc` -> `ASC`, `descending`/`desc` -> `DESC`, default `DESC`), diikuti tie-breaker `m.id DESC`.
+2. Mengurutkan hasil secara aman menggunakan whitelist kolom `sort_by` (`title` -> `m.title`, `year`/`release_year` -> `m.release_year`, `avg_rating` -> `m.avg_rating`, default `m.avg_rating`) dan `direction` (`ascending`/`asc` -> `ASC`, `descending`/`desc` -> `DESC`, default `DESC`), diikuti tie-breaker `m.id DESC`.
+3. **Mode Ringkas (`show_extended=false`, default)**:
+   - Hanya mengambil dan mengembalikan 9 field: `id`, `title`, `type`, `creator`, `release_year`, `description`, `cover_url`, `avg_rating`, `rating_count` tanpa melakukan query relasi tambahan.
+4. **Mode Lengkap (`show_extended=true` atau `1`)**:
+   - Mengambil seluruh field `media_items` (dengan `metadata` otomatis di-decode JSON) + daftar `genres`.
+   - Jika `user_id` dikirim (> 0), melampirkan data personal milik user tersebut:
+     - `my_rating` & `my_review`: dari tabel `reviews` (`id_user = user_id AND id_media = media_id`), atau `null` jika belum pernah review.
+     - `shelf_status`: dari tabel `shelf` (`wishlist`, `in_progress`, `finished`), atau `null` jika belum masuk shelf.
+     - `collection_ids`: JSON array berisi integer `collection_id` milik `user_id` (`collections.user_id = user_id`) yang menyimpan media ini, atau `null` jika tidak ada.
+     - `personal_notes`: JSON array berisi catatan pribadi milik `user_id` pada media ini (`id`, `notes`, `created_at`, `updated_at`), atau `null` jika tidak ada.
+   - Jika `user_id` tidak dikirim, kelima field personal di atas dikembalikan sebagai `null`.
 
 #### Parameter Request (`GET` / `POST`)
 | Parameter | Tipe | Wajib | Keterangan |
@@ -554,26 +561,23 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
 | `sort_by` | string | Tidak | Kolom pengurutan: `title`, `year` (`release_year`), atau `avg_rating` (default `avg_rating`) |
 | `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
 | `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
-
-> Semua filter dapat dikombinasikan sekaligus (misalnya `category=movie,game&genre_id=1,2&release_year=2026&avg_rating=4.5&sort_by=year&direction=descending&limit=10`).
+| `show_extended` | boolean | Tidak | `false` (default) untuk daftar/preview ringkas (9 field); `true` / `1` untuk detail lengkap + `genres` + `metadata` + data personal user |
+| `user_id` / `id_user` | int | Tidak | Berlaku saat `show_extended=true`: ID user yang sedang login untuk mengambil `my_rating`, `my_review`, `shelf_status`, `collection_ids`, dan `personal_notes` |
 
 #### Cara Penggunaan
 ```bash
-# Semua media (ringkas)
+# Daftar ringkas media (default show_extended=false)
 curl "{BASE_URL}/get_media.php"
 
 # Filter multiple category (movie & game) dan multiple genre (Sci-Fi=1 & Cyberpunk=2), urut judul A-Z, maks 10 hasil
 curl "{BASE_URL}/get_media.php?type=movie,game&genre_id=1,2&sort_by=title&direction=ascending&limit=10"
 
-# Alternatif menggunakan parameter `category` dan format array
-curl "{BASE_URL}/get_media.php?category[]=movie&category[]=book&genre_id[]=1&genre_id[]=3"
-
-# Filter media rilis tahun 2025 dengan avg_rating minimal 4.5, urut rating tertinggi
-curl "{BASE_URL}/get_media.php?release_year=2025&avg_rating=4.5&sort_by=avg_rating&direction=descending"
+# Detail lengkap media id=1 untuk user_id=1
+curl "{BASE_URL}/get_media.php?id=1&user_id=1&show_extended=true"
 ```
 
 #### Output yang Dihasilkan
-- **Sukses**:
+- **Sukses (`show_extended=false`, default)**:
   ```json
   {
     "status": "SUCCESS",
@@ -584,70 +588,14 @@ curl "{BASE_URL}/get_media.php?release_year=2025&avg_rating=4.5&sort_by=avg_rati
         "type": "movie",
         "creator": "Denis Villeneuve",
         "release_year": 2017,
+        "description": "Seorang Blade Runner muda bernama K menemukan rahasia lama yang terkubur dan berpotensi menjerumuskan sisa peradaban manusia ke dalam kekacauan, membawanya mencari Rick Deckard yang telah hilang selama 30 tahun.",
         "cover_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
-        "avg_rating": 0
+        "avg_rating": 0,
+        "rating_count": 0
       }
     ]
   }
   ```
-- **Data kosong**:
-  ```json
-  { "status": "ERROR", "message": "No data found" }
-  ```
-
-#### Struktur Variabel Output (Sukses)
-| Variabel | Tipe | Keterangan |
-|---|---|---|
-| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
-| `data` | array\<object\> | Daftar ringkas item media |
-| `data[].id` | int | ID unik media |
-| `data[].title` | string | Judul media |
-| `data[].type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
-| `data[].creator` | string | Sutradara, penulis, musisi, atau developer media |
-| `data[].release_year` | int | Tahun rilis media |
-| `data[].cover_url` | string | URL gambar sampul/poster media |
-| `data[].avg_rating` | float | Rata-rata rating dari seluruh review (`0.00`–`5.00`) |
-
----
-
-### 4.7 Ambil Detail Media (`get_media_details.php`)
-
-- **File**: `ws/get_media_details.php`
-- **Method**: `GET` atau `POST`
-
-#### Cara Kerja Kode
-1. Menerima seluruh parameter *search*, *filter*, *sorting*, dan *limit* yang sama persis dengan `get_media.php`, ditambah 2 parameter khusus: `user_id` dan `show_extended`.
-2. **Mode Ringkas (`show_extended=false` atau `0`)**:
-   - Hanya mengambil dan mengembalikan 8 field: `id`, `title`, `type`, `creator`, `release_year`, `description`, `avg_rating`, `rating_count` tanpa melakukan query relasi tambahan.
-3. **Mode Lengkap (`show_extended=true`, default)**:
-   - Mengambil seluruh field `media_items` (dengan `metadata` otomatis di-decode JSON) + daftar `genres`.
-   - Jika `user_id` dikirim (> 0), melampirkan data personal milik user tersebut:
-     - `my_rating` & `my_review`: dari tabel `reviews` (`id_user = user_id AND id_media = media_id`), atau `null` jika belum pernah review.
-     - `shelf_status`: dari tabel `shelf` (`wishlist`, `in_progress`, `finished`), atau `null` jika belum masuk shelf.
-     - `collection_ids`: JSON array berisi integer `collection_id` milik `user_id` (`collections.user_id = user_id`) yang menyimpan media ini, atau `null` jika tidak ada.
-     - `personal_notes`: JSON array berisi catatan pribadi milik `user_id` pada media ini (`id`, `notes`, `created_at`, `updated_at`), atau `null` jika tidak ada.
-   - Jika `user_id` tidak dikirim, kelima field personal di atas dikembalikan sebagai `null`.
-
-#### Parameter Request (`GET` / `POST`)
-| Parameter | Tipe | Wajib | Keterangan |
-|---|---|---|---|
-| `user_id` | int | Tidak | ID user yang sedang login untuk mengambil `my_rating`, `my_review`, `shelf_status`, `collection_ids`, dan `personal_notes` (juga menerima alias `id_user`) |
-| `show_extended` | boolean | Tidak | `true` (default) untuk detail lengkap + data personal; `false` / `0` untuk mengembalikan hanya `id`, `title`, `type`, `creator`, `release_year`, `description`, `avg_rating`, `rating_count` |
-| `id`, `type`/`category`, `genre_id`/`genre_ids`, `search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `limit` | — | Tidak | Sama seperti pada `get_media.php` |
-
-#### Cara Penggunaan
-```bash
-# Detail lengkap media id=1 untuk user_id=1
-curl "{BASE_URL}/get_media_details.php?id=1&user_id=1"
-
-# Detail tanpa field extended (hanya info inti + description + avg_rating + rating_count)
-curl "{BASE_URL}/get_media_details.php?id=1&show_extended=false"
-
-# Daftar detail media dengan filter multiple category & genre untuk user_id=1
-curl "{BASE_URL}/get_media_details.php?type=movie,game&genre_id=1,2&user_id=1&limit=5"
-```
-
-#### Output yang Dihasilkan
 - **Sukses (`show_extended=true`, `id=1&user_id=1`)**:
   ```json
   {
@@ -696,31 +644,28 @@ curl "{BASE_URL}/get_media_details.php?type=movie,game&genre_id=1,2&user_id=1&li
     ]
   }
   ```
-- **Sukses (`show_extended=false`, `id=1`)**:
-  ```json
-  {
-    "status": "SUCCESS",
-    "data": [
-      {
-        "id": 1,
-        "title": "Blade Runner 2049",
-        "type": "movie",
-        "creator": "Denis Villeneuve",
-        "release_year": 2017,
-        "description": "Seorang Blade Runner muda bernama K menemukan rahasia lama yang terkubur dan berpotensi menjerumuskan sisa peradaban manusia ke dalam kekacauan, membawanya mencari Rick Deckard yang telah hilang selama 30 tahun.",
-        "avg_rating": 0,
-        "rating_count": 0
-      }
-    ]
-  }
-  ```
 - **Data kosong**:
   ```json
   { "status": "ERROR", "message": "No data found" }
   ```
 
 #### Struktur Variabel Output (Sukses)
-**Mode `show_extended=true` *(default)***:
+**Mode `show_extended=false` *(default)***:
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | array\<object\> | Daftar media ringkas |
+| `data[].id` | int | ID unik media |
+| `data[].title` | string | Judul media |
+| `data[].type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
+| `data[].creator` | string | Kreator media |
+| `data[].release_year` | int | Tahun rilis |
+| `data[].description` | string \| null | Sinopsis/deskripsi media |
+| `data[].cover_url` | string | URL gambar sampul/poster |
+| `data[].avg_rating` | float | Rata-rata rating media (`0.00`–`5.00`) |
+| `data[].rating_count` | int | Jumlah total review media |
+
+**Mode `show_extended=true`**:
 | Variabel | Tipe | Keterangan |
 |---|---|---|
 | `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
@@ -750,23 +695,9 @@ curl "{BASE_URL}/get_media_details.php?type=movie,game&genre_id=1,2&user_id=1&li
 | `data[].personal_notes[].created_at` | string | Waktu catatan dibuat |
 | `data[].personal_notes[].updated_at` | string | Waktu terakhir catatan diperbarui |
 
-**Mode `show_extended=false`**:
-| Variabel | Tipe | Keterangan |
-|---|---|---|
-| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
-| `data` | array\<object\> | Daftar media ringkas |
-| `data[].id` | int | ID unik media |
-| `data[].title` | string | Judul media |
-| `data[].type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
-| `data[].creator` | string | Kreator media |
-| `data[].release_year` | int | Tahun rilis |
-| `data[].description` | string \| null | Sinopsis/deskripsi media |
-| `data[].avg_rating` | float | Rata-rata rating media |
-| `data[].rating_count` | int | Jumlah total review media |
-
 ---
 
-### 4.8 Ambil Daftar Review (`get_reviews.php`)
+### 4.7 Ambil Daftar Review (`get_reviews.php`)
 
 - **File**: `ws/get_reviews.php`
 - **Method**: `GET` atau `POST`
@@ -2200,9 +2131,9 @@ val request = StringRequest(
 queue.add(request)
 ```
 
-### Contoh Request `GET` (detail lengkap `get_media_details.php`)
+### Contoh Request `GET` (detail lengkap `get_media.php?show_extended=true`)
 ```kotlin
-val url = "http://10.0.2.2/UAS_NMP/ws/get_media_details.php?id=1&user_id=1"
+val url = "http://10.0.2.2/UAS_NMP/ws/get_media.php?id=1&user_id=1&show_extended=true"
 val request = StringRequest(
     Request.Method.GET, url,
     { response ->

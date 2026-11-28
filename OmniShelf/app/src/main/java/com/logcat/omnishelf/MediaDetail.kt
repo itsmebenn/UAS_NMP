@@ -1,0 +1,22 @@
+package com.logcat.omnishelf
+
+data class MediaDetail(
+    val id: Int,
+    val title: String,
+    val type: String,
+    val creator: String,
+    val release_year: Int,
+    val description: String? = null,
+    val cover_url: String,
+    val avg_rating: Double = 0.0,
+    val rating_count: Int = 0,
+    val rating_sum: Int? = null,
+    val created_at: String? = null,
+    val metadata: MediaMetadata? = null,
+    val genres: List<Genre> = emptyList(),
+    val my_rating: Int? = null,
+    val my_review: String? = null,
+    val shelf_status: String? = null,
+    val collection_ids: List<Int>? = null,
+    val personal_notes: List<PersonalNotes>? = null
+)

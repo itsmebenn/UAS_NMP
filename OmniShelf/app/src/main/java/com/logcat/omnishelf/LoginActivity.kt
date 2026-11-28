@@ -1,6 +1,8 @@
 package com.logcat.omnishelf
 
+import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -68,12 +70,33 @@ class LoginActivity : AppCompatActivity() {
                 val url = "http://70.153.25.84/omnishelf/login.php"
                 val stringRequest = object : StringRequest(
                     Method.POST, url,
-                    Response.Listener<String>{
+                    Response.Listener{
                         Log.d("apiresult", it)
                         val obj = JSONObject(it)
                         if (obj.getString("status") == "SUCCESS") {
+                            // login berhasil
+
                             Log.d("apiresult", "success: " + obj.toString())
-                            // save
+//                            Log.d("apiresult", obj.getJSONObject("data").toString())
+
+                            // save to shared preferences
+                            // 1. Tentukan nama file SharedPreferences (umumnya menggunakan nama package)
+                            val sharedFile = packageName
+
+                            // 2. Buat atau akses objek SharedPreferences
+                            val shared: SharedPreferences = getSharedPreferences(sharedFile, Context.MODE_PRIVATE)
+                            // 3. Buat pasangan key-value lalu simpan (SCOREKEY adalah konstanta String bebas)
+                            val editor: SharedPreferences.Editor = shared.edit()
+                            editor.putBoolean("isLoggedIn", true)
+                            editor.apply()
+
+                            // buka main activity
+                            // kirim data id ke main activity
+                            val intent = Intent(this, MainActivity::class.java)
+                            intent.putExtra("idUserLogin", obj.getJSONObject("data").getInt("id"))
+                            startActivity(intent)
+                            finish()
+
                         } else {
                             Log.d("apiresult", "failed")
                             // Trigger error

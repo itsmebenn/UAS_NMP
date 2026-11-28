@@ -7,8 +7,23 @@ $c = $koneksi->getConnection();
 try {
     $id = isset($_REQUEST['id']) ? (int) $_REQUEST['id'] : null;
 
+    // Parameter khusus mode extended & data personal user
+    $userId = null;
+    if (isset($_REQUEST['user_id']) && trim((string) $_REQUEST['user_id']) !== "") {
+        $userId = (int) $_REQUEST['user_id'];
+    } elseif (isset($_REQUEST['id_user']) && trim((string) $_REQUEST['id_user']) !== "") {
+        $userId = (int) $_REQUEST['id_user'];
+    }
+
+    $showExtended = false;
+    if (isset($_REQUEST['show_extended'])) {
+        $rawExtended = strtolower(trim((string) $_REQUEST['show_extended']));
+        if ($rawExtended === "true" || $rawExtended === "1") {
+            $showExtended = true;
+        }
+    }
+
     // Mendukung single/multiple category lewat parameter `type` atau `category`
-    // Contoh: type=movie,game | category=movie,book | type[]=movie&type[]=game
     $rawType = null;
     if (isset($_REQUEST['type'])) {
         $rawType = $_REQUEST['type'];
@@ -28,7 +43,6 @@ try {
     }
 
     // Mendukung single/multiple genre lewat parameter `genre_id` atau `genre_ids`
-    // Contoh: genre_id=1,2,3 | genre_id[]=1&genre_id[]=2
     $rawGenre = null;
     if (isset($_REQUEST['genre_id'])) {
         $rawGenre = $_REQUEST['genre_id'];
@@ -54,8 +68,15 @@ try {
     $direction = isset($_REQUEST['direction']) ? strtolower(trim($_REQUEST['direction'])) : null;
     $limit = (isset($_REQUEST['limit']) && trim($_REQUEST['limit']) !== "") ? (int) $_REQUEST['limit'] : null;
 
-    $sql = "SELECT DISTINCT m.id, m.title, m.type, m.creator, m.release_year, m.cover_url, m.avg_rating
-            FROM media_items m";
+    if ($showExtended) {
+        $sql = "SELECT DISTINCT m.id, m.title, m.type, m.creator, m.release_year, m.metadata,
+                                m.description, m.cover_url, m.rating_sum, m.rating_count, m.avg_rating, m.created_at
+                FROM media_items m";
+    } else {
+        $sql = "SELECT DISTINCT m.id, m.title, m.type, m.creator, m.release_year,
+                                m.description, m.cover_url, m.avg_rating, m.rating_count
+                FROM media_items m";
+    }
 
     $conditions = array();
     $params = array();
@@ -136,12 +157,132 @@ try {
 
     $array = array();
     if ($result->num_rows > 0) {
-        while ($row = $result->fetch_assoc()) {
-            $row["id"] = (int) $row["id"];
-            $row["release_year"] = (int) $row["release_year"];
-            $row["avg_rating"] = (float) $row["avg_rating"];
-            $array[] = $row;
+        if ($showExtended) {
+            $sqlGenre = "SELECT g.id, g.name
+                         FROM genres_media AS gm
+                         JOIN genres AS g ON gm.genre_id = g.id
+                         WHERE gm.media_items_id = ?
+                         ORDER BY g.name ASC";
+            $stmtGenre = $c->prepare($sqlGenre);
+
+            $hasUser = ($userId !== null && $userId > 0);
+            if ($hasUser) {
+                $stmtReview = $c->prepare(
+                    "SELECT rating, comment
+                     FROM reviews
+                     WHERE id_user = ? AND id_media = ?
+                     LIMIT 1"
+                );
+                $stmtShelf = $c->prepare(
+                    "SELECT status
+                     FROM shelf
+                     WHERE id_user = ? AND id_media = ?
+                     LIMIT 1"
+                );
+                $stmtCollections = $c->prepare(
+                    "SELECT ci.collection_id
+                     FROM collection_items AS ci
+                     JOIN collections AS col ON ci.collection_id = col.id
+                     WHERE ci.media_id = ? AND col.user_id = ?
+                     ORDER BY ci.collection_id ASC"
+                );
+                $stmtNotes = $c->prepare(
+                    "SELECT id, notes, created_at, updated_at
+                     FROM personal_notes
+                     WHERE user_id = ? AND media_id = ?
+                     ORDER BY updated_at DESC, id DESC"
+                );
+            }
+
+            while ($row = $result->fetch_assoc()) {
+                $mediaId = (int) $row["id"];
+                $row["id"] = $mediaId;
+                $row["release_year"] = (int) $row["release_year"];
+                $row["rating_sum"] = (int) $row["rating_sum"];
+                $row["rating_count"] = (int) $row["rating_count"];
+                $row["avg_rating"] = (float) $row["avg_rating"];
+
+                if ($row["metadata"] !== null) {
+                    $decodedMeta = json_decode($row["metadata"], true);
+                    if (json_last_error() === JSON_ERROR_NONE) {
+                        $row["metadata"] = $decodedMeta;
+                    }
+                }
+
+                // Genres
+                $stmtGenre->bind_param("i", $mediaId);
+                $stmtGenre->execute();
+                $resultGenre = $stmtGenre->get_result();
+                $genres = array();
+                while ($g = $resultGenre->fetch_assoc()) {
+                    $g["id"] = (int) $g["id"];
+                    $genres[] = $g;
+                }
+                $row["genres"] = $genres;
+
+                if ($hasUser) {
+                    // my_rating & my_review
+                    $stmtReview->bind_param("ii", $userId, $mediaId);
+                    $stmtReview->execute();
+                    $resReview = $stmtReview->get_result();
+                    if ($rev = $resReview->fetch_assoc()) {
+                        $row["my_rating"] = (int) $rev["rating"];
+                        $row["my_review"] = $rev["comment"];
+                    } else {
+                        $row["my_rating"] = null;
+                        $row["my_review"] = null;
+                    }
+
+                    // shelf_status
+                    $stmtShelf->bind_param("ii", $userId, $mediaId);
+                    $stmtShelf->execute();
+                    $resShelf = $stmtShelf->get_result();
+                    if ($sh = $resShelf->fetch_assoc()) {
+                        $row["shelf_status"] = $sh["status"];
+                    } else {
+                        $row["shelf_status"] = null;
+                    }
+
+                    // collection_ids milik user_id (null jika tidak ada)
+                    $stmtCollections->bind_param("ii", $mediaId, $userId);
+                    $stmtCollections->execute();
+                    $resCol = $stmtCollections->get_result();
+                    $colIds = array();
+                    while ($colRow = $resCol->fetch_assoc()) {
+                        $colIds[] = (int) $colRow["collection_id"];
+                    }
+                    $row["collection_ids"] = count($colIds) > 0 ? $colIds : null;
+
+                    // personal_notes milik user_id (null jika tidak ada)
+                    $stmtNotes->bind_param("ii", $userId, $mediaId);
+                    $stmtNotes->execute();
+                    $resNotes = $stmtNotes->get_result();
+                    $notesList = array();
+                    while ($noteRow = $resNotes->fetch_assoc()) {
+                        $noteRow["id"] = (int) $noteRow["id"];
+                        $notesList[] = $noteRow;
+                    }
+                    $row["personal_notes"] = count($notesList) > 0 ? $notesList : null;
+                } else {
+                    $row["my_rating"] = null;
+                    $row["my_review"] = null;
+                    $row["shelf_status"] = null;
+                    $row["collection_ids"] = null;
+                    $row["personal_notes"] = null;
+                }
+
+                $array[] = $row;
+            }
+        } else {
+            while ($row = $result->fetch_assoc()) {
+                $row["id"] = (int) $row["id"];
+                $row["release_year"] = (int) $row["release_year"];
+                $row["avg_rating"] = (float) $row["avg_rating"];
+                $row["rating_count"] = (int) $row["rating_count"];
+                $array[] = $row;
+            }
         }
+
         $info = array(
             "status" => "SUCCESS",
             "data" => $array
