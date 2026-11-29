@@ -1,12 +1,21 @@
 package com.logcat.omnishelf
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.android.volley.Request
+import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
 import com.google.gson.Gson
@@ -19,6 +28,16 @@ class MediaDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMediaDetailBinding
     var reviewList = ArrayList<Review>()
     var genreList = ArrayList<Genre>()
+    var isEditingReview = false
+
+    var userReviewBackup = ""
+    var userRatingBackup = 0
+    var userNotesBackup = ""
+
+    var media_id = 0
+    var idUserLogin = 0
+
+    var selectedMedia: MediaDetail = MediaDetail(0, "", "", "", 0, "", "", "", 0.0, 0)
 
     // Menangani Rating Start
     private var userRating: Int = 0
@@ -30,12 +49,30 @@ class MediaDetailActivity : AppCompatActivity() {
             binding.imgStar4,
             binding.imgStar5
         )
-
         stars.forEachIndexed { index, imageView ->
             imageView.setOnClickListener {
-                userRating = index + 1 // index 0 -> bintang 1, dst.
-                renderStars(stars, userRating.toDouble())
-                // binding.txtGiveRating.text = "Your rating: $userRating / 5"
+                if (isEditingReview) {
+                    if (index == 0 && userRating == 1) {
+                        userRating = 0
+                        renderStars(stars, userRating.toDouble())
+                        binding.txtRating.text = "Give a rating"
+                    } else {
+                        userRating = index + 1 // index 0 -> bintang 1, dst.
+                        renderStars(stars, userRating.toDouble())
+                        when (userRating) {
+                            1 -> binding.txtRating.text = "Very bad"
+                            2 -> binding.txtRating.text = "Poor"
+                            3 -> binding.txtRating.text = "Mid"
+                            4 -> binding.txtRating.text = "Good"
+                            5 -> binding.txtRating.text = "Excellent"
+                        }
+                    }
+                    if (userRating > 0 || !binding.editTextReview.text.isNullOrBlank()) {
+                        binding.btnSubmitReview.visibility = View.VISIBLE
+                    } else {
+                        binding.btnSubmitReview.visibility = View.GONE
+                    }
+                }
             }
         }
     }
@@ -48,7 +85,6 @@ class MediaDetailActivity : AppCompatActivity() {
                     stars[i].setImageResource(R.drawable.ic_star_filled)
                 }
                 rating >= starNumber - 0.5 -> {
-                    // Jika tidak pakai ikon setengah bintang, ganti saja dengan ic_star_empty
                     stars[i].setImageResource(R.drawable.ic_star_empty)
                 }
                 else -> {
@@ -57,46 +93,209 @@ class MediaDetailActivity : AppCompatActivity() {
             }
         }
     }
-    // Menangani Rating End
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMediaDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val id = intent.getIntExtra("id",134)
+        media_id = intent.getIntExtra("id", 982)
         val shared = getSharedPreferences(packageName, MODE_PRIVATE)
-        val idUserLogin = shared.getInt("idUserLogin", -1)
+        idUserLogin = shared.getInt("idUserLogin", 1)
 
         setupInteractiveRating()
 
-        //get data volley
-        // media details data
-        var q = Volley.newRequestQueue(this)
-        val mediaUrl = "http://70.153.25.84/omnishelf/get_media.php?id=$id&show_extended=true&user_id=$idUserLogin"
-        var stringRequest = StringRequest(
+        fetchMediaData()
+        fetchReviewsData()
+
+        binding.btnEditReview.setOnClickListener {
+            if (isEditingReview) {
+                userRating = userRatingBackup
+                binding.editTextReview.setText(userReviewBackup)
+
+                val stars = listOf(
+                    binding.imgStar1,
+                    binding.imgStar2,
+                    binding.imgStar3,
+                    binding.imgStar4,
+                    binding.imgStar5
+                )
+                when (userRatingBackup) {
+                    1 -> binding.txtRating.text = "Very bad"
+                    2 -> binding.txtRating.text = "Poor"
+                    3 -> binding.txtRating.text = "Mid"
+                    4 -> binding.txtRating.text = "Good"
+                    5 -> binding.txtRating.text = "Excellent"
+                }
+                renderStars(stars, userRatingBackup.toDouble())
+
+                isEditingReview = false
+                binding.btnEditReview.setText("Edit")
+                binding.textInputLayoutReview.isEnabled = false
+                binding.btnSubmitReview.visibility = View.GONE
+            } else {
+                isEditingReview = true
+                binding.btnSubmitReview.visibility = View.VISIBLE
+                binding.btnEditReview.setText("Cancel")
+                binding.textInputLayoutReview.isEnabled = true
+            }
+        }
+
+        binding.btnEditCancelNotes.setOnClickListener {
+            if (binding.btnEditCancelNotes.text == "Edit") {
+                binding.btnSaveNotes.visibility = View.VISIBLE
+                binding.btnEditCancelNotes.setText("Cancel")
+                binding.textInputLayoutNotes.isEnabled = true
+                binding.textInputLayoutNotes.requestFocus()
+            } else {
+                binding.textInputLayoutNotes.isEnabled = false
+                binding.btnEditCancelNotes.setText("Edit")
+                binding.btnSaveNotes.visibility = View.GONE
+                binding.editTextNotes.setText(userNotesBackup)
+            }
+        }
+
+        binding.btnSaveNotes.setOnClickListener {
+            val q = Volley.newRequestQueue(it.context)
+            val url = if (selectedMedia.my_rating != null) {
+                "http://70.153.25.84/omnishelf/update_notes.php"
+            } else {
+                "http://70.153.25.84/omnishelf/add_notes.php"
+            }
+            val stringRequest = object : StringRequest(
+                Method.POST, url,
+                Response.Listener { response ->
+                    Log.d("apiresult", response)
+                    val obj = JSONObject(response)
+                    if (obj.getString("status") == "SUCCESS") {
+                        Log.d("apiresult", "success: $obj")
+
+                        if (selectedMedia.personal_notes?.get(0)?.notes != null) {
+                            Toast.makeText(this, "Notes updated", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this, "Notes added", Toast.LENGTH_SHORT).show()
+                        }
+
+                        binding.textInputLayoutNotes.isEnabled = false
+                        binding.btnEditCancelNotes.setText("Edit")
+                        binding.btnSaveNotes.visibility = View.GONE
+
+                    } else {
+                        Log.d("apiresult", "failed")
+                        Toast.makeText(this, "Failed to save notes", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                Response.ErrorListener { error ->
+                    Log.d("apiresult", error.message.toString())
+                    Toast.makeText(this, "Failed to save review", Toast.LENGTH_SHORT).show()
+                }
+            ) {
+                override fun getParams() = hashMapOf(
+                    "user_id" to idUserLogin.toString(),
+                    "media_id" to media_id.toString(),
+                    "notes" to binding.editTextNotes.text.toString()
+                )
+            }
+            q.add(stringRequest)
+        }
+
+        binding.btnSubmitReview.setOnClickListener {
+            if (userRating != 0) {
+                val q = Volley.newRequestQueue(it.context)
+                val url = if (selectedMedia.my_rating != null) {
+                    "http://70.153.25.84/omnishelf/update_reviews.php"
+                } else {
+                    "http://70.153.25.84/omnishelf/add_reviews.php"
+                }
+                val stringRequest = object : StringRequest(
+                    Method.POST, url,
+                    Response.Listener { response ->
+                        Log.d("apiresult", response)
+                        val obj = JSONObject(response)
+                        if (obj.getString("status") == "SUCCESS") {
+                            Log.d("apiresult", "success: $obj")
+
+                            if (selectedMedia.my_rating != null) {
+                                Toast.makeText(this, "Review updated", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(this, "Review added", Toast.LENGTH_SHORT).show()
+                            }
+
+                            isEditingReview = false
+                            binding.btnEditReview.setText("Edit")
+                            binding.textInputLayoutReview.isEnabled = false
+                            binding.btnSubmitReview.visibility = View.GONE
+
+                        } else {
+                            Log.d("apiresult", "failed")
+                            Toast.makeText(this, "Failed to save review", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    Response.ErrorListener { error ->
+                        Log.d("apiresult", error.message.toString())
+                        Toast.makeText(this, "Failed to save review", Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    override fun getParams() = hashMapOf(
+                        "user_id" to idUserLogin.toString(),
+                        "media_id" to media_id.toString(),
+                        "rating" to userRating.toString(),
+                        "comment" to binding.editTextReview.text.toString()
+                    )
+                }
+                q.add(stringRequest)
+            } else {
+                Toast.makeText(this, "Please select a rating", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.editTextNotes.doOnTextChanged { text, _, _, _ ->
+            if (binding.textInputLayoutNotes.isEnabled) {
+                if (text.isNullOrBlank()) {
+                    binding.btnSaveNotes.visibility = View.GONE
+                } else {
+                    binding.btnSaveNotes.visibility = View.VISIBLE
+                }
+            }
+        }
+
+        binding.editTextReview.doOnTextChanged { text, _, _, _ ->
+            if (binding.textInputLayoutReview.isEnabled) {
+                if (text.isNullOrBlank()) {
+                    binding.btnSubmitReview.visibility = View.GONE
+                } else {
+                    binding.btnSubmitReview.visibility = View.VISIBLE
+                }
+            }
+        }
+
+        binding.btnAddTo.setOnClickListener {
+            val detailFragment = StatusDialogFragment.newInstance(idUserLogin, media_id, selectedMedia.shelf_status.toString())
+            detailFragment.show(supportFragmentManager, "dialog")
+        }
+    }
+
+    fun fetchMediaData() {
+        val q = Volley.newRequestQueue(this)
+        val mediaUrl = "http://70.153.25.84/omnishelf/get_media.php?id=$media_id&show_extended=true&user_id=$idUserLogin"
+        val stringRequest = StringRequest(
             Request.Method.GET, mediaUrl,
-            {
-                Log.d("apiresult", it)
-                val obj = JSONObject(it)
+            { response ->
+                Log.d("apiresult", response)
+                val obj = JSONObject(response)
                 if (obj.getString("status") == "SUCCESS") {
-                    //berhasil
                     val data = obj.getJSONArray("data").getJSONObject(0)
-                    // Jika pakai gson
-                    //proses gson
-                    val sType = object : TypeToken<MediaDetail>() { }.type
+                    val sType = object : TypeToken<MediaDetail>() {}.type
                     val newMedia = Gson().fromJson(data.toString(), sType) as MediaDetail
+                    selectedMedia = newMedia
                     Log.d("apiresult", newMedia.toString())
 
-                    //set data
                     Picasso.get().load(newMedia.poster_url).into(binding.imgPoster)
-                    // gelapin dan blur header img
                     val cm = ColorMatrix().apply {
                         setSaturation(0.8f)
-
-                        val scale = 0.5f // 1.0f = normal, < 1.0f = lebih gelap
+                        val scale = 0.5f
                         val brightnessMatrix = ColorMatrix().apply {
-                            setScale(scale, scale, scale, 1f) // Parameter ke-4 adalah Alpha (biarkan 1f)
+                            setScale(scale, scale, scale, 1f)
                         }
                         postConcat(brightnessMatrix)
                     }
@@ -114,88 +313,243 @@ class MediaDetailActivity : AppCompatActivity() {
 
                     Picasso.get().load(newMedia.banner_url).into(binding.imgHeader)
                     binding.txtTitle.text = newMedia.title
-                    binding.txtCreator.text = newMedia.creator + " • " + newMedia.release_year.toString()
+
+                    val minutes = newMedia.metadata?.duration_minutes?.rem(60)
+                    val hours = newMedia.metadata?.duration_minutes?.minus(minutes!!)?.div(60)
+
                     binding.txtDescription.text = newMedia.description
                     binding.txtReviewScore.text = newMedia.avg_rating.toString()
                     binding.txtReviewCount.text = "(" + newMedia.rating_count.toString() + ")"
 
+                    if (!newMedia.personal_notes.isNullOrEmpty()) {
+                        binding.textInputLayoutNotes.isEnabled = false
+                        binding.btnEditCancelNotes.visibility = View.VISIBLE
+                        binding.btnEditCancelNotes.setText("Edit")
+                        binding.editTextNotes.setText(newMedia.personal_notes[0].notes)
+                        userNotesBackup = newMedia.personal_notes[0].notes
+                        binding.btnSaveNotes.visibility = View.GONE
+                    } else {
+                        binding.textInputLayoutNotes.isEnabled = true
+                        binding.btnEditCancelNotes.visibility = View.GONE
+                        binding.btnSaveNotes.visibility = View.GONE
+                    }
+
+                    if (newMedia.my_rating != null) {
+                        isEditingReview = false
+                        binding.btnEditReview.visibility = View.VISIBLE
+                        binding.btnEditReview.setText("Edit")
+                        binding.btnSubmitReview.visibility = View.GONE
+                        binding.textInputLayoutReview.isEnabled = false
+                        userRating = newMedia.my_rating
+                        userRatingBackup = newMedia.my_rating
+                        userReviewBackup = newMedia.my_review.toString()
+                        val stars = listOf(
+                            binding.imgStar1,
+                            binding.imgStar2,
+                            binding.imgStar3,
+                            binding.imgStar4,
+                            binding.imgStar5
+                        )
+                        when (userRating) {
+                            1 -> binding.txtRating.text = "Very bad"
+                            2 -> binding.txtRating.text = "Poor"
+                            3 -> binding.txtRating.text = "Mid"
+                            4 -> binding.txtRating.text = "Good"
+                            5 -> binding.txtRating.text = "Excellent"
+                        }
+                        renderStars(stars, newMedia.my_rating.toDouble())
+                    } else {
+                        isEditingReview = true
+                        binding.btnEditReview.visibility = View.GONE
+                        binding.btnSubmitReview.visibility = View.GONE
+                        binding.textInputLayoutReview.isEnabled = true
+                    }
+
+                    if (!newMedia.my_review.isNullOrEmpty()) {
+                        binding.editTextReview.setText(newMedia.my_review)
+                    }
+
                     genreList = newMedia.genres
                     setupGenreList()
 
+                    binding.btnViewTrailer.visibility = View.GONE
+                    binding.btnExternalLink.visibility = View.GONE
+
+                    when (newMedia.shelf_status) {
+                        "wishlist" -> binding.btnAddTo.setText("In Wishlist")
+                        "in_progress" -> binding.btnAddTo.setText("In Progress")
+                        "finished" -> binding.btnAddTo.setText("Finished")
+                        else -> binding.btnAddTo.setText("Add to")
+                    }
+
                     when (newMedia.type) {
                         "movie" -> {
+                            binding.txtCreator.text = newMedia.creator + "\n" + newMedia.release_year.toString() +
+                                    " • " + hours + "h " + minutes + " min"
+
+                            binding.txtAdditionalMetadata.text = "Studio:\n" + newMedia.metadata?.studio + "\n\n" +
+                                    "Age Rating:\n" + newMedia.metadata?.age_rating + "\n\n" +
+                                    "Cast:\n" + newMedia.metadata?.cast
+
                             binding.txtType.text = "🎥 Movie"
-                            // ubah style card
                             binding.cardViewType.setCardBackgroundColor(getColor(R.color.badge_movie_bg))
                             binding.txtType.setTextColor(getColor(R.color.badge_movie_text))
+
+                            if (!newMedia.metadata?.external_url.isNullOrEmpty()) {
+                                binding.btnExternalLink.visibility = View.VISIBLE
+                                binding.btnExternalLink.text = "Watch on " + detectPlatformName(newMedia.metadata?.external_url!!)
+                                binding.btnExternalLink.setOnClickListener {
+                                    openUrl(newMedia.metadata?.external_url!!)
+                                }
+                                val params = binding.btnViewTrailer.layoutParams as ViewGroup.MarginLayoutParams
+                                val margin8dp = (16 * resources.displayMetrics.density).toInt()
+                                params.setMargins(margin8dp, 0, 0, 0)
+                                binding.btnViewTrailer.layoutParams = params
+                            } else {
+                                binding.btnExternalLink.visibility = View.GONE
+                                val params = binding.btnViewTrailer.layoutParams as ViewGroup.MarginLayoutParams
+                                params.width = ViewGroup.LayoutParams.MATCH_PARENT
+                                params.setMargins(0, 0, 0, 0)
+                                binding.btnViewTrailer.layoutParams = params
+                            }
+
+                            if (!newMedia.metadata?.trailer_url.isNullOrEmpty()) {
+                                binding.btnViewTrailer.visibility = View.VISIBLE
+                                binding.btnViewTrailer.setOnClickListener {
+                                    openUrl(newMedia.metadata?.trailer_url!!)
+                                }
+                            }
                         }
                         "book" -> {
+                            binding.txtCreator.text = newMedia.creator + "\n" + newMedia.release_year.toString() + " • " + newMedia.metadata?.page_count + " Pages"
+                            binding.txtAdditionalMetadata.text = "Publisher:\n" + newMedia.metadata?.publisher + "\n\n" +
+                                    "ISBN:\n" + newMedia.metadata?.isbn
+
                             binding.txtType.text = "📘 Book"
                             binding.cardViewType.setCardBackgroundColor(getColor(R.color.badge_book_bg))
                             binding.txtType.setTextColor(getColor(R.color.badge_book_text))
+
+                            if (!newMedia.metadata?.external_url.isNullOrEmpty()) {
+                                binding.btnExternalLink.visibility = View.VISIBLE
+                                binding.btnExternalLink.text = "Read on " + detectPlatformName(newMedia.metadata?.external_url!!)
+                                binding.btnExternalLink.setOnClickListener {
+                                    openUrl(newMedia.metadata?.external_url!!)
+                                }
+                            } else {
+                                binding.btnExternalLink.visibility = View.GONE
+                            }
                         }
                         "music" -> {
+                            val musicMinutes = newMedia.metadata?.duration_minutes?.rem(60)
+                            val musicSeconds = newMedia.metadata?.duration_minutes?.minus(musicMinutes!!)?.div(60)
+
+                            binding.txtAdditionalMetadata.text = "Record Label:\n" + newMedia.metadata?.record_label
+                            binding.txtCreator.text = newMedia.creator + "\n" + newMedia.release_year.toString() + " • " + musicMinutes + ":" + musicSeconds
+
                             binding.txtType.text = "🎵 Music"
                             binding.cardViewType.setCardBackgroundColor(getColor(R.color.badge_music_bg))
                             binding.txtType.setTextColor(getColor(R.color.badge_music_text))
+
+                            if (!newMedia.metadata?.external_url.isNullOrEmpty()) {
+                                binding.btnExternalLink.visibility = View.VISIBLE
+                                binding.btnExternalLink.text = "Listen on " + detectPlatformName(newMedia.metadata?.external_url!!)
+                                binding.btnExternalLink.setOnClickListener {
+                                    openUrl(newMedia.metadata?.external_url!!)
+                                }
+                            } else {
+                                binding.btnExternalLink.visibility = View.GONE
+                            }
                         }
                         "game" -> {
                             binding.txtType.text = "🎮 Game"
                             binding.cardViewType.setCardBackgroundColor(getColor(R.color.badge_game_bg))
                             binding.txtType.setTextColor(getColor(R.color.badge_game_text))
+                            binding.txtCreator.text = newMedia.creator + "\n" + newMedia.release_year.toString() + " • ~" + newMedia.metadata?.estimated_hours + " hours"
+
+                            binding.txtAdditionalMetadata.text = "Publisher:\n" + newMedia.metadata?.publisher + "\n\n" +
+                                    "Platform:\n" + newMedia.metadata?.platform
+
+                            if (!newMedia.metadata?.external_url.isNullOrEmpty()) {
+                                binding.btnExternalLink.visibility = View.VISIBLE
+                                binding.btnExternalLink.text = "View on " + detectPlatformName(newMedia.metadata?.external_url!!)
+                                binding.btnExternalLink.setOnClickListener {
+                                    openUrl(newMedia.metadata?.external_url!!)
+                                }
+                            } else {
+                                binding.btnExternalLink.visibility = View.GONE
+                            }
                         }
                     }
                 } else {
                     Log.d("apiresult", "failed")
-                    // Trigger error
                 }
             },
-            {
-                Log.d("apiresult", it.message.toString())
+            { error ->
+                Log.d("apiresult", error.message.toString())
             }
         )
         q.add(stringRequest)
+    }
 
-        // reviews data
-        q = Volley.newRequestQueue(this)
-        val url = "http://70.153.25.84/omnishelf/get_reviews.php?id_media=$id"
-        stringRequest = StringRequest(
+    fun fetchReviewsData() {
+        val q = Volley.newRequestQueue(this)
+        val url = "http://70.153.25.84/omnishelf/get_reviews.php?id_media=$media_id"
+        val stringRequest = StringRequest(
             Request.Method.GET, url,
-            {
-                Log.d("apiresult", it)
-                val obj = JSONObject(it)
+            { response ->
+                Log.d("apiresult", response)
+                val obj = JSONObject(response)
                 if (obj.getString("status") == "SUCCESS") {
-                    //berhasil
                     val data = obj.getJSONArray("data")
-                    //proses gson
-                    val sType = object : TypeToken<List<Review>>() { }.type
-                    reviewList = Gson().fromJson(data.toString(), sType) as
-                            ArrayList<Review>
+                    val sType = object : TypeToken<List<Review>>() {}.type
+                    reviewList = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
+                    reviewList.removeIf { it.id_user == idUserLogin }
                     Log.d("apiresult", reviewList.toString())
                     setupMovieList()
                 } else {
                     Log.d("apiresult", "failed")
-                    // Trigger error
                 }
             },
-            {
-                Log.d("apiresult", it.message.toString())
+            { error ->
+                Log.d("apiresult", error.message.toString())
             }
         )
         q.add(stringRequest)
-
     }
-    private fun setupMovieList(){
+
+    private fun setupMovieList() {
         val lm = LinearLayoutManager(this)
         binding.recReviews.layoutManager = lm
         binding.recReviews.setHasFixedSize(true)
         binding.recReviews.adapter = ReviewAdapter(reviewList)
     }
 
-    private fun setupGenreList(){
+    private fun setupGenreList() {
         val lm = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         binding.recGenre.layoutManager = lm
         binding.recGenre.setHasFixedSize(true)
         binding.recGenre.adapter = GenreBadgeAdapter(genreList)
+    }
+
+    private fun openUrl(url: String) {
+        val intent = Intent()
+        intent.action = Intent.ACTION_VIEW
+        intent.data = Uri.parse(url)
+
+        try {
+            val chooser = Intent.createChooser(intent, "Open with")
+            startActivity(chooser)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, "Tidak ada aplikasi yang dapat membuka link ini", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun detectPlatformName(url: String): String = when {
+        url.contains("netflix", ignoreCase = true) -> "Netflix"
+        url.contains("steampowered", ignoreCase = true) -> "Steam"
+        url.contains("play.google.com", ignoreCase = true) -> "Play Books"
+        url.contains("spotify", ignoreCase = true) -> "Spotify"
+        url.contains("youtube", ignoreCase = true) || url.contains("youtu.be", ignoreCase = true) -> "YouTube"
+        else -> "Website"
     }
 }

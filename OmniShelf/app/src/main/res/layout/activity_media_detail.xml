@@ -90,7 +90,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:gravity="center"
             android:includeFontPadding="false"
+            android:lineSpacingExtra="8sp"
             android:text="Kucing"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -100,7 +102,7 @@
             android:id="@+id/ratingLayout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -197,7 +199,7 @@
             app:layout_constraintTop_toBottomOf="@+id/recGenre">
 
             <Button
-                android:id="@+id/btnWishlist"
+                android:id="@+id/btnAddTo"
                 style="@style/FilledButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -205,9 +207,7 @@
                 android:layout_marginEnd="16dp"
                 android:layout_weight="1"
                 android:gravity="center|center_vertical"
-                android:text="Wishlist"
-                app:icon="@drawable/baseline_add_24"
-                app:iconGravity="textStart"
+                android:text="Add to"
                 app:secondaryIcon="@drawable/baseline_arrow_drop_down_24" />
 
             <Button
@@ -228,18 +228,34 @@
                 app:iconPadding="0dp" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnExternalLink"
-            style="@style/TonalButton"
+        <LinearLayout
+            android:id="@+id/layoutAction"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="24dp"
-            android:text="View on {app}"
+            android:gravity="center|center_horizontal|center_vertical"
+            android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/linearLayout2" />
+            app:layout_constraintTop_toBottomOf="@+id/linearLayout2">
+
+            <Button
+                android:id="@+id/btnExternalLink"
+                style="@style/TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="View on {app}" />
+
+            <Button
+                android:id="@+id/btnViewTrailer"
+                style="@style/OutlinedButton"
+                android:layout_width="120dp"
+                android:layout_height="wrap_content"
+                android:text="Trailer" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/textView10"
@@ -248,25 +264,26 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
             android:layout_marginTop="24dp"
+            android:gravity="left|center_vertical"
             android:text="Personal Notes"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/btnExternalLink" />
+            app:layout_constraintTop_toBottomOf="@+id/txtAdditionalMetadata" />
 
         <Button
-            android:id="@+id/btnSaveNotes"
+            android:id="@+id/btnEditCancelNotes"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="24dp"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
             android:insetLeft="0dp"
             android:insetTop="0dp"
             android:insetRight="0dp"
             android:insetBottom="0dp"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="4dp"
-            android:text="Save"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:text="Edit"
             app:layout_constraintBottom_toBottomOf="@+id/textView10"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@+id/textView10" />
@@ -303,9 +320,10 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
             android:layout_marginTop="24dp"
+            android:gravity="left|center_vertical"
             android:text="My Review"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/textInputLayoutNotes" />
+            app:layout_constraintTop_toBottomOf="@+id/btnSaveNotes" />
 
         <LinearLayout
             android:id="@+id/layoutMyRating"
@@ -445,6 +463,54 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/txtDescription" />
+
+        <TextView
+            android:id="@+id/txtAdditionalMetadata"
+            style="@style/BodyMedium"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginEnd="24dp"
+            android:justificationMode="inter_word"
+            android:text="TextView"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/layoutAction" />
+
+        <Button
+            android:id="@+id/btnEditReview"
+            style="@style/TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="24dp"
+            android:includeFontPadding="false"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:text="Edit"
+            app:iconPadding="0dp"
+            app:layout_constraintBottom_toBottomOf="@+id/textView9"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/textView9" />
+
+        <Button
+            android:id="@+id/btnSaveNotes"
+            style="@style/TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="24dp"
+            android:text="Save"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textInputLayoutNotes" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>
