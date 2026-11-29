@@ -140,4 +140,20 @@
     <color name="md_theme_surfaceContainer_highContrast">#E6E0ED</color>
     <color name="md_theme_surfaceContainerHigh_highContrast">#D7D2DF</color>
     <color name="md_theme_surfaceContainerHighest_highContrast">#C9C4D1</color>
+
+    <!-- Game (Ungu) -->
+    <color name="badge_game_bg">#E8DDFF</color>
+    <color name="badge_game_text">#381E72</color>
+
+    <!-- Movie (Merah / Coral) -->
+    <color name="badge_movie_bg">#FFDAD6</color>
+    <color name="badge_movie_text">#690005</color>
+
+    <!-- Book (Amber / Hangat) -->
+    <color name="badge_book_bg">#FFECB3</color>
+    <color name="badge_book_text">#4E3400</color>
+
+    <!-- Music (Hijau Teal) -->
+    <color name="badge_music_bg">#C8F7DC</color>
+    <color name="badge_music_text">#003820</color>
 </resources>

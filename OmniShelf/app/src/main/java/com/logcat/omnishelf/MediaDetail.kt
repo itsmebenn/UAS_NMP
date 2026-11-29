@@ -14,10 +14,10 @@ data class MediaDetail(
     val rating_sum: Int? = null,
     val created_at: String? = null,
     val metadata: MediaMetadata? = null,
-    val genres: List<Genre> = emptyList(),
+    val genres: ArrayList<Genre> = ArrayList(),
     val my_rating: Int? = null,
     val my_review: String? = null,
     val shelf_status: String? = null,
-    val collection_ids: List<Int>? = null,
-    val personal_notes: List<PersonalNotes>? = null
+    val collection_ids: ArrayList<Int>? = null,
+    val personal_notes: ArrayList<PersonalNotes>? = null
 )

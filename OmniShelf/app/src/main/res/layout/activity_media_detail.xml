@@ -14,18 +14,22 @@
         <TextView
             android:id="@+id/txtTitle"
             style="@style/HeadlineMedium"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="24dp"
+            android:gravity="center|center_vertical"
             android:includeFontPadding="false"
+            android:padding="0dp"
             android:text="Judul Miaw Miaw Hehe"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/cardView" />
+            app:layout_constraintTop_toBottomOf="@+id/cardViewType" />
 
         <androidx.cardview.widget.CardView
             android:id="@+id/cardView"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="230dp"
             android:layout_marginStart="120dp"
             android:layout_marginTop="120dp"
@@ -46,19 +50,38 @@
                 tools:srcCompat="@tools:sample/backgrounds/scenic" />
         </androidx.cardview.widget.CardView>
 
+        <androidx.cardview.widget.CardView
+            android:id="@+id/cardViewType"
+            style="@style/MediaMusicBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            app:cardCornerRadius="50dp"
+            app:contentPadding="8dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/cardView">
+
+            <TextView
+                android:id="@+id/txtType"
+                style="@style/BodyMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center|center_vertical"
+                android:includeFontPadding="false"
+                android:text="🎮 Game" />
+        </androidx.cardview.widget.CardView>
+
         <ImageView
             android:id="@+id/imgHeader"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="240dp"
             android:background="@drawable/bg_rounded_bottom"
             android:clipToOutline="true"
             android:scaleType="centerCrop"
-            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="1.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.0"
             tools:srcCompat="@tools:sample/backgrounds/scenic" />
 
         <TextView
@@ -85,19 +108,48 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/txtCreator">
 
-            <RatingBar
-                android:id="@+id/ratingBar"
-                style="@android:style/Widget.Material.RatingBar.Small"
+            <LinearLayout
+                android:id="@+id/layoutSmallRating"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:numStars="5"
-                android:padding="0dp"
-                android:paddingHorizontal="0dp"
-                android:paddingVertical="0dp"
-                android:progressTint="@android:color/holo_orange_light"
-                android:rating="4"
-                android:secondaryProgressTint="@android:color/holo_orange_light" />
+                android:layout_marginEnd="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/smallStar1"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="2dp"
+                    android:src="@drawable/ic_star_empty" />
+
+                <ImageView
+                    android:id="@+id/smallStar2"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="2dp"
+                    android:src="@drawable/ic_star_empty" />
+
+                <ImageView
+                    android:id="@+id/smallStar3"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="2dp"
+                    android:src="@drawable/ic_star_empty" />
+
+                <ImageView
+                    android:id="@+id/smallStar4"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="2dp"
+                    android:src="@drawable/ic_star_empty" />
+
+                <ImageView
+                    android:id="@+id/smallStar5"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_star_empty" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/txtReviewScore"
@@ -131,78 +183,18 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/ratingLayout" />
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/chipGroupGenres"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="24dp"
-            android:layout_marginTop="8dp"
-            app:chipSpacingHorizontal="8dp"
-            app:layout_constrainedWidth="true"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/txtDescription">
-
-            <com.google.android.material.chip.Chip
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:text="Comedy"
-                android:textColor="#000000"
-                app:chipBackgroundColor="#D9D9D9"
-                app:chipCornerRadius="12dp"
-                app:chipMinHeight="28dp"
-                app:chipStrokeWidth="0dp" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:text="Comedy"
-                android:textColor="#000000"
-                app:chipBackgroundColor="#D9D9D9"
-                app:chipCornerRadius="12dp"
-                app:chipMinHeight="28dp"
-                app:chipStrokeWidth="0dp" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:text="Comedy"
-                android:textColor="#000000"
-                app:chipBackgroundColor="#D9D9D9"
-                app:chipCornerRadius="12dp"
-                app:chipMinHeight="28dp"
-                app:chipStrokeWidth="0dp" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip3"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:text="Comedy"
-                android:textColor="#000000"
-                app:chipBackgroundColor="#D9D9D9"
-                app:chipCornerRadius="12dp"
-                app:chipMinHeight="28dp"
-                app:chipStrokeWidth="0dp" />
-        </com.google.android.material.chip.ChipGroup>
-
         <LinearLayout
             android:id="@+id/linearLayout2"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="24dp"
             android:layout_marginEnd="24dp"
             android:gravity="center"
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/chipGroupGenres">
+            app:layout_constraintTop_toBottomOf="@+id/recGenre">
 
             <Button
                 android:id="@+id/btnWishlist"
@@ -315,38 +307,77 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayoutNotes" />
 
-        <RatingBar
-            android:id="@+id/ratingBar2"
-            style="@android:style/Widget.Material.RatingBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <LinearLayout
+            android:id="@+id/layoutMyRating"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="24dp"
             android:layout_marginTop="8dp"
-            android:foregroundGravity="center_vertical|center_horizontal"
-            android:padding="0dp"
-            android:paddingHorizontal="0dp"
-            android:paddingVertical="0dp"
-            android:progressTint="@android:color/holo_orange_light"
-            android:secondaryProgressTint="@android:color/holo_orange_light"
+            android:layout_marginEnd="24dp"
+            android:gravity="center"
+            android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/textView9" />
+            app:layout_constraintTop_toBottomOf="@id/textView9">
+
+            <ImageView
+                android:id="@+id/imgStar1"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="center"
+                android:padding="4dp"
+                android:src="@drawable/ic_star_empty" />
+
+            <ImageView
+                android:id="@+id/imgStar2"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="center"
+                android:padding="4dp"
+                android:src="@drawable/ic_star_empty" />
+
+            <ImageView
+                android:id="@+id/imgStar3"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="center"
+                android:padding="4dp"
+                android:src="@drawable/ic_star_empty" />
+
+            <ImageView
+                android:id="@+id/imgStar4"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="center"
+                android:padding="4dp"
+                android:src="@drawable/ic_star_empty" />
+
+            <ImageView
+                android:id="@+id/imgStar5"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="center"
+                android:padding="4dp"
+                android:src="@drawable/ic_star_empty" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/txtRating"
             style="@style/LabelLarge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="Give a rating"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/ratingBar2" />
+            app:layout_constraintTop_toBottomOf="@+id/layoutMyRating" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/textInputLayoutReview"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:layout_marginEnd="24dp"
             app:hintEnabled="false"
             app:layout_constraintEnd_toEndOf="parent"
@@ -370,7 +401,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:layout_marginEnd="24dp"
             android:text="Submit"
             app:layout_constraintEnd_toEndOf="parent"
@@ -402,6 +433,18 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textView11" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recGenre"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="24dp"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/txtDescription" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>

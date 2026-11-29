@@ -158,4 +158,27 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
+
+    <!-- Base Style untuk semua Badge Media -->
+    <style name="MediaBadgeBase" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">12dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <!-- Style per Jenis Media -->
+    <style name="MediaGameBadge" parent="MediaBadgeBase">
+        <item name="cardBackgroundColor">@color/badge_game_bg</item>
+    </style>
+
+    <style name="MediaMovieBadge" parent="MediaBadgeBase">
+        <item name="cardBackgroundColor">@color/badge_movie_bg</item>
+    </style>
+
+    <style name="MediaBookBadge" parent="MediaBadgeBase">
+        <item name="cardBackgroundColor">@color/badge_book_bg</item>
+    </style>
+
+    <style name="MediaMusicBadge" parent="MediaBadgeBase">
+        <item name="cardBackgroundColor">@color/badge_music_bg</item>
+    </style>
 </resources>

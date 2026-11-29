@@ -76,32 +76,58 @@
                     android:id="@+id/ratingLayout"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
                     android:baselineAligned="false"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <RatingBar
-                        android:id="@+id/ratingBar"
-                        style="@android:style/Widget.Material.RatingBar.Small"
+                    <LinearLayout
+                        android:id="@+id/layoutSmallRating"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:layout_marginEnd="4dp"
-                        android:numStars="5"
-                        android:padding="0dp"
-                        android:paddingHorizontal="0dp"
-                        android:paddingVertical="0dp"
-                        android:progressTint="@android:color/holo_orange_light"
-                        android:rating="4"
-                        android:secondaryProgressTint="@android:color/holo_orange_light" />
+                        android:layout_marginEnd="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/smallStar1"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="2dp"
+                            android:src="@drawable/ic_star_empty" />
+
+                        <ImageView
+                            android:id="@+id/smallStar2"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="2dp"
+                            android:src="@drawable/ic_star_empty" />
+
+                        <ImageView
+                            android:id="@+id/smallStar3"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="2dp"
+                            android:src="@drawable/ic_star_empty" />
+
+                        <ImageView
+                            android:id="@+id/smallStar4"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="2dp"
+                            android:src="@drawable/ic_star_empty" />
+
+                        <ImageView
+                            android:id="@+id/smallStar5"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_star_empty" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/txtReviewScore"
                         style="@style/LabelLarge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
                         android:layout_marginEnd="4dp"
                         android:includeFontPadding="false"
                         android:text="4.0" />

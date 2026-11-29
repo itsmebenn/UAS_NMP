@@ -140,4 +140,20 @@
     <color name="md_theme_surfaceContainer_highContrast">#312F39</color>
     <color name="md_theme_surfaceContainerHigh_highContrast">#3C3A44</color>
     <color name="md_theme_surfaceContainerHighest_highContrast">#48454F</color>
+
+    <!-- Game (Ungu Gelap) -->
+    <color name="badge_game_bg">#553F81</color>
+    <color name="badge_game_text">#DED2FD</color>
+
+    <!-- Movie (Merah Gelap) -->
+    <color name="badge_movie_bg">#7E313B</color>
+    <color name="badge_movie_text">#FFC5BE</color>
+
+    <!-- Book (Amber Gelap) -->
+    <color name="badge_book_bg">#755519</color>
+    <color name="badge_book_text">#FFDB7A</color>
+
+    <!-- Music (Hijau Gelap) -->
+    <color name="badge_music_bg">#236643</color>
+    <color name="badge_music_text">#8FEDBA</color>
 </resources>

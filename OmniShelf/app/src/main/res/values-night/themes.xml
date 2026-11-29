@@ -143,4 +143,21 @@
         <item name="android:textSize">14sp</item>
         <item name="android:fontFamily">@font/poppins_semibold</item>
     </style>
+
+    <!-- Style per Jenis Media -->
+    <style name="MediaGameBadge" parent="MediaBadgeBase">
+        <item name="cardBackgroundColor">@color/badge_game_bg</item>
+    </style>
+
+    <style name="MediaMovieBadge" parent="MediaBadgeBase">
+        <item name="cardBackgroundColor">@color/badge_movie_bg</item>
+    </style>
+
+    <style name="MediaBookBadge" parent="MediaBadgeBase">
+        <item name="cardBackgroundColor">@color/badge_book_bg</item>
+    </style>
+
+    <style name="MediaMusicBadge" parent="MediaBadgeBase">
+        <item name="cardBackgroundColor">@color/badge_music_bg</item>
+    </style>
 </resources>
