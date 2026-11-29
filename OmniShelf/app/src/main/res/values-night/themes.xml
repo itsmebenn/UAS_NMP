@@ -132,6 +132,12 @@
         <item name="android:fontFamily">@font/poppins_semibold</item>
     </style>
 
+    <style name="TonalButton" parent="Widget.Material3.Button.TonalButton">
+        <!-- LabelLarge -->
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+    </style>
+
     <style name="TextButton" parent="Widget.Material3.Button.TextButton">
         <!-- LabelLarge -->
         <item name="android:textSize">14sp</item>
