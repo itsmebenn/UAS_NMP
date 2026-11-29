@@ -53,6 +53,7 @@ class ExploreFragment : Fragment() {
         val adapter = BannerAdapter(bannerUrls)
         binding.bannerViewPager.adapter = adapter
 
+        // handle loop button ketika klik
         val itemCount = bannerUrls.size
 
         binding.btnGeserKanan.setOnClickListener {
