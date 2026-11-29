@@ -70,11 +70,11 @@ try {
 
     if ($showExtended) {
         $sql = "SELECT DISTINCT m.id, m.title, m.type, m.creator, m.release_year, m.metadata,
-                                m.description, m.cover_url, m.rating_sum, m.rating_count, m.avg_rating, m.created_at
+                                m.description, m.poster_url, m.banner_url, m.rating_sum, m.rating_count, m.avg_rating, m.created_at
                 FROM media_items m";
     } else {
         $sql = "SELECT DISTINCT m.id, m.title, m.type, m.creator, m.release_year,
-                                m.description, m.cover_url, m.avg_rating, m.rating_count
+                                m.description, m.poster_url, m.banner_url, m.avg_rating, m.rating_count
                 FROM media_items m";
     }
 
@@ -201,6 +201,8 @@ try {
                 $row["rating_sum"] = (int) $row["rating_sum"];
                 $row["rating_count"] = (int) $row["rating_count"];
                 $row["avg_rating"] = (float) $row["avg_rating"];
+                $row["poster_url"] = $koneksi->resolveAssetUrl($row["poster_url"], "assets/poster");
+                $row["banner_url"] = $koneksi->resolveAssetUrl($row["banner_url"], "assets/banner");
 
                 if ($row["metadata"] !== null) {
                     $decodedMeta = json_decode($row["metadata"], true);
@@ -279,6 +281,8 @@ try {
                 $row["release_year"] = (int) $row["release_year"];
                 $row["avg_rating"] = (float) $row["avg_rating"];
                 $row["rating_count"] = (int) $row["rating_count"];
+                $row["poster_url"] = $koneksi->resolveAssetUrl($row["poster_url"], "assets/poster");
+                $row["banner_url"] = $koneksi->resolveAssetUrl($row["banner_url"], "assets/banner");
                 $array[] = $row;
             }
         }

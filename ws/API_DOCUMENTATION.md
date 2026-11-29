@@ -539,7 +539,7 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
    - Jika `avg_rating` dikirim (numerik), memfilter media dengan rata-rata rating minimal sebesar nilai tersebut (`m.avg_rating >= ?`).
 2. Mengurutkan hasil secara aman menggunakan whitelist kolom `sort_by` (`title` -> `m.title`, `year`/`release_year` -> `m.release_year`, `avg_rating` -> `m.avg_rating`, default `m.avg_rating`) dan `direction` (`ascending`/`asc` -> `ASC`, `descending`/`desc` -> `DESC`, default `DESC`), diikuti tie-breaker `m.id DESC`.
 3. **Mode Ringkas (`show_extended=false`, default)**:
-   - Hanya mengambil dan mengembalikan 9 field: `id`, `title`, `type`, `creator`, `release_year`, `description`, `cover_url`, `avg_rating`, `rating_count` tanpa melakukan query relasi tambahan.
+   - Hanya mengambil dan mengembalikan 10 field: `id`, `title`, `type`, `creator`, `release_year`, `description`, `poster_url`, `banner_url`, `avg_rating`, `rating_count` tanpa melakukan query relasi tambahan.
 4. **Mode Lengkap (`show_extended=true` atau `1`)**:
    - Mengambil seluruh field `media_items` (dengan `metadata` otomatis di-decode JSON) + daftar `genres`.
    - Jika `user_id` dikirim (> 0), melampirkan data personal milik user tersebut:
@@ -561,7 +561,7 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
 | `sort_by` | string | Tidak | Kolom pengurutan: `title`, `year` (`release_year`), atau `avg_rating` (default `avg_rating`) |
 | `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
 | `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
-| `show_extended` | boolean | Tidak | `false` (default) untuk daftar/preview ringkas (9 field); `true` / `1` untuk detail lengkap + `genres` + `metadata` + data personal user |
+| `show_extended` | boolean | Tidak | `false` (default) untuk daftar/preview ringkas (10 field); `true` / `1` untuk detail lengkap + `genres` + `metadata` + data personal user |
 | `user_id` / `id_user` | int | Tidak | Berlaku saat `show_extended=true`: ID user yang sedang login untuk mengambil `my_rating`, `my_review`, `shelf_status`, `collection_ids`, dan `personal_notes` |
 
 #### Cara Penggunaan
@@ -589,7 +589,8 @@ curl "{BASE_URL}/get_media.php?id=1&user_id=1&show_extended=true"
         "creator": "Denis Villeneuve",
         "release_year": 2017,
         "description": "Seorang Blade Runner muda bernama K menemukan rahasia lama yang terkubur dan berpotensi menjerumuskan sisa peradaban manusia ke dalam kekacauan, membawanya mencari Rick Deckard yang telah hilang selama 30 tahun.",
-        "cover_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+        "poster_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+        "banner_url": "https://image.tmdb.org/t/p/original/ilRyazdMJwN05exqhwK4tMKBYZs.jpg",
         "avg_rating": 0,
         "rating_count": 0
       }
@@ -616,7 +617,8 @@ curl "{BASE_URL}/get_media.php?id=1&user_id=1&show_extended=true"
           "studio": "Warner Bros., Alcon Entertainment"
         },
         "description": "Seorang Blade Runner muda bernama K menemukan rahasia lama yang terkubur dan berpotensi menjerumuskan sisa peradaban manusia ke dalam kekacauan, membawanya mencari Rick Deckard yang telah hilang selama 30 tahun.",
-        "cover_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+        "poster_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+        "banner_url": "https://image.tmdb.org/t/p/original/ilRyazdMJwN05exqhwK4tMKBYZs.jpg",
         "rating_sum": 0,
         "rating_count": 0,
         "avg_rating": 0,
@@ -661,7 +663,8 @@ curl "{BASE_URL}/get_media.php?id=1&user_id=1&show_extended=true"
 | `data[].creator` | string | Kreator media |
 | `data[].release_year` | int | Tahun rilis |
 | `data[].description` | string \| null | Sinopsis/deskripsi media |
-| `data[].cover_url` | string | URL gambar sampul/poster |
+| `data[].poster_url` | string \| null | URL gambar poster media |
+| `data[].banner_url` | string \| null | URL gambar banner/backdrop media |
 | `data[].avg_rating` | float | Rata-rata rating media (`0.00`–`5.00`) |
 | `data[].rating_count` | int | Jumlah total review media |
 
@@ -677,7 +680,8 @@ curl "{BASE_URL}/get_media.php?id=1&user_id=1&show_extended=true"
 | `data[].release_year` | int | Tahun rilis |
 | `data[].metadata` | object \| string \| null | Informasi tambahan per tipe media (otomatis di-decode dari JSON) |
 | `data[].description` | string \| null | Sinopsis/deskripsi media |
-| `data[].cover_url` | string | URL gambar sampul/poster |
+| `data[].poster_url` | string \| null | URL gambar poster media |
+| `data[].banner_url` | string \| null | URL gambar banner/backdrop media |
 | `data[].rating_sum` | int | Total akumulasi seluruh skor rating |
 | `data[].rating_count` | int | Jumlah total review yang masuk |
 | `data[].avg_rating` | float | Rata-rata rating media (`0.00`–`5.00`) |
@@ -703,7 +707,7 @@ curl "{BASE_URL}/get_media.php?id=1&user_id=1&show_extended=true"
 - **Method**: `GET` atau `POST`
 
 #### Cara Kerja Kode
-1. Mengambil data dari tabel `reviews r` yang di-`JOIN` dengan tabel `users u` (mengambil `username`, `user_name`, `avatar_url`) dan `media_items m` (mengambil `media_title`, `media_type`, `media_creator`, `media_year`, `media_cover_url`).
+1. Mengambil data dari tabel `reviews r` yang di-`JOIN` dengan tabel `users u` (mengambil `username`, `user_name`, `avatar_url`) dan `media_items m` (mengambil `media_title`, `media_type`, `media_creator`, `media_year`, `media_poster_url`, `media_banner_url`).
 2. Mendukung filter dinamis berdasarkan `id_media`, `id_user`, atau kombinasi keduanya.
 3. Mengurutkan hasil dari review paling baru diperbarui (`ORDER BY r.updated_at DESC`), memanfaatkan index `idx_reviews_media_updated (id_media, updated_at)`.
 
@@ -746,7 +750,8 @@ curl "{BASE_URL}/get_reviews.php?id_user=1&id_media=1"
         "media_type": "movie",
         "media_creator": "Denis Villeneuve",
         "media_year": 2017,
-        "media_cover_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg"
+        "media_poster_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+        "media_banner_url": "https://image.tmdb.org/t/p/original/ilRyazdMJwN05exqhwK4tMKBYZs.jpg"
       }
     ]
   }
@@ -774,7 +779,8 @@ curl "{BASE_URL}/get_reviews.php?id_user=1&id_media=1"
 | `data[].media_type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
 | `data[].media_creator` | string | Kreator media yang direview |
 | `data[].media_year` | int | Tahun rilis media yang direview |
-| `data[].media_cover_url` | string | URL cover media yang direview |
+| `data[].media_poster_url` | string \| null | URL poster media yang direview |
+| `data[].media_banner_url` | string \| null | URL banner media yang direview |
 
 ---
 
@@ -979,10 +985,10 @@ curl -X POST "{BASE_URL}/delete_reviews.php" \
    - Jika `viewer_id == user_id` (pemilik melihat shelf sendiri): seluruh status (`public` & `private`) dapat diakses.
    - Jika `viewer_id != user_id` atau `viewer_id` tidak dikirim: hanya status shelf yang ber-visibility `"public"` yang dikembalikan.
 3. **Mode Ringkas (`show_extended=false`, default)**:
-   - Hanya mengembalikan 3 field per grup status: `status`, `item_count`, dan `cover_url` dari 1 item terakhir yang ditambahkan (`ORDER BY s.created_at DESC, s.id_media DESC LIMIT 1`, bernilai `null` jika kosong).
+   - Hanya mengembalikan 4 field per grup status: `status`, `item_count`, `poster_url`, dan `banner_url` dari 1 item terakhir yang ditambahkan (`ORDER BY s.created_at DESC, s.id_media DESC LIMIT 1`, bernilai `null` jika kosong).
 4. **Mode Lengkap (`show_extended=true` atau `1`)**:
    - Mengembalikan struktur seperti `get_collection.php` (`user_id`, `visibility`, `updated_at`, `owner_username`, `owner_name`, `owner_avatar_url`, `item_count`, `items`) dengan `id` diganti menjadi `status` serta tanpa `name`, `description`, dan `created_at`.
-   - Array `items` hanya berisi `id`, `title`, dan `cover_url`, serta mendukung filter (`type`/`category` multi, `genre_id`/`genre_ids` multi, `item_search`/`search`, `release_year`, `avg_rating`), sorting (`sort_by`: `added_at`/`created_at`, `title`, `year`, `avg_rating`; `direction`: `ascending`/`descending`), dan `item_limit`/`limit`.
+   - Array `items` hanya berisi `id`, `title`, `poster_url`, dan `banner_url`, serta mendukung filter (`type`/`category` multi, `genre_id`/`genre_ids` multi, `item_search`/`search`, `release_year`, `avg_rating`), sorting (`sort_by`: `added_at`/`created_at`, `title`, `year`, `avg_rating`; `direction`: `ascending`/`descending`), dan `item_limit`/`limit`.
 
 #### Parameter Request (`GET` / `POST`)
 | Parameter | Tipe | Wajib | Keterangan |
@@ -991,7 +997,7 @@ curl -X POST "{BASE_URL}/delete_reviews.php" \
 | `viewer_id` | int | Tidak | ID user yang sedang login/melihat; wajib sama dengan `user_id` untuk melihat status yang flag `show_*`-nya `false` |
 | `status` | string / array | Tidak | Filter status shelf: `wishlist`, `in_progress`, `finished` (alias `completed`), bisa dipisah koma atau array |
 | `visibility` | string | Tidak | Filter `public` atau `private` (status `private` tetap hanya tampil bila `viewer_id == user_id`) |
-| `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`status`, `item_count`, `cover_url`); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `cover_url`) |
+| `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`status`, `item_count`, `poster_url`, `banner_url`); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `poster_url`, `banner_url`) |
 | `include_items` | boolean | Tidak | Hanya berlaku saat `show_extended=true`: `true` (default) untuk menyertakan array `items`, `false`/`0` untuk tanpa `items` |
 | `type` / `category` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa kategori media (`movie,game` atau array) |
 | `genre_id` / `genre_ids` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa ID genre (`1,2` atau array) |
@@ -1023,17 +1029,20 @@ curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=5&status=finished&show_extend
       {
         "status": "wishlist",
         "item_count": 1,
-        "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1030300/header.jpg"
+        "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1030300/library_600x900.jpg",
+        "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1030300/header.jpg"
       },
       {
         "status": "in_progress",
         "item_count": 2,
-        "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/413150/header.jpg"
+        "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/413150/library_600x900.jpg",
+        "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/413150/header.jpg"
       },
       {
         "status": "finished",
         "item_count": 5,
-        "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/header.jpg"
+        "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/library_600x900.jpg",
+        "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/header.jpg"
       }
     ]
   }
@@ -1056,7 +1065,8 @@ curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=5&status=finished&show_extend
           {
             "id": 64,
             "title": "Hades II",
-            "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/header.jpg"
+            "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/library_600x900.jpg",
+            "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/header.jpg"
           }
         ]
       }
@@ -1078,7 +1088,8 @@ curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=5&status=finished&show_extend
 | `data` | array\<object\> | Daftar ringkas grup shelf per status |
 | `data[].status` | string | Status shelf (`"wishlist"`, `"in_progress"`, atau `"finished"`) |
 | `data[].item_count` | int | Jumlah total media pada status shelf tersebut |
-| `data[].cover_url` | string \| null | URL cover dari 1 item terakhir yang ditambahkan (`null` jika kosong) |
+| `data[].poster_url` | string \| null | URL poster dari 1 item terakhir yang ditambahkan (`null` jika kosong) |
+| `data[].banner_url` | string \| null | URL banner dari 1 item terakhir yang ditambahkan (`null` jika kosong) |
 
 **Mode `show_extended=true`**:
 | Variabel | Tipe | Keterangan |
@@ -1096,7 +1107,8 @@ curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=5&status=finished&show_extend
 | `data[].items` | array\<object\> | Daftar item media pada status shelf *(muncul jika `include_items=true`)* |
 | `data[].items[].id` | int | ID media |
 | `data[].items[].title` | string | Judul media |
-| `data[].items[].cover_url` | string | URL gambar sampul media |
+| `data[].items[].poster_url` | string \| null | URL gambar poster media |
+| `data[].items[].banner_url` | string \| null | URL gambar banner media |
 
 ---
 
@@ -1273,9 +1285,9 @@ curl -X POST "{BASE_URL}/create_collection.php" \
    - Jika `viewer_id` tidak dikirim, server otomatis hanya mengembalikan `col.visibility = 'public'`.
 2. Mendukung filter opsional: `id` (atau `collection_id`), `user_id` (atau `id_user`), `viewer_id`, `visibility` (`public`/`private`), `search` (`name` atau `description`), `show_extended`, `include_items`, dan `limit`.
 3. **Mode Ringkas (`show_extended=false`, default)**:
-   - Hanya mengembalikan 5 field: `id`, `name`, `item_count`, `visibility`, dan `cover_url` dari 1 item terakhir yang ditambahkan ke koleksi tersebut (`ORDER BY ci.added_at DESC, ci.media_id DESC LIMIT 1`, bernilai `null` jika koleksi kosong).
+   - Hanya mengembalikan 6 field: `id`, `name`, `item_count`, `visibility`, `poster_url`, dan `banner_url` dari 1 item terakhir yang ditambahkan ke koleksi tersebut (`ORDER BY ci.added_at DESC, ci.media_id DESC LIMIT 1`, bernilai `null` jika koleksi kosong).
 4. **Mode Lengkap (`show_extended=true` atau `1`)**:
-   - Mengembalikan seluruh informasi koleksi + pemilik (`owner_username`, `owner_name`, `owner_avatar_url`) + `item_count`, dan jika `include_items=true` (default), melampirkan array `items` yang masing-masing hanya berisi `id`, `title`, dan `cover_url`.
+   - Mengembalikan seluruh informasi koleksi + pemilik (`owner_username`, `owner_name`, `owner_avatar_url`) + `item_count`, dan jika `include_items=true` (default), melampirkan array `items` yang masing-masing hanya berisi `id`, `title`, `poster_url`, dan `banner_url`.
    - Array `items` mendukung filter (`type`/`category` multi, `genre_id`/`genre_ids` multi via `EXISTS`, `item_search`, `release_year`, `avg_rating`), pengurutan aman dengan whitelist (`sort_by`: `added_at`, `title`, `year`, `avg_rating`; `direction`: `ascending`/`descending`), serta `item_limit`.
 
 #### Parameter Request (`GET` / `POST`)
@@ -1286,7 +1298,7 @@ curl -X POST "{BASE_URL}/create_collection.php" \
 | `viewer_id` | int | Tidak | ID user yang sedang login/melihat; wajib sama dengan `user_id` pemilik untuk melihat koleksi `private` |
 | `visibility` | string | Tidak | Filter `public` atau `private` (koleksi `private` tetap hanya tampil bila `viewer_id == pemilik`) |
 | `search` | string | Tidak | Pencarian kata kunci pada `name` atau `description` koleksi |
-| `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`id`, `name`, `item_count`, `visibility`, `cover_url` item terakhir); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `cover_url`) |
+| `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`id`, `name`, `item_count`, `visibility`, `poster_url`, `banner_url` item terakhir); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `poster_url`, `banner_url`) |
 | `include_items` | boolean | Tidak | Hanya berlaku saat `show_extended=true`: `true` (default) untuk menyertakan array `items`, `false`/`0` untuk tanpa `items` |
 | `limit` | int | Tidak | Membatasi jumlah maksimum koleksi (`LIMIT ?`, harus > 0) |
 | `type` / `category` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa kategori media (`movie,game` atau array) |
@@ -1306,7 +1318,7 @@ curl "{BASE_URL}/get_collection.php?user_id=1&viewer_id=1"
 # User 10 melihat koleksi milik user 1 (otomatis hanya yang public)
 curl "{BASE_URL}/get_collection.php?user_id=1&viewer_id=10"
 
-# Detail lengkap koleksi id=1 beserta daftar items (id, title, cover_url)
+# Detail lengkap koleksi id=1 beserta daftar items (id, title, poster_url, banner_url)
 curl "{BASE_URL}/get_collection.php?id=1&viewer_id=1&show_extended=true"
 
 # Detail koleksi id=1 dengan filter item (movie & game, genre 1/2) dan urut judul A-Z
@@ -1324,7 +1336,8 @@ curl "{BASE_URL}/get_collection.php?id=1&viewer_id=1&show_extended=true&type=mov
         "name": "Cyberpunk & Sci-Fi Essentials",
         "item_count": 6,
         "visibility": "public",
-        "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg"
+        "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/library_600x900.jpg",
+        "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg"
       }
     ]
   }
@@ -1350,12 +1363,14 @@ curl "{BASE_URL}/get_collection.php?id=1&viewer_id=1&show_extended=true&type=mov
           {
             "id": 31,
             "title": "Cyberpunk 2077",
-            "cover_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg"
+            "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/library_600x900.jpg",
+            "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg"
           },
           {
             "id": 18,
             "title": "Project Hail Mary",
-            "cover_url": "https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg"
+            "poster_url": "https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg",
+            "banner_url": "https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg"
           }
         ]
       }
@@ -1377,7 +1392,8 @@ curl "{BASE_URL}/get_collection.php?id=1&viewer_id=1&show_extended=true&type=mov
 | `data[].name` | string | Nama koleksi |
 | `data[].item_count` | int | Jumlah total media di dalam koleksi |
 | `data[].visibility` | string | Visibilitas koleksi (`"public"` atau `"private"`) |
-| `data[].cover_url` | string \| null | URL cover dari 1 item terakhir yang ditambahkan (`null` jika koleksi kosong) |
+| `data[].poster_url` | string \| null | URL poster dari 1 item terakhir yang ditambahkan (`null` jika koleksi kosong) |
+| `data[].banner_url` | string \| null | URL banner dari 1 item terakhir yang ditambahkan (`null` jika koleksi kosong) |
 
 **Mode `show_extended=true`**:
 | Variabel | Tipe | Keterangan |
@@ -1398,7 +1414,8 @@ curl "{BASE_URL}/get_collection.php?id=1&viewer_id=1&show_extended=true&type=mov
 | `data[].items` | array\<object\> | Daftar item media di dalam koleksi *(muncul jika `include_items=true`)* |
 | `data[].items[].id` | int | ID media |
 | `data[].items[].title` | string | Judul media |
-| `data[].items[].cover_url` | string | URL gambar sampul media |
+| `data[].items[].poster_url` | string \| null | URL gambar poster media |
+| `data[].items[].banner_url` | string \| null | URL gambar banner media |
 
 ---
 
@@ -1659,7 +1676,8 @@ curl "{BASE_URL}/get_feeds.php?user_id=1&action_type=review,finished"
           "type": "book",
           "creator": "Suzanne Collins",
           "release_year": 2025,
-          "cover_url": "https://covers.openlibrary.org/b/isbn/9781546171461-L.jpg"
+          "poster_url": "https://covers.openlibrary.org/b/isbn/9781546171461-L.jpg",
+          "banner_url": "https://covers.openlibrary.org/b/isbn/9781546171461-L.jpg"
         },
         "review": null,
         "my_shelf_status": null
@@ -1680,7 +1698,8 @@ curl "{BASE_URL}/get_feeds.php?user_id=1&action_type=review,finished"
           "type": "book",
           "creator": "Leila S. Chudori",
           "release_year": 2017,
-          "cover_url": "https://covers.openlibrary.org/b/isbn/9786024246945-L.jpg"
+          "poster_url": "https://covers.openlibrary.org/b/isbn/9786024246945-L.jpg",
+          "banner_url": "https://covers.openlibrary.org/b/isbn/9786024246945-L.jpg"
         },
         "review": {
           "id": 20,
@@ -1717,7 +1736,8 @@ curl "{BASE_URL}/get_feeds.php?user_id=1&action_type=review,finished"
 | `data[].media.type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
 | `data[].media.creator` | string | Kreator media |
 | `data[].media.release_year` | int | Tahun rilis media |
-| `data[].media.cover_url` | string | URL gambar sampul media |
+| `data[].media.poster_url` | string \| null | URL gambar poster media |
+| `data[].media.banner_url` | string \| null | URL gambar banner media |
 | `data[].review` | object \| null | Detail review (`null` jika `action_type` bukan `"review"`) |
 | `data[].review.id` | int | ID review |
 | `data[].review.rating` | int | Nilai rating (`1`–`5`) |
@@ -1949,9 +1969,9 @@ curl -X POST "{BASE_URL}/update_profile.php" \
 1. Mengambil daftar kurasi editorial dari tabel `curated_lists` (diurutkan default berdasarkan `sort_order ASC, id ASC` agar sesuai urutan layar *Browse*).
 2. Mendukung filter & sorting di **level list**: `id` (`curated_list_id`), `media_type` (single/multi: `all`, `movie`, `book`, `music`, `game`), `search` (`title`/`description`), `list_sort_by` (`sort_order`, `title`, `created_at`, `item_count`), `list_direction`, dan `limit`.
 3. **Mode Ringkas (`show_extended=false`, default)**:
-   - Mengembalikan info kartu kurasi (`id`, `title`, `description`, `media_type`, `sort_order`, `item_count`, serta `cover_url` dari 1 media teratas dalam daftar tersebut).
+   - Mengembalikan info kartu kurasi (`id`, `title`, `description`, `media_type`, `sort_order`, `item_count`, serta `poster_url` dan `banner_url` dari 1 media teratas dalam daftar tersebut).
 4. **Mode Lengkap (`show_extended=true` atau `1`)**:
-   - Mengembalikan detail list (`id`, `title`, `description`, `media_type`, `sort_order`, `created_at`, `item_count`) ditambah array `items` (`id`, `title`, `type`, `creator`, `release_year`, `cover_url`, `avg_rating`) apabila `include_items=true` (default).
+   - Mengembalikan detail list (`id`, `title`, `description`, `media_type`, `sort_order`, `created_at`, `item_count`) ditambah array `items` (`id`, `title`, `type`, `creator`, `release_year`, `poster_url`, `banner_url`, `avg_rating`) apabila `include_items=true` (default).
    - Array `items` mendukung filter (`type`/`category` multi, `genre_id`/`genre_ids` multi via `EXISTS`, `item_search`, `release_year`, `avg_rating`), sorting (`sort_by`: `avg_rating` default, `title`, `year`/`release_year`; `direction`: `ascending`/`descending`), dan `item_limit`.
 
 #### Parameter Request (`GET` / `POST`)
@@ -1963,7 +1983,7 @@ curl -X POST "{BASE_URL}/update_profile.php" \
 | `list_sort_by` | string | Tidak | Urutan list: `sort_order` (default), `title`, `created_at`, atau `item_count` |
 | `list_direction` | string | Tidak | Arah urutan list: `ascending` (`asc`) atau `descending` (`desc`) |
 | `limit` | int | Tidak | Membatasi jumlah maksimum curated list (`LIMIT ?`, harus > 0) |
-| `show_extended` | boolean | Tidak | `false` (default) untuk ringkasan kartu + `cover_url`; `true`/`1` untuk detail + array `items` |
+| `show_extended` | boolean | Tidak | `false` (default) untuk ringkasan kartu + `poster_url`/`banner_url`; `true`/`1` untuk detail + array `items` |
 | `include_items` | boolean | Tidak | Berlaku saat `show_extended=true`: `true` (default) menyertakan `items`, `false`/`0` tanpa `items` |
 | `type` / `category` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter kategori media (`movie,game` atau array) |
 | `genre_id` / `genre_ids` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter ID genre (`1,2` atau array) |
@@ -1999,7 +2019,8 @@ curl "{BASE_URL}/get_curated_list.php?id=1&show_extended=true&type=game&sort_by=
         "media_type": "all",
         "sort_order": 1,
         "item_count": 8,
-        "cover_url": "https://www.rockstargames.com/VI/_next/static/media/Official_Cover_Art_landscape.12.uu2irr.2_a.jpg?akim=1&imdensity=1&imwidth=3840"
+        "poster_url": "https://www.rockstargames.com/VI/_next/static/media/Official_Cover_Art_landscape.12.uu2irr.2_a.jpg",
+        "banner_url": "https://www.rockstargames.com/VI/_next/static/media/Official_Cover_Art_landscape.12.uu2irr.2_a.jpg"
       }
     ]
   }
@@ -2024,7 +2045,8 @@ curl "{BASE_URL}/get_curated_list.php?id=1&show_extended=true&type=game&sort_by=
             "type": "movie",
             "creator": "Christopher Nolan",
             "release_year": 2026,
-            "cover_url": "https://dx35vtwkllhj9.cloudfront.net/universalstudios/the-odyssey/images/regions/ca/onesheet.jpg",
+            "poster_url": "https://dx35vtwkllhj9.cloudfront.net/universalstudios/the-odyssey/images/regions/ca/onesheet.jpg",
+            "banner_url": "https://dx35vtwkllhj9.cloudfront.net/universalstudios/the-odyssey/images/regions/ca/onesheet.jpg",
             "avg_rating": 0
           }
         ]
@@ -2049,7 +2071,8 @@ curl "{BASE_URL}/get_curated_list.php?id=1&show_extended=true&type=game&sort_by=
 | `data[].media_type` | string | Kategori list (`"all"`, `"movie"`, `"book"`, `"music"`, atau `"game"`) |
 | `data[].sort_order` | int | Urutan tampil pada layar Browse |
 | `data[].item_count` | int | Jumlah total media dalam curated list |
-| `data[].cover_url` | string \| null | URL cover 1 media representatif (`null` jika list kosong) |
+| `data[].poster_url` | string \| null | URL poster 1 media representatif (`null` jika list kosong) |
+| `data[].banner_url` | string \| null | URL banner 1 media representatif (`null` jika list kosong) |
 
 **Mode `show_extended=true`**:
 | Variabel | Tipe | Keterangan |
@@ -2069,7 +2092,8 @@ curl "{BASE_URL}/get_curated_list.php?id=1&show_extended=true&type=game&sort_by=
 | `data[].items[].type` | string | Kategori media (`movie`, `book`, `music`, `game`) |
 | `data[].items[].creator` | string | Kreator media |
 | `data[].items[].release_year` | int | Tahun rilis media |
-| `data[].items[].cover_url` | string | URL gambar sampul media |
+| `data[].items[].poster_url` | string \| null | URL gambar poster media |
+| `data[].items[].banner_url` | string \| null | URL gambar banner media |
 | `data[].items[].avg_rating` | float | Rata-rata rating media (`0.00`–`5.00`) |
 
 ---
@@ -2119,7 +2143,8 @@ val request = StringRequest(
                 val id = item.getInt("id")
                 val title = item.getString("title")
                 val type = item.getString("type")
-                val coverUrl = item.getString("cover_url")
+                val posterUrl = item.optString("poster_url")
+                val bannerUrl = item.optString("banner_url")
                 val avgRating = item.getDouble("avg_rating")
             }
         }

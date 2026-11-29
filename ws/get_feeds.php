@@ -64,7 +64,7 @@ try {
         $sql = "SELECT a.id, a.user_id, a.media_id, a.action_type, a.created_at,
                        u.username, u.name AS user_name, u.avatar_url,
                        m.title AS media_title, m.type AS media_type, m.creator AS media_creator,
-                       m.release_year AS media_year, m.cover_url AS media_cover_url,
+                       m.release_year AS media_year, m.poster_url AS media_poster_url, m.banner_url AS media_banner_url,
                        r.id AS review_id, r.rating, r.comment,
                        my_s.status AS my_shelf_status
                 FROM activities a
@@ -83,7 +83,7 @@ try {
         $sql = "SELECT a.id, a.user_id, a.media_id, a.action_type, a.created_at,
                        u.username, u.name AS user_name, u.avatar_url,
                        m.title AS media_title, m.type AS media_type, m.creator AS media_creator,
-                       m.release_year AS media_year, m.cover_url AS media_cover_url,
+                       m.release_year AS media_year, m.poster_url AS media_poster_url, m.banner_url AS media_banner_url,
                        r.id AS review_id, r.rating, r.comment,
                        my_s.status AS my_shelf_status
                 FROM activities a
@@ -156,7 +156,8 @@ try {
                     "type" => $row["media_type"],
                     "creator" => $row["media_creator"],
                     "release_year" => (int) $row["media_year"],
-                    "cover_url" => $row["media_cover_url"]
+                    "poster_url" => $koneksi->resolveAssetUrl($row["media_poster_url"], "assets/poster"),
+                    "banner_url" => $koneksi->resolveAssetUrl($row["media_banner_url"], "assets/banner")
                 ),
                 "review" => $reviewObj,
                 "my_shelf_status" => $row["my_shelf_status"]

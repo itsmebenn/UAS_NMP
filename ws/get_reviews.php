@@ -12,7 +12,7 @@ try {
     $sql = "SELECT r.id, r.id_user, r.id_media, r.rating, r.comment, r.updated_at,
                    u.username, u.name AS user_name, u.avatar_url,
                    m.title AS media_title, m.type AS media_type, m.creator AS media_creator,
-                   m.release_year AS media_year, m.cover_url AS media_cover_url
+                   m.release_year AS media_year, m.poster_url AS media_poster_url, m.banner_url AS media_banner_url
             FROM reviews r
             JOIN users u ON r.id_user = u.id
             JOIN media_items m ON r.id_media = m.id";
@@ -60,6 +60,8 @@ try {
             $row["id_media"] = (int) $row["id_media"];
             $row["rating"] = (int) $row["rating"];
             $row["media_year"] = (int) $row["media_year"];
+            $row["media_poster_url"] = $koneksi->resolveAssetUrl($row["media_poster_url"], "assets/poster");
+            $row["media_banner_url"] = $koneksi->resolveAssetUrl($row["media_banner_url"], "assets/banner");
             $array[] = $row;
         }
         $info = array(

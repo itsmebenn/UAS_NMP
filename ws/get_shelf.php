@@ -169,7 +169,7 @@ try {
         die();
     }
 
-    // Siapkan query summary (item_count, updated_at, dan cover_url item terakhir)
+    // Siapkan query summary (item_count, updated_at, dan poster_url/banner_url item terakhir)
     $summaryStmt = $c->prepare(
         "SELECT COUNT(*) AS item_count,
                 MAX(COALESCE(completed_at, created_at)) AS updated_at
@@ -179,7 +179,7 @@ try {
 
     if (!$showExtended) {
         $coverStmt = $c->prepare(
-            "SELECT m.cover_url
+            "SELECT m.poster_url, m.banner_url
              FROM shelf s
              JOIN media_items m ON s.id_media = m.id
              WHERE s.id_user = ? AND s.status = ?
@@ -187,7 +187,7 @@ try {
              LIMIT 1"
         );
     } elseif ($includeItems) {
-        $itemSql = "SELECT m.id, m.title, m.cover_url
+        $itemSql = "SELECT m.id, m.title, m.poster_url, m.banner_url
                     FROM shelf s
                     JOIN media_items m ON s.id_media = m.id
                     WHERE s.id_user = ? AND s.status = ?";
@@ -269,20 +269,23 @@ try {
         $updatedAt = $sumRow["updated_at"];
 
         if (!$showExtended) {
-            $coverUrl = null;
+            $posterUrl = null;
+            $bannerUrl = null;
             if ($itemCount > 0) {
                 $coverStmt->bind_param("is", $userId, $st);
                 $coverStmt->execute();
                 $coverRes = $coverStmt->get_result();
                 if ($coverRow = $coverRes->fetch_assoc()) {
-                    $coverUrl = $coverRow["cover_url"];
+                    $posterUrl = $koneksi->resolveAssetUrl($coverRow["poster_url"], "assets/poster");
+                    $bannerUrl = $koneksi->resolveAssetUrl($coverRow["banner_url"], "assets/banner");
                 }
             }
 
             $array[] = array(
                 "status" => $st,
                 "item_count" => $itemCount,
-                "cover_url" => $coverUrl
+                "poster_url" => $posterUrl,
+                "banner_url" => $bannerUrl
             );
         } else {
             $entry = array(
@@ -305,6 +308,8 @@ try {
                 $items = array();
                 while ($item = $resItems->fetch_assoc()) {
                     $item["id"] = (int) $item["id"];
+                    $item["poster_url"] = $koneksi->resolveAssetUrl($item["poster_url"], "assets/poster");
+                    $item["banner_url"] = $koneksi->resolveAssetUrl($item["banner_url"], "assets/banner");
                     $items[] = $item;
                 }
                 $entry["items"] = $items;

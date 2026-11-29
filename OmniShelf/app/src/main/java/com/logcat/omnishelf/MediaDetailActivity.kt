@@ -21,7 +21,7 @@ class MediaDetailActivity : AppCompatActivity() {
         binding = ActivityMediaDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val id = intent.getIntExtra("id", 1)
+        val id = intent.getIntExtra("id", 100)
 
         //get data volley
         // media details data
@@ -42,8 +42,8 @@ class MediaDetailActivity : AppCompatActivity() {
                     Log.d("apiresult", newMedia.toString())
 
                     //set data
-                    Picasso.get().load(newMedia.cover_url).into(binding.imgPoster)
-                    Picasso.get().load(newMedia.cover_url).into(binding.imgHeader)
+                    Picasso.get().load(newMedia.poster_url).into(binding.imgPoster)
+                    Picasso.get().load(newMedia.banner_url).into(binding.imgHeader)
                     binding.txtTitle.text = newMedia.title
                     binding.txtCreator.text = newMedia.creator
                     binding.txtDescription.text = newMedia.description

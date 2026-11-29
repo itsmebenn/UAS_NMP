@@ -52,13 +52,14 @@ CREATE TABLE genres (
 -- ==========================================
 CREATE TABLE media_items (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    title VARCHAR(150) NOT NULL,
+    title VARCHAR(500) NOT NULL,
     type ENUM('movie', 'book', 'music', 'game') NOT NULL,
     creator TEXT NOT NULL,
     release_year SMALLINT NOT NULL,
     metadata TEXT DEFAULT NULL,
     description TEXT DEFAULT NULL,
-    cover_url VARCHAR(255) NOT NULL,
+    poster_url VARCHAR(2048),
+    banner_url VARCHAR(2048),
     rating_sum INT NOT NULL DEFAULT 0,
     rating_count INT NOT NULL DEFAULT 0,
     avg_rating DECIMAL(3,2) NOT NULL DEFAULT 0.00,

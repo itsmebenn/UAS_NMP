@@ -100,12 +100,18 @@ try {
     } else {
         $sql = "SELECT cl.id, cl.title, cl.description, cl.media_type, cl.sort_order,
                        (SELECT COUNT(*) FROM curated_list_items cli WHERE cli.curated_list_id = cl.id) AS item_count,
-                       (SELECT m.cover_url
+                       (SELECT m.poster_url
                         FROM curated_list_items cli
                         JOIN media_items m ON cli.media_id = m.id
                         WHERE cli.curated_list_id = cl.id
                         ORDER BY m.avg_rating DESC, m.id ASC
-                        LIMIT 1) AS cover_url
+                        LIMIT 1) AS poster_url,
+                       (SELECT m.banner_url
+                        FROM curated_list_items cli
+                        JOIN media_items m ON cli.media_id = m.id
+                        WHERE cli.curated_list_id = cl.id
+                        ORDER BY m.avg_rating DESC, m.id ASC
+                        LIMIT 1) AS banner_url
                 FROM curated_lists cl";
     }
 
@@ -174,7 +180,7 @@ try {
     $array = array();
     if ($result->num_rows > 0) {
         if ($showExtended && $includeItems) {
-            $itemSql = "SELECT m.id, m.title, m.type, m.creator, m.release_year, m.cover_url, m.avg_rating
+            $itemSql = "SELECT m.id, m.title, m.type, m.creator, m.release_year, m.poster_url, m.banner_url, m.avg_rating
                         FROM curated_list_items cli
                         JOIN media_items m ON cli.media_id = m.id
                         WHERE cli.curated_list_id = ?";
@@ -262,9 +268,14 @@ try {
                     $item["id"] = (int) $item["id"];
                     $item["release_year"] = (int) $item["release_year"];
                     $item["avg_rating"] = (float) $item["avg_rating"];
+                    $item["poster_url"] = $koneksi->resolveAssetUrl($item["poster_url"], "assets/poster");
+                    $item["banner_url"] = $koneksi->resolveAssetUrl($item["banner_url"], "assets/banner");
                     $items[] = $item;
                 }
                 $row["items"] = $items;
+            } elseif (!$showExtended) {
+                $row["poster_url"] = $koneksi->resolveAssetUrl($row["poster_url"], "assets/poster");
+                $row["banner_url"] = $koneksi->resolveAssetUrl($row["banner_url"], "assets/banner");
             }
 
             $array[] = $row;

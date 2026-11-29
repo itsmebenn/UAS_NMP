@@ -191,10 +191,10 @@ Tabel yang harus tersedia (11 tabel):
 
 ## 6. Upload Source Code & Konfigurasi `koneksi.php`
 
-### 6.1 Buat Direktori Aplikasi
+### 6.1 Buat Direktori Aplikasi & Asset
 
 ```bash
-sudo mkdir -p /var/www/omnishelf
+sudo mkdir -p /var/www/omnishelf/assets/poster /var/www/omnishelf/assets/banner
 ```
 
 ### 6.2 Upload File PHP dari Komputer Lokal
@@ -253,7 +253,7 @@ Buat file konfigurasi server block baru di `/etc/nginx/sites-available/omnishelf
 sudo nano /etc/nginx/sites-available/omnishelf
 ```
 
-Isi dengan konfigurasi berikut agar seluruh API diakses melalui prefix **`/omnishelf/`** (contoh: `http://IP_SERVER/omnishelf/get_genre.php?limit=5`) dengan file tetap berada di `/var/www/omnishelf`:
+Isi dengan konfigurasi berikut agar seluruh API dan asset lokal (`/omnishelf/assets/poster/...` & `/omnishelf/assets/banner/...`) diakses melalui prefix **`/omnishelf/`** (contoh: `http://IP_SERVER/omnishelf/get_genre.php?limit=5`) dengan file berada di `/var/www/omnishelf`:
 
 ```nginx
 server {
@@ -276,12 +276,26 @@ server {
     # Batas ukuran body request (cukup untuk payload JSON/form)
     client_max_body_size 5M;
 
-    # Hanya izinkan akses API di bawah prefix /omnishelf/
+    # Hanya izinkan akses API & asset di bawah prefix /omnishelf/
     location ^~ /omnishelf/ {
         # Blokir akses langsung ke file sensitif (koneksi.php, SQL, Markdown, hidden files, & example/)
         location ~* ^/omnishelf/(koneksi\.php|example/.*|.*\.sql|.*\.md|\..*)$ {
             deny all;
             return 404;
+        }
+
+        # Melayani file asset gambar lokal (/var/www/omnishelf/assets/poster & /assets/banner)
+        location ^~ /omnishelf/assets/ {
+            # Cegah eksekusi skrip PHP di dalam folder assets
+            location ~ \.php$ {
+                deny all;
+                return 403;
+            }
+
+            try_files $uri =404;
+            expires 30d;
+            add_header Cache-Control "public, max-age=2592000";
+            access_log off;
         }
 
         # Eksekusi file PHP di dalam /var/www/omnishelf/ melalui PHP 8.5-FPM
@@ -365,12 +379,17 @@ curl -s "{HOST}/omnishelf/get_feeds.php?user_id=1&limit=5"
 
 # 6. Uji keamanan: koneksi.php HARUS mengembalikan 404 Not Found
 curl -I "{HOST}/omnishelf/koneksi.php"
+
+# 7. Uji akses gambar lokal poster & banner (ganti nama file sesuai asset yang di-upload)
+curl -I "{HOST}/omnishelf/assets/poster/blade_runner_2049.jpg"
+curl -I "{HOST}/omnishelf/assets/banner/blade_runner_2049.jpg"
 ```
 
 Hasil yang diharapkan:
 
 - Tes 1–5 mengembalikan JSON valid dengan `"status":"SUCCESS"`.
 - Tes 6 mengembalikan `HTTP/1.1 404 Not Found` (bukan `200 OK`).
+- Tes 7 mengembalikan `HTTP/1.1 200 OK` beserta header `Cache-Control: public, max-age=2592000`.
 
 ---
 
