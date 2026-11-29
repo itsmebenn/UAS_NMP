@@ -34,6 +34,9 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.23 Ambil Detail Akun Lengkap (`get_account_detail.php`)](#423-ambil-detail-akun-lengkap-get_account_detailphp)
    - [4.24 Update Profil User (`update_profile.php`)](#424-update-profil-user-update_profilephp)
    - [4.25 Ambil Curated List (`get_curated_list.php`)](#425-ambil-curated-list-get_curated_listphp)
+   - [4.26 Tambah Personal Note (`add_notes.php`)](#426-tambah-personal-note-add_notesphp)
+   - [4.27 Update Personal Note (`update_notes.php`)](#427-update-personal-note-update_notesphp)
+   - [4.28 Hapus Item dari Shelf (`remove_shelf.php`)](#428-hapus-item-dari-shelf-remove_shelfphp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -126,6 +129,9 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 23 | `get_account_detail.php` | `GET` / `POST` | Detail akun lengkap milik user (termasuk `email`, `created_at`, & statistik lengkap) | `user_id` (`id_user`/`id`), atau `username`, atau `email` |
 | 24 | `update_profile.php` | `POST` | Memperbarui profil dan pengaturan privasi shelf user | `user_id` (`id_user`/`id`), *(opsional, min. 1)* `username`, `name`, `email`, `avatar_url`, `bio`, `show_wishlist`, `show_in_progress`, `show_completed` |
 | 25 | `get_curated_list.php` | `GET` / `POST` | Daftar curated list editorial untuk layar Browse (`show_extended=false` ringkas / `true` beserta `items`) | *(opsional)* `id`, `media_type` (multi), `search`, `list_sort_by`, `list_direction`, `limit`, `show_extended` (default `false`), `include_items`, plus filter/sort item (`type`/`category`, `genre_id`/`genre_ids`, `item_search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `item_limit`) |
+| 26 | `add_notes.php` | `POST` | Menambahkan catatan pribadi user pada media tertentu | `user_id` (`id_user`), `media_id` (`id_media`), `notes` (`note`) |
+| 27 | `update_notes.php` | `POST` | Memperbarui isi catatan pribadi user | `id` (`note_id`) atau (`user_id` + `media_id`), dan `notes` (`note`) |
+| 28 | `remove_shelf.php` | `POST` / `GET` | Menghapus media dari shelf user | `id_user` (`user_id`), `id_media` (`media_id`) |
 
 ---
 
@@ -2095,6 +2101,181 @@ curl "{BASE_URL}/get_curated_list.php?id=1&show_extended=true&type=game&sort_by=
 | `data[].items[].poster_url` | string \| null | URL gambar poster media |
 | `data[].items[].banner_url` | string \| null | URL gambar banner media |
 | `data[].items[].avg_rating` | float | Rata-rata rating media (`0.00`–`5.00`) |
+
+---
+
+### 4.26 Tambah Personal Note (`add_notes.php`)
+
+- **File**: `ws/add_notes.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `user_id` (alias `id_user`), `media_id` (alias `id_media`), dan `notes` (alias `note`, tidak boleh kosong).
+2. Menjalankan `INSERT INTO personal_notes (user_id, media_id, notes)`, lalu mengambil baris yang baru tersimpan (`id`, `user_id`, `media_id`, `notes`, `created_at`, `updated_at`) untuk dikembalikan pada `data`.
+3. Menangani error foreign key (`1452` -> `"Invalid user_id or media_id"`).
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` | int | Ya | ID user pemilik catatan |
+| `media_id` / `id_media` | int | Ya | ID media yang diberi catatan |
+| `notes` / `note` | string | Ya | Isi teks catatan pribadi |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/add_notes.php" \
+  -d "user_id=1" \
+  -d "media_id=1" \
+  -d "notes=Tonton ulang adegan pembuka untuk referensi lighting."
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Note added",
+    "data": {
+      "id": 11,
+      "user_id": 1,
+      "media_id": 1,
+      "notes": "Tonton ulang adegan pembuka untuk referensi lighting.",
+      "created_at": "2026-11-29 21:43:00",
+      "updated_at": "2026-11-29 21:43:00"
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id, media_id, and notes are required" }
+  { "status": "ERROR", "message": "Invalid user_id or media_id" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Note added"`) |
+| `data` | object | Objek catatan yang baru dibuat |
+| `data.id` | int | ID catatan hasil auto-increment |
+| `data.user_id` | int | ID user pemilik catatan |
+| `data.media_id` | int | ID media terkait |
+| `data.notes` | string | Isi teks catatan pribadi |
+| `data.created_at` | string | Waktu catatan dibuat (`YYYY-MM-DD HH:MM:SS`) |
+| `data.updated_at` | string | Waktu terakhir catatan diperbarui |
+
+---
+
+### 4.27 Update Personal Note (`update_notes.php`)
+
+- **File**: `ws/update_notes.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memastikan `notes` (alias `note`) tidak kosong dan pengidentifikasi catatan dikirim (`id`/`note_id`, atau pasangan `user_id` + `media_id`).
+2. Jika `id` dikirim bersama `user_id`, sekaligus memverifikasi kepemilikan (`WHERE id = ? AND user_id = ?`). Jika hanya mengirim `user_id` + `media_id`, memperbarui catatan terbaru milik user pada media tersebut.
+3. Menjalankan `UPDATE personal_notes SET notes = ? WHERE id = ?` lalu mengembalikan objek catatan terbaru beserta `updated_at`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` / `note_id` | int | Ya* | ID catatan (*atau kirim pasangan `user_id` + `media_id`) |
+| `user_id` / `id_user` | int | Opsional* | Wajib jika tanpa `id`; atau untuk verifikasi kepemilikan bersama `id` |
+| `media_id` / `id_media` | int | Opsional* | Wajib jika tanpa `id` |
+| `notes` / `note` | string | Ya | Isi teks catatan terbaru (tidak boleh kosong) |
+
+#### Cara Penggunaan
+```bash
+# Update berdasarkan id catatan (+ opsional user_id untuk verifikasi)
+curl -X POST "{BASE_URL}/update_notes.php" \
+  -d "id=1" \
+  -d "user_id=1" \
+  -d "notes=Catatan sudah diperbarui setelah menonton ulang."
+
+# Atau update berdasarkan pasangan user_id + media_id
+curl -X POST "{BASE_URL}/update_notes.php" \
+  -d "user_id=1" \
+  -d "media_id=1" \
+  -d "notes=Catatan terbaru untuk Blade Runner 2049."
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Note updated",
+    "data": {
+      "id": 1,
+      "user_id": 1,
+      "media_id": 1,
+      "notes": "Catatan sudah diperbarui setelah menonton ulang.",
+      "created_at": "2026-11-28 08:11:25",
+      "updated_at": "2026-11-29 21:44:00"
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "notes is required and cannot be empty" }
+  { "status": "ERROR", "message": "Provide note id, or both user_id and media_id" }
+  { "status": "ERROR", "message": "Note not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Note updated"`) |
+| `data` | object | Objek catatan setelah diperbarui |
+| `data.id` | int | ID catatan |
+| `data.user_id` | int | ID user pemilik catatan |
+| `data.media_id` | int | ID media terkait |
+| `data.notes` | string | Isi teks catatan terbaru |
+| `data.created_at` | string | Waktu catatan pertama kali dibuat |
+| `data.updated_at` | string | Waktu terakhir catatan diperbarui |
+
+---
+
+### 4.28 Hapus Item dari Shelf (`remove_shelf.php`)
+
+- **File**: `ws/remove_shelf.php`
+- **Method**: `POST` atau `GET` (membaca dari `$_REQUEST`)
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `id_user` (alias `user_id`) dan `id_media` (alias `media_id`).
+2. Mengecek keberadaan `(id_user, id_media)` pada tabel `shelf`; jika tidak ditemukan, mengembalikan `"Shelf item not found"`.
+3. Dalam transaksi database, menghapus baris dari `shelf` sekaligus membersihkan entri log aktivitas shelf terkait (`wishlist`, `in_progress`, `finished`) di tabel `activities` agar feed tetap sinkron (aktivitas `review` tetap dipertahankan).
+
+#### Parameter Request (`POST` / `GET`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id_user` / `user_id` | int | Ya | ID user pemilik shelf |
+| `id_media` / `media_id` | int | Ya | ID media yang akan dihapus dari shelf |
+
+#### Cara Penggunaan
+```bash
+curl -X POST "{BASE_URL}/remove_shelf.php" \
+  -d "id_user=1" \
+  -d "id_media=10"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Media removed from shelf" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "id_user and id_media are required" }
+  { "status": "ERROR", "message": "Shelf item not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Media removed from shelf"`) |
 
 ---
 

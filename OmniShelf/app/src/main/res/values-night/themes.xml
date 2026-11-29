@@ -144,6 +144,37 @@
         <item name="android:fontFamily">@font/poppins_semibold</item>
     </style>
 
+    <style name="OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <!-- LabelLarge -->
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+    </style>
+
+    <!--  SPINNERS (BUTTON LOOK)  -->
+    <style name="SpinnerButtonBase" parent="Widget.AppCompat.Spinner">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">36dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:popupBackground">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:spinnerMode">dropdown</item>
+    </style>
+
+    <style name="FilledSpinnerButton" parent="SpinnerButtonBase">
+        <item name="android:background">@drawable/bg_spinner_filled</item>
+    </style>
+
+    <style name="TonalSpinnerButton" parent="SpinnerButtonBase">
+        <item name="android:background">@drawable/bg_spinner_tonal</item>
+    </style>
+
+    <style name="OutlinedSpinnerButton" parent="SpinnerButtonBase">
+        <item name="android:background">@drawable/bg_spinner_outlined</item>
+    </style>
+
     <!-- Style per Jenis Media -->
     <style name="MediaGameBadge" parent="MediaBadgeBase">
         <item name="cardBackgroundColor">@color/badge_game_bg</item>
