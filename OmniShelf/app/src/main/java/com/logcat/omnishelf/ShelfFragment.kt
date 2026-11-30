@@ -1,10 +1,15 @@
 package com.logcat.omnishelf
 
 import android.os.Bundle
+import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import com.android.volley.Request
+import com.android.volley.Response
+import com.android.volley.toolbox.StringRequest
+import com.android.volley.toolbox.Volley
 
 // TODO: Rename parameter arguments, choose names that match
 // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -35,6 +40,22 @@ class ShelfFragment : Fragment() {
     ): View? {
         // Inflate the layout for this fragment
         return inflater.inflate(R.layout.fragment_shelf, container, false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val q = Volley.newRequestQueue(activity)
+        val url = "http://70.153.25.84/omnishelf/get_collection.php?user_id=1&viewer_id=1"
+        var stringRequest = StringRequest(
+            Request.Method.POST, url,
+            Response.Listener<String> {
+                Log.d("apiresult", it)
+            },
+            Response.ErrorListener {
+                Log.e("apiresult", it.message.toString())
+            })
+        q.add(stringRequest)
+
     }
 
     companion object {
