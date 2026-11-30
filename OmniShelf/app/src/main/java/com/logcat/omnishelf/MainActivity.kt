@@ -49,11 +49,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         supportActionBar?.title = ""
 
-        binding.viewPager.isUserInputEnabled = false
+//        binding.viewPager.isUserInputEnabled = false
 
         // Show User Account Profile
-
-
         // Prepare Fragment
         val fragments = ArrayList<Fragment>()
         fragments.add(ExploreFragment())
