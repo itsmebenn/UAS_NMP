@@ -10,7 +10,8 @@ class GenreBadgeAdapter(private val listGenre: ArrayList<Genre>): RecyclerView.A
         parent: ViewGroup,
         viewType: Int
     ): GenreViewHolder {
-        val binding = CardGenreBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        val binding = CardGenreBinding.inflate(LayoutInflater.from(parent.context),
+                                               parent, false)
         return GenreViewHolder(binding)
     }
 

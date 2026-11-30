@@ -1,5 +1,6 @@
 package com.logcat.omnishelf
 
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -23,6 +24,20 @@ class BannerAdapter(private val banners: List<String>) :
         Picasso.get()
             .load(banners[position])
             .into(holder.binding.imgBanner)
+        holder.binding.imgBanner.setOnClickListener {
+            var media_id = 0
+
+            if (position == 0){
+                media_id = 99
+            } else if (position == 1) {
+                media_id = 134
+            } else if (position == 2){
+                media_id = 41
+            }
+            val intent = Intent(it.context, MediaDetailActivity::class.java)
+            intent.putExtra("media_id",media_id)
+            it.context.startActivity(intent)
+        }
     }
 
     override fun getItemCount(): Int = banners.size

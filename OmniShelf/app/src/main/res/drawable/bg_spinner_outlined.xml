@@ -11,10 +11,9 @@
         </shape>
     </item>
     <item
+        android:width="24dp"
+        android:height="24dp"
+        android:drawable="@drawable/ic_arrow_drop_down_on_surface_variant"
         android:gravity="end|center_vertical"
-        android:end="12dp">
-        <bitmap
-            android:src="@drawable/baseline_arrow_drop_down_24"
-            android:tint="?attr/colorOnSurface" />
-    </item>
+        android:end="12dp" />
 </ripple>

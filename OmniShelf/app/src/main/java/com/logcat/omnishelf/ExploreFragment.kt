@@ -45,9 +45,9 @@ class ExploreFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val bannerUrls = listOf(
-            "https://ichef.bbci.co.uk/news/480/cpsprodpb/34b6/live/03c3e400-6b19-11f1-be36-65d2d6d55e70.jpg.webp",
-            "https://cdn.district.in/movies-assets/images/cinema/1_Cover-c79c9120-84e5-11f1-908e-4d7d88dba940.jpg",
-            "https://assets-in.bmscdn.com/iedb/movies/images/mobile/listing/medium/the-odyssey-et00480917-1778421834.jpg"
+            "http://70.153.25.84/omnishelf/assets/banner/99_grand_theft_auto_vi_banner.jpg",
+            "http://70.153.25.84/omnishelf/assets/banner/134_avengers_doomsday_banner.jpg",
+            "http://70.153.25.84/omnishelf/assets/external/the_odyssey.avif"
         )
 
         val adapter = BannerAdapter(bannerUrls)
@@ -75,7 +75,7 @@ class ExploreFragment : Fragment() {
         // mengisi data newMedia
 
         val q = Volley.newRequestQueue(requireContext())
-        val url = "http://70.153.25.84/omnishelf/get_media.php?sort_by=year&limit=5&show_extended=false"
+        val url = "http://70.153.25.84/omnishelf/get_media.php?sort_by=year&limit=5&show_extended=false&future=false"
         val stringRequest = StringRequest(
             Request.Method.GET, url,
             {

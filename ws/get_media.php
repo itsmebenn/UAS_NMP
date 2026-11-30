@@ -63,18 +63,38 @@ try {
 
     $search = isset($_REQUEST['search']) ? trim($_REQUEST['search']) : null;
     $releaseYear = (isset($_REQUEST['release_year']) && trim($_REQUEST['release_year']) !== "") ? (int) $_REQUEST['release_year'] : null;
+    $future = null;
+    if (isset($_REQUEST['future']) && trim((string) $_REQUEST['future']) !== "") {
+        $rawFuture = strtolower(trim((string) $_REQUEST['future']));
+        if ($rawFuture === "true" || $rawFuture === "1") {
+            $future = true;
+        } elseif ($rawFuture === "false" || $rawFuture === "0") {
+            $future = false;
+        }
+    }
     $avgRating = (isset($_REQUEST['avg_rating']) && trim($_REQUEST['avg_rating']) !== "" && is_numeric($_REQUEST['avg_rating'])) ? (float) $_REQUEST['avg_rating'] : null;
+    $special = (isset($_REQUEST['special']) && trim((string) $_REQUEST['special']) !== "") ? strtolower(trim((string) $_REQUEST['special'])) : null;
     $sortBy = isset($_REQUEST['sort_by']) ? strtolower(trim($_REQUEST['sort_by'])) : null;
     $direction = isset($_REQUEST['direction']) ? strtolower(trim($_REQUEST['direction'])) : null;
     $limit = (isset($_REQUEST['limit']) && trim($_REQUEST['limit']) !== "") ? (int) $_REQUEST['limit'] : null;
 
+    if ($special !== null && !in_array($special, array("top_rated", "trending"), true)) {
+        $info = array(
+            "status" => "ERROR",
+            "message" => "Invalid special value. Allowed values: top_rated, trending"
+        );
+        echo json_encode($info);
+        $koneksi->close();
+        die();
+    }
+
     if ($showExtended) {
-        $sql = "SELECT DISTINCT m.id, m.title, m.type, m.creator, m.release_year, m.metadata,
-                                m.description, m.poster_url, m.banner_url, m.rating_sum, m.rating_count, m.avg_rating, m.created_at
+        $sql = "SELECT m.id, m.title, m.type, m.creator, m.release_year, m.metadata,
+                       m.description, m.poster_url, m.banner_url, m.rating_sum, m.rating_count, m.avg_rating, m.created_at
                 FROM media_items m";
     } else {
-        $sql = "SELECT DISTINCT m.id, m.title, m.type, m.creator, m.release_year,
-                                m.description, m.poster_url, m.banner_url, m.avg_rating, m.rating_count
+        $sql = "SELECT m.id, m.title, m.type, m.creator, m.release_year,
+                       m.description, m.poster_url, m.banner_url, m.avg_rating, m.rating_count
                 FROM media_items m";
     }
 
@@ -83,9 +103,8 @@ try {
     $types = "";
 
     if (count($genreIds) > 0) {
-        $sql .= " JOIN genres_media gm ON m.id = gm.media_items_id";
         $placeholders = implode(", ", array_fill(0, count($genreIds), "?"));
-        $conditions[] = "gm.genre_id IN (" . $placeholders . ")";
+        $conditions[] = "EXISTS (SELECT 1 FROM genres_media gm WHERE gm.media_items_id = m.id AND gm.genre_id IN (" . $placeholders . "))";
         foreach ($genreIds as $gid) {
             $params[] = $gid;
             $types .= "i";
@@ -121,10 +140,28 @@ try {
         $types .= "i";
     }
 
+    if ($future === true) {
+        $conditions[] = "m.release_year > ?";
+        $params[] = (int) date('Y');
+        $types .= "i";
+    } elseif ($future === false) {
+        $conditions[] = "m.release_year <= ?";
+        $params[] = (int) date('Y');
+        $types .= "i";
+    }
+
     if ($avgRating !== null) {
         $conditions[] = "m.avg_rating >= ?";
         $params[] = $avgRating;
         $types .= "d";
+    }
+
+    $trendingExpr = "((SELECT COUNT(*) FROM shelf s WHERE s.id_media = m.id AND s.status = 'wishlist') + (SELECT COUNT(*) FROM collection_items ci WHERE ci.media_id = m.id))";
+
+    if ($special === "top_rated") {
+        $conditions[] = "(m.rating_count > 0 OR m.avg_rating > 0)";
+    } elseif ($special === "trending") {
+        $conditions[] = $trendingExpr . " > 0";
     }
 
     if (count($conditions) > 0) {
@@ -137,10 +174,17 @@ try {
         "release_year" => "m.release_year",
         "avg_rating" => "m.avg_rating"
     );
-    $orderColumn = isset($sortMap[$sortBy]) ? $sortMap[$sortBy] : "m.avg_rating";
     $orderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
 
-    $sql .= " ORDER BY " . $orderColumn . " " . $orderDir . ", m.id DESC";
+    if ($sortBy !== null && isset($sortMap[$sortBy])) {
+        $sql .= " ORDER BY " . $sortMap[$sortBy] . " " . $orderDir . ", m.id DESC";
+    } elseif ($special === "top_rated") {
+        $sql .= " ORDER BY m.avg_rating " . $orderDir . ", m.rating_count DESC, m.id DESC";
+    } elseif ($special === "trending") {
+        $sql .= " ORDER BY " . $trendingExpr . " " . $orderDir . ", m.avg_rating DESC, m.id DESC";
+    } else {
+        $sql .= " ORDER BY m.avg_rating " . $orderDir . ", m.id DESC";
+    }
 
     if ($limit !== null && $limit > 0) {
         $sql .= " LIMIT ?";
