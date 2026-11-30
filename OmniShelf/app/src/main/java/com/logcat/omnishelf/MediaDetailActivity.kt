@@ -153,6 +153,8 @@ class MediaDetailActivity : AppCompatActivity() {
         binding = ActivityMediaDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        binding.txtNoReviews.visibility = View.GONE
+
         binding.layoutContent.setOnClickListener {
             binding.editTextNotes.clearFocus()
             binding.editTextReview.clearFocus()
@@ -197,6 +199,7 @@ class MediaDetailActivity : AppCompatActivity() {
 
         fetchMediaData()
         fetchReviewsData()
+
 
         binding.btnEditReview.setOnClickListener {
             if (isEditingReview) {
@@ -384,6 +387,8 @@ class MediaDetailActivity : AppCompatActivity() {
                     val sType = object : TypeToken<MediaDetail>() {}.type
                     val newMedia = Gson().fromJson(data.toString(), sType) as MediaDetail
                     selectedMedia = newMedia
+
+
                     Log.d("apiresult", newMedia.toString())
 
                     Picasso.get().load(newMedia.poster_url).into(binding.imgPoster)
@@ -601,20 +606,42 @@ class MediaDetailActivity : AppCompatActivity() {
             Request.Method.GET, url,
             { response ->
                 Log.d("apiresult", response)
-                val obj = JSONObject(response)
-                if (obj.getString("status") == "SUCCESS") {
-                    val data = obj.getJSONArray("data")
-                    val sType = object : TypeToken<List<Review>>() {}.type
-                    reviewList = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
-                    reviewList.removeIf { it.id_user == idUserLogin }
-                    Log.d("apiresult", reviewList.toString())
+                try {
+                    val obj = JSONObject(response)
+                    if (obj.getString("status") == "SUCCESS") {
+                        val data = obj.getJSONArray("data")
+                        val sType = object : TypeToken<List<Review>>() {}.type
+                        reviewList = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
+                        reviewList.removeIf { it.id_user == idUserLogin }
+
+                        if (reviewList.isEmpty()) {
+                            binding.recReviews.visibility = View.GONE
+                            binding.txtNoReviews.visibility = View.VISIBLE
+                        } else {
+                            binding.recReviews.visibility = View.VISIBLE
+                            binding.txtNoReviews.visibility = View.GONE
+                        }
+                        Log.d("apiresult", reviewList.toString())
+                        setupMovieList()
+                    } else {
+                        reviewList.clear()
+                        binding.recReviews.visibility = View.GONE
+                        binding.txtNoReviews.visibility = View.VISIBLE
+                        setupMovieList()
+                    }
+                } catch (e: Exception) {
+                    reviewList.clear()
+                    binding.recReviews.visibility = View.GONE
+                    binding.txtNoReviews.visibility = View.VISIBLE
                     setupMovieList()
-                } else {
-                    Log.d("apiresult", "failed")
                 }
             },
             { error ->
                 Log.d("apiresult", error.message.toString())
+                reviewList.clear()
+                binding.recReviews.visibility = View.GONE
+                binding.txtNoReviews.visibility = View.VISIBLE
+                setupMovieList()
             }
         )
         q.add(stringRequest)

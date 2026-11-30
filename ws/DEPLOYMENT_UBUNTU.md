@@ -16,6 +16,7 @@ Dokumentasi langkah demi langkah untuk men-deploy seluruh Web Service PHP **Omni
 8. [Aktifkan HTTPS dengan Certbot (Opsional, Direkomendasikan)](#8-aktifkan-https-dengan-certbot-opsional-direkomendasikan)
 9. [Pengujian & Verifikasi Deployment](#9-pengujian--verifikasi-deployment)
 10. [Troubleshooting & Maintenance](#10-troubleshooting--maintenance)
+11. [Instalasi & Konfigurasi phpMyAdmin (Opsional)](#11-instalasi--konfigurasi-phpmyadmin-opsional)
 
 ---
 
@@ -422,3 +423,131 @@ Untuk mencadangkan database `omnishelf_db` sewaktu-waktu:
 mysqldump --single-transaction --default-character-set=utf8mb4 \
   -u omnishelf_user -p omnishelf_db > ~/backup_omnishelf_$(date +%F).sql
 ```
+
+---
+
+## 11. Instalasi & Konfigurasi phpMyAdmin _(Opsional)_
+
+Karena server ini menggunakan **Nginx + PHP 8.5-FPM**, disarankan memasang **phpMyAdmin versi terbaru langsung dari rilis resmi `phpmyadmin.net`** alih-alih `apt install phpmyadmin` (yang secara default menarik Apache2 ke port 80 dan versi PHP lama).
+
+### 11.1 Install Ekstensi PHP 8.5 yang Dibutuhkan
+
+```bash
+sudo apt update
+sudo apt install -y php8.5-mbstring php8.5-zip php8.5-gd php8.5-xml php8.5-curl php8.5-mysql
+sudo systemctl restart php8.5-fpm
+```
+
+### 11.2 Download & Ekstrak phpMyAdmin
+
+```bash
+cd /tmp
+curl -LO https://www.phpmyadmin.net/downloads/phpMyAdmin-latest-all-languages.tar.gz
+
+sudo mkdir -p /usr/share/phpmyadmin /var/lib/phpmyadmin/tmp
+sudo tar -xzf phpMyAdmin-latest-all-languages.tar.gz --strip-components=1 -C /usr/share/phpmyadmin
+rm -f phpMyAdmin-latest-all-languages.tar.gz
+```
+
+### 11.3 Konfigurasi `config.inc.php` & Permission
+
+Buat file konfigurasi beserta `blowfish_secret` acak (32 karakter) dan direktori sementara:
+
+```bash
+sudo cp /usr/share/phpmyadmin/config.sample.inc.php /usr/share/phpmyadmin/config.inc.php
+
+BLOWFISH=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 32)
+sudo sed -i "s|\$cfg\['blowfish_secret'\] = '';|\$cfg['blowfish_secret'] = '${BLOWFISH}';|" /usr/share/phpmyadmin/config.inc.php
+
+sudo tee -a /usr/share/phpmyadmin/config.inc.php > /dev/null <<'EOF'
+
+$cfg['TempDir'] = '/var/lib/phpmyadmin/tmp';
+$cfg['Servers'][1]['host'] = '127.0.0.1';
+$cfg['Servers'][1]['AllowNoPassword'] = false;
+EOF
+
+sudo chown -R www-data:www-data /usr/share/phpmyadmin /var/lib/phpmyadmin
+sudo chmod 750 /var/lib/phpmyadmin/tmp
+sudo chmod 640 /usr/share/phpmyadmin/config.inc.php
+```
+
+### 11.4 Buat Symlink & Tambahkan ke Virtual Host Nginx
+
+Gunakan **path kustom** (misal `pma-omnishelf`, bukan `phpmyadmin`) agar tidak mudah ditemukan bot scanner:
+
+```bash
+sudo ln -s /usr/share/phpmyadmin /var/www/pma-omnishelf
+```
+
+Edit `/etc/nginx/sites-available/omnishelf`:
+
+```bash
+sudo nano /etc/nginx/sites-available/omnishelf
+```
+
+Tambahkan blok `location` berikut **tepat di atas** `location / { return 404; }`:
+
+```nginx
+    # Redirect /pma-omnishelf (tanpa slash) ke /pma-omnishelf/
+    location = /pma-omnishelf {
+        return 301 /pma-omnishelf/;
+    }
+
+    # phpMyAdmin (path kustom agar lebih aman dari bot scanner)
+    location ^~ /pma-omnishelf/ {
+        index index.php;
+        client_max_body_size 32M;
+
+        # (Opsional, direkomendasikan) Aktifkan proteksi HTTP Basic Auth
+        # auth_basic "Restricted Area - phpMyAdmin";
+        # auth_basic_user_file /etc/nginx/.pma_htpasswd;
+
+        # Blokir akses langsung ke folder internal phpMyAdmin
+        location ~* ^/pma-omnishelf/(libraries|setup|templates|tmp|locale|sql)/ {
+            deny all;
+            return 404;
+        }
+
+        location ~ \.php$ {
+            include snippets/fastcgi-php.conf;
+            fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_read_timeout 60;
+        }
+
+        try_files $uri $uri/ =404;
+    }
+```
+
+Uji sintaks Nginx lalu reload:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+### 11.5 Tambahan Keamanan: HTTP Basic Auth _(Direkomendasikan)_
+
+Agar halaman login phpMyAdmin tidak terbuka langsung ke publik, pasang autentikasi tambahan di level Nginx:
+
+```bash
+sudo apt install -y apache2-utils
+sudo htpasswd -c /etc/nginx/.pma_htpasswd admin_pma
+sudo chmod 640 /etc/nginx/.pma_htpasswd
+sudo chown root:www-data /etc/nginx/.pma_htpasswd
+```
+
+Lalu hapus tanda komentar (`#`) pada 2 baris `auth_basic` di blok `location ^~ /pma-omnishelf/`, kemudian jalankan:
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### 11.6 Login & Akses phpMyAdmin
+
+1. Buka browser ke `http://IP_SERVER/pma-omnishelf/` _(atau `https://api.domainkamu.com/pma-omnishelf/` jika sudah memakai HTTPS)_.
+2. Login menggunakan akun database yang dibuat pada Langkah 5.2:
+   - **Username**: `omnishelf_user`
+   - **Password**: password `omnishelf_user` yang kamu atur di Langkah 5.2
+   _(Catatan: user `root` MySQL 8 di Ubuntu default menggunakan plugin `auth_socket`, sehingga tidak bisa login via password di phpMyAdmin. Jika butuh akses penuh ke semua database, buat user admin terpisah lewat `sudo mysql`.)_
+3. _(Opsional)_ Jika perlu import file `.sql` berukuran besar (> 2 MB), naikkan `upload_max_filesize = 32M` dan `post_max_size = 32M` di `/etc/php/8.5/fpm/php.ini`, lalu jalankan `sudo systemctl restart php8.5-fpm`.
