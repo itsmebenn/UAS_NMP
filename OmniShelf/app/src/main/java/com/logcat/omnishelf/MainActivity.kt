@@ -43,13 +43,16 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val id = intent.getIntExtra("idUserLogin", -1)
+        val id = shared.getInt("idUserLogin", -1)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         supportActionBar?.title = ""
 
         binding.viewPager.isUserInputEnabled = false
+
+        // Show User Account Profile
+
 
         // Prepare Fragment
         val fragments = ArrayList<Fragment>()

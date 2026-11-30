@@ -7,6 +7,7 @@ import android.util.Log
 import android.util.Patterns
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -32,7 +33,7 @@ class RegisterActivity : AppCompatActivity() {
         binding = ActivityRegisterBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Mengatasi bug layar tidak terscroll saat keyboard terbuka
+        // Mengatasi bug layar tidak terscroll saat keyboard terbuka (TAMBAHAN)
 //        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
 //            val barsAndKeyboard = insets.getInsets(
 //                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
@@ -100,7 +101,9 @@ class RegisterActivity : AppCompatActivity() {
                         val obj = JSONObject(it)
                         if (obj.getString("status") == "SUCCESS") {
                             Log.d("apiresult", "success: " + obj.toString())
-                            // save
+                            // Back to login
+                            Toast.makeText(this, "Registration successful, please login", Toast.LENGTH_SHORT).show()
+                            finish()
                         } else {
                             Log.d("apiresult", "failed: " + obj.toString())
                             // Trigger error

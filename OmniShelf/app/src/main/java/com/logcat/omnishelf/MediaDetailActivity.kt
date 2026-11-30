@@ -1,16 +1,21 @@
 package com.logcat.omnishelf
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -18,6 +23,8 @@ import com.android.volley.Request
 import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.logcat.omnishelf.databinding.ActivityMediaDetailBinding
@@ -94,12 +101,95 @@ class MediaDetailActivity : AppCompatActivity() {
         }
     }
 
+    private var toolbarMenu: Menu? = null
+
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.mediadetail_toolbar_menu, menu)
+        toolbarMenu = menu
+        updateToolbarIconColors(binding.nestedScrollView.scrollY > 600)
+        return true
+    }
+
+    private fun updateToolbarIconColors(isPastHeader: Boolean) {
+        val color = if (isPastHeader) {
+            getColor(R.color.md_theme_onSurface)
+        } else {
+            android.graphics.Color.WHITE
+        }
+        binding.toolbar.navigationIcon?.setTint(color)
+        toolbarMenu?.findItem(R.id.itemShare)?.icon?.setTint(color)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.itemShare-> {
+                // build a string according to media detail
+                var stringSend = ""
+
+                when (selectedMedia.type) {
+                    "movie" -> stringSend += "Let's watch " + selectedMedia.title
+                    "book" -> stringSend += "Let's read " + selectedMedia.title
+                    "music" -> stringSend += "Listen to " + selectedMedia.title
+                    "game" -> stringSend += "Let's play " + selectedMedia.title
+                }
+
+                stringSend += " by " + selectedMedia.creator + "\n" + selectedMedia.metadata?.external_url
+
+                val sendIntent: Intent = Intent()
+                sendIntent.action = Intent.ACTION_SEND
+                sendIntent.putExtra(Intent.EXTRA_TEXT, stringSend)
+                sendIntent.type = "text/plain"
+                val shareIntent =
+                    Intent.createChooser(sendIntent,"Send to")
+                startActivity(shareIntent)
+            }
+            android.R.id.home -> onBackPressed()
+        }
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMediaDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        media_id = intent.getIntExtra("id", 982)
+        binding.layoutContent.setOnClickListener {
+            binding.editTextNotes.clearFocus()
+            binding.editTextReview.clearFocus()
+
+            // 2. Turunkan keyboard (CARA TAMBAHAN)
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.hideSoftInputFromWindow(binding.editTextNotes.windowToken, 0)
+        }
+
+        // handle agar toolbar diset menjadi action bar
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = ""
+
+        // set home icon menjadi icon back
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        // Mengubah warna background toolbar & icon saat di-scroll (CARA TAMBAHAN)
+        binding.nestedScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            val threshold = 600 // Ambang batas piksel saat scroll melewati header
+            val isPastHeader = scrollY > threshold
+
+            if (isPastHeader) {
+                binding.toolbar.setBackgroundColor(getColor(R.color.md_theme_surface))
+            } else {
+                binding.toolbar.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            }
+
+            if (scrollY > 1200) {
+                supportActionBar?.title = selectedMedia.title
+            } else {
+                supportActionBar?.title = ""
+            }
+
+            updateToolbarIconColors(isPastHeader)
+        }
+
+        media_id = intent.getIntExtra("media_id", 111)
         val shared = getSharedPreferences(packageName, MODE_PRIVATE)
         idUserLogin = shared.getInt("idUserLogin", 1)
 
@@ -273,6 +363,12 @@ class MediaDetailActivity : AppCompatActivity() {
             val detailFragment = StatusDialogFragment.newInstance(idUserLogin, media_id, selectedMedia.shelf_status.toString())
             detailFragment.show(supportFragmentManager, "dialog")
         }
+
+        binding.btnSaveToCollection.setOnClickListener {
+            val detailFragment = CollectionDialogFragment.newInstance(
+                selectedMedia.collection_ids?: ArrayList<Int>(), idUserLogin, media_id)
+            detailFragment.show(supportFragmentManager, "dialog")
+        }
     }
 
     fun fetchMediaData() {
@@ -440,8 +536,8 @@ class MediaDetailActivity : AppCompatActivity() {
                             }
                         }
                         "music" -> {
-                            val musicMinutes = newMedia.metadata?.duration_minutes?.rem(60)
-                            val musicSeconds = newMedia.metadata?.duration_minutes?.minus(musicMinutes!!)?.div(60)
+                            val musicMinutes = newMedia.metadata?.duration_seconds?.div(60)
+                            val musicSeconds= newMedia.metadata?.duration_seconds?.rem(60)
 
                             binding.txtAdditionalMetadata.text = "Record Label:\n" + newMedia.metadata?.record_label
                             binding.txtCreator.text = newMedia.creator + "\n" + newMedia.release_year.toString() + " • " + musicMinutes + ":" + musicSeconds
@@ -479,6 +575,13 @@ class MediaDetailActivity : AppCompatActivity() {
                                 binding.btnExternalLink.visibility = View.GONE
                             }
                         }
+                    }
+
+                    val btn = binding.btnSaveToCollection as MaterialButton
+                    if (!newMedia.collection_ids.isNullOrEmpty()) {
+                        btn.setIconResource(R.drawable.baseline_bookmark_24)
+                    } else {
+                        btn.setIconResource(R.drawable.baseline_bookmark_border_24)
                     }
                 } else {
                     Log.d("apiresult", "failed")

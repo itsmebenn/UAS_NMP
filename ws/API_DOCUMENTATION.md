@@ -37,6 +37,7 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.26 Tambah Personal Note (`add_notes.php`)](#426-tambah-personal-note-add_notesphp)
    - [4.27 Update Personal Note (`update_notes.php`)](#427-update-personal-note-update_notesphp)
    - [4.28 Hapus Item dari Shelf (`remove_shelf.php`)](#428-hapus-item-dari-shelf-remove_shelfphp)
+   - [4.29 Sinkronisasi Item Collection (`update_collection_item.php`)](#429-sinkronisasi-item-collection-update_collection_itemphp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -110,7 +111,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 3 | `get_profile.php` | `GET` / `POST` | Profil publik user (tanpa `email`/`created_at`) + jumlah followers, review, & collection public | *(opsional)* `id` (`user_id`), `username`, `search`, `limit` |
 | 4 | `get_followers.php` | `GET` / `POST` | Daftar followers / following user | *(opsional)* `id_user`, `type` (`followers`/`following`), `limit` |
 | 5 | `get_genre.php` | `GET` / `POST` | Daftar seluruh genre atau genre milik media | *(opsional)* `id`, `id_media`, `limit` |
-| 6 | `get_media.php` | `GET` / `POST` | Katalog media ringkas (`show_extended=false`) atau detail lengkap + data personal user (`show_extended=true`) | *(opsional)* `id`, `type`/`category` (multi), `genre_id`/`genre_ids` (multi), `search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `limit`, `user_id`, `show_extended` (default `false`) |
+| 6 | `get_media.php` | `GET` / `POST` | Katalog media ringkas (`show_extended=false`) atau detail lengkap + data personal user (`show_extended=true`) | *(opsional)* `id`, `type`/`category` (multi), `genre_id`/`genre_ids` (multi), `search`, `release_year`, `future` (`true`/`false`), `special` (`top_rated`/`trending`), `avg_rating`, `sort_by`, `direction`, `limit`, `user_id`, `show_extended` (default `false`) |
 | 8 | `get_reviews.php` | `GET` / `POST` | Daftar review beserta info user & media | *(opsional)* `id_media`, `id_user`, `limit` |
 | 9 | `add_reviews.php` | `POST` | Menambahkan review baru + sinkronisasi rating media | `id_user` (`user_id`), `id_media` (`media_id`), `rating` (1–5), *(opsional)* `comment` |
 | 10 | `update_reviews.php` | `POST` | Mengubah rating/komentar review + sinkronisasi rating media | `id` atau (`id_user` + `id_media`), serta `rating` (1–5) dan/atau `comment` |
@@ -132,6 +133,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 26 | `add_notes.php` | `POST` | Menambahkan catatan pribadi user pada media tertentu | `user_id` (`id_user`), `media_id` (`id_media`), `notes` (`note`) |
 | 27 | `update_notes.php` | `POST` | Memperbarui isi catatan pribadi user | `id` (`note_id`) atau (`user_id` + `media_id`), dan `notes` (`note`) |
 | 28 | `remove_shelf.php` | `POST` / `GET` | Menghapus media dari shelf user | `id_user` (`user_id`), `id_media` (`media_id`) |
+| 29 | `update_collection_item.php` | `POST` | Menyinkronkan keanggotaan 1 media pada koleksi milik user (pola checkbox + submit: tambah baru, hapus yang di-uncheck, biarkan yang tetap) | `user_id`, `media_id`, *(opsional/bisa kosong)* `collection_id` (tunggal/CSV/JSON array/array POST) |
 
 ---
 
@@ -537,13 +539,20 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
 - **Method**: `GET` atau `POST`
 
 #### Cara Kerja Kode
-1. Membangun klausa `WHERE` secara dinamis berdasarkan parameter filter opsional (`id`, `type`/`category`, `genre_id`/`genre_ids`, `search`, `release_year`, `avg_rating`) menggunakan prepared statement dengan spread operator (`$stmt->bind_param($types, ...$params)`).
+1. Membangun klausa `WHERE` secara dinamis berdasarkan parameter filter opsional (`id`, `type`/`category`, `genre_id`/`genre_ids`, `search`, `release_year`, `future`, `special`, `avg_rating`) menggunakan prepared statement dengan spread operator (`$stmt->bind_param($types, ...$params)`).
    - **Multiple category (`type` atau `category`)**: Memecah string dipisah koma (misal `movie,game`) maupun array (`type[]=movie&type[]=game`), lalu memfilter dengan `m.type IN (?, ...)`.
-   - **Multiple genre (`genre_id` atau `genre_ids`)**: Memecah string dipisah koma (misal `1,2,3`) maupun array (`genre_id[]=1&genre_id[]=2`), melakukan `JOIN genres_media gm ON m.id = gm.media_items_id`, memfilter dengan `gm.genre_id IN (?, ...)`, dan memakai `SELECT DISTINCT` agar media yang cocok lebih dari satu genre tidak terduplikasi.
+   - **Multiple genre (`genre_id` atau `genre_ids`)**: Memecah string dipisah koma (misal `1,2,3`) maupun array (`genre_id[]=1&genre_id[]=2`), memfilter dengan `EXISTS (SELECT 1 FROM genres_media gm WHERE gm.media_items_id = m.id AND gm.genre_id IN (?, ...))` sehingga tidak menghasilkan duplikasi baris.
    - Jika `search` dikirim, mencocokkan `%search%` pada kolom `m.title` maupun `m.creator`.
    - Jika `release_year` dikirim (> 0), memfilter media yang rilis tepat pada tahun tersebut (`m.release_year = ?`).
+   - Jika `future` dikirim:
+     - `future=true` / `1`: hanya mengambil media yang belum rilis (`m.release_year > tahun saat ini`).
+     - `future=false` / `0`: hanya mengambil media yang sudah rilis (`m.release_year <= tahun saat ini`).
+     - Tidak dikirim: tidak memfilter (mengembalikan semua media).
+   - Jika `special` dikirim (dapat digabung dengan seluruh filter lain seperti `type`, `genre_id`, `future`, `limit`, `show_extended`, dll.):
+     - `top_rated`: mengambil media yang memiliki rating (`m.rating_count > 0 OR m.avg_rating > 0`) dan secara default mengurutkannya dari `m.avg_rating DESC, m.rating_count DESC, m.id DESC`.
+     - `trending`: mengambil media yang pernah disimpan ke wishlist (`shelf.status = 'wishlist'`) atau `collection_items` oleh seluruh pengguna (`total_saves > 0`) dan secara default mengurutkannya dari total simpan terbanyak (`(wishlist_count + collection_save_count) DESC, m.avg_rating DESC, m.id DESC`).
    - Jika `avg_rating` dikirim (numerik), memfilter media dengan rata-rata rating minimal sebesar nilai tersebut (`m.avg_rating >= ?`).
-2. Mengurutkan hasil secara aman menggunakan whitelist kolom `sort_by` (`title` -> `m.title`, `year`/`release_year` -> `m.release_year`, `avg_rating` -> `m.avg_rating`, default `m.avg_rating`) dan `direction` (`ascending`/`asc` -> `ASC`, `descending`/`desc` -> `DESC`, default `DESC`), diikuti tie-breaker `m.id DESC`.
+2. Mengurutkan hasil secara aman menggunakan whitelist kolom `sort_by` (`title` -> `m.title`, `year`/`release_year` -> `m.release_year`, `avg_rating` -> `m.avg_rating`) dan `direction` (`ascending`/`asc` -> `ASC`, `descending`/`desc` -> `DESC`, default `DESC`). Jika `sort_by` tidak dikirim, urutan mengikuti mode `special` (`top_rated` / `trending`) atau default `m.avg_rating`.
 3. **Mode Ringkas (`show_extended=false`, default)**:
    - Hanya mengambil dan mengembalikan 10 field: `id`, `title`, `type`, `creator`, `release_year`, `description`, `poster_url`, `banner_url`, `avg_rating`, `rating_count` tanpa melakukan query relasi tambahan.
 4. **Mode Lengkap (`show_extended=true` atau `1`)**:
@@ -563,6 +572,8 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
 | `genre_id` / `genre_ids` | string / array | Tidak | Filter satu atau beberapa ID genre, dipisah koma (`1,2,3`) atau array (`genre_id[]=1&genre_id[]=2`) |
 | `search` | string | Tidak | Pencarian kata kunci pada `title` atau `creator` |
 | `release_year` | int | Tidak | Filter berdasarkan tahun rilis (`m.release_year = ?`) |
+| `future` | boolean | Tidak | `true`/`1` untuk hanya media belum rilis (`m.release_year > tahun saat ini`); `false`/`0` untuk hanya media sudah rilis (`m.release_year <= tahun saat ini`); kosongkan untuk semua |
+| `special` | string | Tidak | Mode khusus: `top_rated` (rating tertinggi, `rating_count > 0`) atau `trending` (paling banyak disimpan ke wishlist / collection seluruh pengguna). Dapat digabung dengan semua parameter lain |
 | `avg_rating` | float | Tidak | Filter rating rata-rata minimal (`m.avg_rating >= ?`), misal `4` atau `4.5` |
 | `sort_by` | string | Tidak | Kolom pengurutan: `title`, `year` (`release_year`), atau `avg_rating` (default `avg_rating`) |
 | `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
@@ -580,6 +591,21 @@ curl "{BASE_URL}/get_media.php?type=movie,game&genre_id=1,2&sort_by=title&direct
 
 # Detail lengkap media id=1 untuk user_id=1
 curl "{BASE_URL}/get_media.php?id=1&user_id=1&show_extended=true"
+
+# Hanya media yang belum rilis (release_year > tahun saat ini)
+curl "{BASE_URL}/get_media.php?future=true&sort_by=year&direction=ascending"
+
+# Hanya media yang sudah rilis (release_year <= tahun saat ini)
+curl "{BASE_URL}/get_media.php?future=false"
+
+# Top rated movies (maks 10)
+curl "{BASE_URL}/get_media.php?special=top_rated&type=movie&limit=10"
+
+# Trending media yang paling banyak disimpan ke wishlist atau collection
+curl "{BASE_URL}/get_media.php?special=trending&limit=10"
+
+# Trending media upcoming (kombinasi special + future + type)
+curl "{BASE_URL}/get_media.php?special=trending&future=true&type=movie,game"
 ```
 
 #### Output yang Dihasilkan
@@ -1539,36 +1565,81 @@ curl -X POST "{BASE_URL}/delete_collection.php" \
 - **Method**: `POST` (`application/x-www-form-urlencoded`)
 
 #### Cara Kerja Kode
-1. Memvalidasi parameter wajib `collection_id` (alias `id_collection`) dan `media_id` (alias `id_media`).
-2. Jika `user_id` ikut dikirim, mengecek apakah `collection_id` benar dimiliki oleh `user_id`.
-3. Dalam transaksi, menambahkan pasangan `(collection_id, media_id)` ke `collection_items` dan memperbarui `collections.updated_at = CURRENT_TIMESTAMP`.
-4. Menangani error duplikat (`1062` -> `"Media is already in collection"`) dan foreign key (`1452` -> `"Invalid collection_id or media_id"`).
+1. Memvalidasi parameter wajib `collection_id` (alias `collection_ids` atau `id_collection`) dan `media_id` (alias `id_media`).
+2. `collection_id` mendukung input **tunggal** maupun **banyak sekaligus** dalam beberapa format:
+   - Tunggal: `collection_id=1`
+   - Dipisah koma (CSV): `collection_id=1,2,3`
+   - JSON array: `collection_id=[1,2,3]`
+   - Array POST: `collection_id[]=1&collection_id[]=2`
+   Nilai duplikat otomatis dihapus dan hanya ID positif yang diproses.
+3. Memverifikasi bahwa seluruh `collection_id` valid (dan dimiliki oleh `user_id` jika parameter `user_id` ikut dikirim) serta `media_id` ada di `media_items`.
+4. Dalam satu transaksi, menjalankan `INSERT IGNORE INTO collection_items (collection_id, media_id)` untuk setiap koleksi dan memperbarui `collections.updated_at = CURRENT_TIMESTAMP` hanya pada koleksi yang benar-benar bertambah item.
+5. Jika seluruh koleksi sudah berisi media tersebut, mengembalikan `"ERROR"` (`"Media is already in collection"` untuk tunggal, `"Media is already in all specified collections"` untuk banyak). Jika minimal 1 koleksi berhasil ditambahkan, mengembalikan `"SUCCESS"` beserta rincian `added_collection_ids` dan `skipped_collection_ids`.
 
 #### Parameter Request (`POST`)
 | Parameter | Tipe | Wajib | Keterangan |
 |---|---|---|---|
-| `collection_id` / `id_collection` | int | Ya | ID koleksi tujuan |
+| `collection_id` / `collection_ids` / `id_collection` | int / string / array | Ya | Satu atau beberapa ID koleksi tujuan (`1`, `1,2,3`, `[1,2,3]`, atau `collection_id[]=1&collection_id[]=2`) |
 | `media_id` / `id_media` | int | Ya | ID media yang akan dimasukkan |
-| `user_id` / `id_user` | int | Tidak | Opsional untuk verifikasi pemilik koleksi |
+| `user_id` / `id_user` | int | Tidak | Opsional untuk verifikasi pemilik semua koleksi tujuan |
 
 #### Cara Penggunaan
 ```bash
+# Tambah ke 1 collection (tunggal)
 curl -X POST "{BASE_URL}/add_to_collection.php" \
   -d "collection_id=1" \
+  -d "media_id=42" \
+  -d "user_id=1"
+
+# Tambah ke banyak collection sekaligus (CSV)
+curl -X POST "{BASE_URL}/add_to_collection.php" \
+  -d "collection_id=1,2,3" \
+  -d "media_id=42" \
+  -d "user_id=1"
+
+# Tambah ke banyak collection sekaligus (Array POST)
+curl -X POST "{BASE_URL}/add_to_collection.php" \
+  -d "collection_id[]=1" \
+  -d "collection_id[]=2" \
   -d "media_id=42" \
   -d "user_id=1"
 ```
 
 #### Output yang Dihasilkan
-- **Sukses**:
+- **Sukses (tunggal)**:
   ```json
-  { "status": "SUCCESS", "message": "Media added to collection" }
+  {
+    "status": "SUCCESS",
+    "message": "Media added to collection",
+    "data": {
+      "media_id": 42,
+      "added_collection_ids": [1],
+      "skipped_collection_ids": [],
+      "added_count": 1,
+      "skipped_count": 0
+    }
+  }
+  ```
+- **Sukses (banyak, sebagian sudah ada)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Media added to 2 collection(s) (1 already existed)",
+    "data": {
+      "media_id": 42,
+      "added_collection_ids": [2, 3],
+      "skipped_collection_ids": [1],
+      "added_count": 2,
+      "skipped_count": 1
+    }
+  }
   ```
 - **Error**:
   ```json
   { "status": "ERROR", "message": "collection_id and media_id are required" }
   { "status": "ERROR", "message": "Collection not found or access denied" }
   { "status": "ERROR", "message": "Media is already in collection" }
+  { "status": "ERROR", "message": "Media is already in all specified collections" }
   { "status": "ERROR", "message": "Invalid collection_id or media_id" }
   ```
 
@@ -1576,7 +1647,13 @@ curl -X POST "{BASE_URL}/add_to_collection.php" \
 | Variabel | Tipe | Keterangan |
 |---|---|---|
 | `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
-| `message` | string | Pesan keberhasilan (`"Media added to collection"`) |
+| `message` | string | Pesan ringkasan hasil penambahan |
+| `data` | object | Ringkasan hasil per koleksi |
+| `data.media_id` | int | ID media yang ditambahkan |
+| `data.added_collection_ids` | array\<int\> | Daftar ID koleksi yang berhasil ditambahkan item |
+| `data.skipped_collection_ids` | array\<int\> | Daftar ID koleksi yang dilewati karena media sudah ada di dalamnya |
+| `data.added_count` | int | Jumlah koleksi yang berhasil ditambahkan |
+| `data.skipped_count` | int | Jumlah koleksi yang dilewati |
 
 ---
 
@@ -1586,40 +1663,94 @@ curl -X POST "{BASE_URL}/add_to_collection.php" \
 - **Method**: `POST` atau `GET`
 
 #### Cara Kerja Kode
-1. Mengecek keberadaan `(collection_id, media_id)` di tabel `collection_items` (sekaligus memverifikasi `collections.user_id = ?` bila `user_id` dikirim).
-2. Dalam transaksi, menghapus baris dari `collection_items` dan memperbarui `collections.updated_at = CURRENT_TIMESTAMP`.
+1. Memvalidasi parameter wajib `collection_id` (alias `collection_ids` atau `id_collection`) dan `media_id` (alias `id_media`).
+2. `collection_id` mendukung input **tunggal** maupun **banyak sekaligus** dalam beberapa format:
+   - Tunggal: `collection_id=1`
+   - Dipisah koma (CSV): `collection_id=1,2,3`
+   - JSON array: `collection_id=[1,2,3]`
+   - Array: `collection_id[]=1&collection_id[]=2`
+   Nilai duplikat otomatis dihapus dan hanya ID positif yang diproses.
+3. Jika `user_id` dikirim, memverifikasi bahwa seluruh `collection_id` tujuan dimiliki oleh `user_id` tersebut.
+4. Dalam satu transaksi, menghapus baris `(collection_id, media_id)` dari `collection_items` untuk setiap koleksi dan memperbarui `collections.updated_at = CURRENT_TIMESTAMP` hanya pada koleksi yang benar-benar terhapus item-nya.
+5. Jika media tidak ditemukan di seluruh koleksi yang diminta, mengembalikan `"ERROR"` (`"Item not found in collection"` untuk tunggal, `"Item not found in any specified collections"` untuk banyak). Jika minimal 1 berhasil dihapus, mengembalikan `"SUCCESS"` beserta rincian `removed_collection_ids` dan `skipped_collection_ids`.
 
 #### Parameter Request (`POST` / `GET`)
 | Parameter | Tipe | Wajib | Keterangan |
 |---|---|---|---|
-| `collection_id` / `id_collection` | int | Ya | ID koleksi |
+| `collection_id` / `collection_ids` / `id_collection` | int / string / array | Ya | Satu atau beberapa ID koleksi (`1`, `1,2,3`, `[1,2,3]`, atau `collection_id[]=1&collection_id[]=2`) |
 | `media_id` / `id_media` | int | Ya | ID media yang akan dikeluarkan |
-| `user_id` / `id_user` | int | Tidak | Opsional untuk verifikasi pemilik koleksi |
+| `user_id` / `id_user` | int | Tidak | Opsional untuk verifikasi pemilik semua koleksi tujuan |
 
 #### Cara Penggunaan
 ```bash
+# Hapus dari 1 collection (tunggal)
 curl -X POST "{BASE_URL}/remove_from_collection.php" \
   -d "collection_id=1" \
+  -d "media_id=42" \
+  -d "user_id=1"
+
+# Hapus dari banyak collection sekaligus (CSV)
+curl -X POST "{BASE_URL}/remove_from_collection.php" \
+  -d "collection_id=1,2,3" \
+  -d "media_id=42" \
+  -d "user_id=1"
+
+# Hapus dari banyak collection sekaligus (Array)
+curl -X POST "{BASE_URL}/remove_from_collection.php" \
+  -d "collection_id[]=1" \
+  -d "collection_id[]=2" \
   -d "media_id=42" \
   -d "user_id=1"
 ```
 
 #### Output yang Dihasilkan
-- **Sukses**:
+- **Sukses (tunggal)**:
   ```json
-  { "status": "SUCCESS", "message": "Media removed from collection" }
+  {
+    "status": "SUCCESS",
+    "message": "Media removed from collection",
+    "data": {
+      "media_id": 42,
+      "removed_collection_ids": [1],
+      "skipped_collection_ids": [],
+      "removed_count": 1,
+      "skipped_count": 0
+    }
+  }
+  ```
+- **Sukses (banyak, sebagian tidak ditemukan)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Media removed from 2 collection(s) (1 not found)",
+    "data": {
+      "media_id": 42,
+      "removed_collection_ids": [1, 2],
+      "skipped_collection_ids": [3],
+      "removed_count": 2,
+      "skipped_count": 1
+    }
+  }
   ```
 - **Error**:
   ```json
   { "status": "ERROR", "message": "collection_id and media_id are required" }
+  { "status": "ERROR", "message": "Collection not found or access denied" }
   { "status": "ERROR", "message": "Item not found in collection" }
+  { "status": "ERROR", "message": "Item not found in any specified collections" }
   ```
 
 #### Struktur Variabel Output (Sukses)
 | Variabel | Tipe | Keterangan |
 |---|---|---|
 | `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
-| `message` | string | Pesan keberhasilan (`"Media removed from collection"`) |
+| `message` | string | Pesan ringkasan hasil penghapusan |
+| `data` | object | Ringkasan hasil per koleksi |
+| `data.media_id` | int | ID media yang dihapus |
+| `data.removed_collection_ids` | array\<int\> | Daftar ID koleksi yang berhasil dihapus item-nya |
+| `data.skipped_collection_ids` | array\<int\> | Daftar ID koleksi yang dilewati karena media tidak ada di dalamnya |
+| `data.removed_count` | int | Jumlah koleksi yang berhasil dihapus item-nya |
+| `data.skipped_count` | int | Jumlah koleksi yang dilewati |
 
 ---
 
@@ -2276,6 +2407,110 @@ curl -X POST "{BASE_URL}/remove_shelf.php" \
 |---|---|---|
 | `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
 | `message` | string | Pesan keberhasilan (`"Media removed from shelf"`) |
+
+---
+
+### 4.29 Sinkronisasi Item Collection (`update_collection_item.php`)
+
+- **File**: `ws/update_collection_item.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `user_id` (alias `id_user`) dan `media_id` (alias `id_media`).
+2. Mem-parsing parameter `collection_id` (alias `collection_ids` atau `id_collection`) sebagai **state akhir** koleksi milik user yang harus berisi media tersebut. Mendukung:
+   - Kosong (`collection_id=` atau `[]` atau tidak dikirim) untuk menghapus media dari seluruh koleksi milik user tersebut
+   - Tunggal (`collection_id=1`)
+   - CSV (`collection_id=1,2,3`)
+   - JSON array (`collection_id=[1,2,3]`)
+   - Array POST (`collection_id[]=1&collection_id[]=2`)
+   Token non-angka/negatif ditolak dengan `"Invalid collection_id format"` untuk mencegah penghapusan tak sengaja.
+3. Memverifikasi `user_id` ada di `users`, `media_id` ada di `media_items`, serta seluruh `collection_id` yang dikirim valid dan dimiliki oleh `user_id`.
+4. Membaca koleksi milik `user_id` yang saat ini berisi `media_id` (`existing`), lalu menghitung diff:
+   - `to_add = desired - existing` → di-`INSERT`
+   - `to_remove = existing - desired` → di-`DELETE`
+   - `unchanged = desired ∩ existing` → **tidak disentuh** sehingga `added_at` aslinya tetap utuh
+5. Menjalankan penambahan dan penghapusan dalam **1 transaksi**, serta memperbarui `collections.updated_at = CURRENT_TIMESTAMP` hanya pada koleksi yang berubah. Bersifat idempotent (jika tidak ada perubahan, tetap mengembalikan `"SUCCESS"`).
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` | int | Ya | ID user pemilik koleksi |
+| `media_id` / `id_media` | int | Ya | ID media yang disinkronkan |
+| `collection_id` / `collection_ids` / `id_collection` | int / string / array | Tidak | Daftar ID koleksi final yang tercentang (`1`, `1,2,3`, `[1,2,3]`, `collection_id[]=1`, atau kosong `""` untuk uncheck semua) |
+
+#### Cara Penggunaan
+```bash
+# Sinkronkan media 42 agar hanya ada di koleksi 1, 2, dan 3 (sebelumnya 3, 4 -> tambah 1 & 2, hapus 4, biarkan 3)
+curl -X POST "{BASE_URL}/update_collection_item.php" \
+  -d "user_id=1" \
+  -d "media_id=42" \
+  -d "collection_id=1,2,3"
+
+# Hapus media 42 dari seluruh koleksi milik user 1 (uncheck semua)
+curl -X POST "{BASE_URL}/update_collection_item.php" \
+  -d "user_id=1" \
+  -d "media_id=42" \
+  -d "collection_id="
+```
+
+#### Output yang Dihasilkan
+- **Sukses (ada perubahan)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Collection items updated",
+    "data": {
+      "user_id": 1,
+      "media_id": 42,
+      "collection_ids": [1, 2, 3],
+      "added_collection_ids": [1, 2],
+      "removed_collection_ids": [4],
+      "unchanged_collection_ids": [3],
+      "added_count": 2,
+      "removed_count": 1
+    }
+  }
+  ```
+- **Sukses (tidak ada perubahan)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "No changes made to collection items",
+    "data": {
+      "user_id": 1,
+      "media_id": 42,
+      "collection_ids": [3, 4],
+      "added_collection_ids": [],
+      "removed_collection_ids": [],
+      "unchanged_collection_ids": [3, 4],
+      "added_count": 0,
+      "removed_count": 0
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id and media_id are required" }
+  { "status": "ERROR", "message": "Invalid collection_id format" }
+  { "status": "ERROR", "message": "User not found" }
+  { "status": "ERROR", "message": "Media not found" }
+  { "status": "ERROR", "message": "Collection not found or access denied" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | `"Collection items updated"` atau `"No changes made to collection items"` |
+| `data` | object | Ringkasan hasil sinkronisasi |
+| `data.user_id` | int | ID user pemilik koleksi |
+| `data.media_id` | int | ID media yang disinkronkan |
+| `data.collection_ids` | array\<int\> | Daftar final ID koleksi yang berisi media setelah sinkronisasi |
+| `data.added_collection_ids` | array\<int\> | Daftar ID koleksi yang baru ditambahkan |
+| `data.removed_collection_ids` | array\<int\> | Daftar ID koleksi yang dihapus |
+| `data.unchanged_collection_ids` | array\<int\> | Daftar ID koleksi yang tetap (tidak disentuh) |
+| `data.added_count` | int | Jumlah koleksi yang baru ditambahkan |
+| `data.removed_count` | int | Jumlah koleksi yang dihapus |
 
 ---
 

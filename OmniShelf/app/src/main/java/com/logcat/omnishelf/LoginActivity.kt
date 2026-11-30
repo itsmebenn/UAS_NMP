@@ -85,9 +85,10 @@ class LoginActivity : AppCompatActivity() {
 
                             // 2. Buat atau akses objek SharedPreferences
                             val shared: SharedPreferences = getSharedPreferences(sharedFile, Context.MODE_PRIVATE)
-                            // 3. Buat pasangan key-value lalu simpan (SCOREKEY adalah konstanta String bebas)
+                            // 3. Buat pasangan key-value lalu simpan
                             val editor: SharedPreferences.Editor = shared.edit()
                             editor.putBoolean("isLoggedIn", true)
+                            editor.putInt("idUserLogin", obj.getJSONObject("data").getInt("id"))
                             editor.apply()
 
                             // buka main activity

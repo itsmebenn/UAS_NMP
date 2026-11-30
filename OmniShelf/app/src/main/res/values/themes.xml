@@ -175,6 +175,19 @@
         <item name="android:background">@drawable/bg_spinner_outlined</item>
     </style>
 
+    <style name="OutlinedInputSpinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">36dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:background">@drawable/bg_spinner_outlined_input</item>
+        <item name="android:popupBackground">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:spinnerMode">dropdown</item>
+    </style>
+
     <!-- Melengkungkan sudut bawah backdrop saja -->
     <style name="BottomRoundedBackdrop">
         <item name="cornerFamily">rounded</item>
@@ -213,63 +226,6 @@
         <item name="cardBackgroundColor">@color/badge_music_bg</item>
     </style>
 
-    <!--  SPINNERS (BUTTON LOOK)  -->
-    <style name="SpinnerButtonBase" parent="Widget.AppCompat.Spinner">
-        <item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">@font/poppins_semibold</item>
-        <item name="android:gravity">center</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">36dp</item>
-        <item name="android:paddingTop">10dp</item>
-        <item name="android:paddingBottom">10dp</item>
-        <item name="android:popupBackground">?attr/colorSurfaceContainerHigh</item>
-        <item name="android:spinnerMode">dropdown</item>
-    </style>
-
-    <style name="FilledSpinnerButton" parent="SpinnerButtonBase">
-        <item name="android:background">@drawable/bg_spinner_filled</item>
-    </style>
-
-    <style name="TonalSpinnerButton" parent="SpinnerButtonBase">
-        <item name="android:background">@drawable/bg_spinner_tonal</item>
-    </style>
-
-    <style name="OutlinedSpinnerButton" parent="SpinnerButtonBase">
-        <item name="android:background">@drawable/bg_spinner_outlined</item>
-    </style>
-
-    <style name="OutlinedInputSpinner" parent="Widget.AppCompat.Spinner">
-        <item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">@font/poppins</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">36dp</item>
-        <item name="android:paddingTop">12dp</item>
-        <item name="android:paddingBottom">12dp</item>
-        <item name="android:background">@drawable/bg_spinner_outlined_input</item>
-        <item name="android:popupBackground">?attr/colorSurfaceContainerHigh</item>
-        <item name="android:spinnerMode">dropdown</item>
-    </style>
-
-    <style name="OutlinedInputSpinner.Large" parent="OutlinedInputSpinner" />
-
-
-    <style name="OutlinedInputSpinner.Medium" parent="OutlinedInputSpinner">
-        <item name="android:textSize">12sp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">32dp</item>
-        <item name="android:paddingTop">8dp</item>
-        <item name="android:paddingBottom">8dp</item>
-    </style>
-
-
-    <style name="OutlinedInputSpinner.Small" parent="OutlinedInputSpinner">
-        <item name="android:textSize">11sp</item>
-        <item name="android:paddingStart">8dp</item>
-        <item name="android:paddingEnd">28dp</item>
-        <item name="android:paddingTop">4dp</item>
-        <item name="android:paddingBottom">4dp</item>
-    </style>
     <!--  CHECKBOXES  -->
     <style name="CheckBoxBodySmall" parent="Widget.Material3.CompoundButton.CheckBox">
         <item name="android:textAppearance">@style/BodySmall</item>
@@ -283,109 +239,5 @@
         <item name="android:fontFamily">@font/poppins</item>
     </style>
 
-    <!-- Outlined Chip CheckBox Style -->
-    <style name="ChipCheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
-        <item name="android:button">@null</item>
-        <item name="android:background">@drawable/bg_chip_checkbox</item>
-        <item name="android:textColor">@color/color_chip_checkbox_text</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:fontFamily">@font/poppins_medium</item>
-        <item name="android:paddingStart">14dp</item>
-        <item name="android:paddingEnd">14dp</item>
-        <item name="android:paddingTop">6dp</item>
-        <item name="android:paddingBottom">6dp</item>
-        <item name="android:gravity">center</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">0dp</item>
-    </style>
 
-    <!-- Size Variants -->
-    <style name="ChipCheckBox.Large" parent="ChipCheckBox">
-        <item name="android:textSize">14sp</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingTop">8dp</item>
-        <item name="android:paddingBottom">8dp</item>
-    </style>
-    <style name="ChipCheckBoxLarge" parent="ChipCheckBox.Large" />
-
-    <style name="ChipCheckBox.Medium" parent="ChipCheckBox" />
-    <style name="ChipCheckBoxMedium" parent="ChipCheckBox.Medium" />
-
-    <style name="ChipCheckBox.Small" parent="ChipCheckBox">
-        <item name="android:textSize">11sp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
-        <item name="android:paddingTop">4dp</item>
-        <item name="android:paddingBottom">4dp</item>
-    </style>
-    <style name="ChipCheckBoxSmall" parent="ChipCheckBox.Small" />
-
-    <!-- Color Variants -->
-    <style name="ChipCheckBox.Secondary" parent="ChipCheckBox" />
-    <style name="ChipCheckBoxSecondary" parent="ChipCheckBox.Secondary" />
-
-    <style name="ChipCheckBox.Primary" parent="ChipCheckBox">
-        <item name="android:background">@drawable/bg_chip_checkbox_primary</item>
-        <item name="android:textColor">@color/color_chip_checkbox_text_primary</item>
-    </style>
-    <style name="ChipCheckBoxPrimary" parent="ChipCheckBox.Primary" />
-
-    <style name="ChipCheckBox.Tertiary" parent="ChipCheckBox">
-        <item name="android:background">@drawable/bg_chip_checkbox_tertiary</item>
-        <item name="android:textColor">@color/color_chip_checkbox_text_tertiary</item>
-    </style>
-    <style name="ChipCheckBoxTertiary" parent="ChipCheckBox.Tertiary" />
-
-    <style name="ChipCheckBox.Surface" parent="ChipCheckBox">
-        <item name="android:background">@drawable/bg_chip_checkbox_surface</item>
-        <item name="android:textColor">@color/color_chip_checkbox_text_surface</item>
-    </style>
-    <style name="ChipCheckBoxSurface" parent="ChipCheckBox.Surface" />
-
-    <!-- With Icon Variants -->
-    <style name="ChipCheckBox.WithIcon" parent="ChipCheckBox">
-        <item name="android:drawableStart">@drawable/drawable_chip_checkbox_check_secondary</item>
-        <item name="android:drawablePadding">6dp</item>
-    </style>
-    <style name="ChipCheckBoxWithIcon" parent="ChipCheckBox.WithIcon" />
-
-    <!-- With Icon Colors -->
-    <style name="ChipCheckBox.WithIcon.Secondary" parent="ChipCheckBox.WithIcon" />
-    <style name="ChipCheckBoxWithIconSecondary" parent="ChipCheckBox.WithIcon.Secondary" />
-
-    <style name="ChipCheckBox.WithIcon.Primary" parent="ChipCheckBox.Primary">
-        <item name="android:drawableStart">@drawable/drawable_chip_checkbox_check_primary</item>
-        <item name="android:drawablePadding">6dp</item>
-    </style>
-    <style name="ChipCheckBoxWithIconPrimary" parent="ChipCheckBox.WithIcon.Primary" />
-
-    <style name="ChipCheckBox.WithIcon.Tertiary" parent="ChipCheckBox.Tertiary">
-        <item name="android:drawableStart">@drawable/drawable_chip_checkbox_check_tertiary</item>
-        <item name="android:drawablePadding">6dp</item>
-    </style>
-    <style name="ChipCheckBoxWithIconTertiary" parent="ChipCheckBox.WithIcon.Tertiary" />
-
-    <!-- With Icon Sizes -->
-    <style name="ChipCheckBox.WithIcon.Large" parent="ChipCheckBox.WithIcon">
-        <item name="android:textSize">14sp</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingTop">8dp</item>
-        <item name="android:paddingBottom">8dp</item>
-    </style>
-    <style name="ChipCheckBoxWithIconLarge" parent="ChipCheckBox.WithIcon.Large" />
-
-    <style name="ChipCheckBox.WithIcon.Medium" parent="ChipCheckBox.WithIcon" />
-    <style name="ChipCheckBoxWithIconMedium" parent="ChipCheckBox.WithIcon.Medium" />
-
-    <style name="ChipCheckBox.WithIcon.Small" parent="ChipCheckBox.WithIcon">
-        <item name="android:textSize">11sp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
-        <item name="android:paddingTop">4dp</item>
-        <item name="android:paddingBottom">4dp</item>
-        <item name="android:drawablePadding">4dp</item>
-    </style>
-    <style name="ChipCheckBoxWithIconSmall" parent="ChipCheckBox.WithIcon.Small" />
 </resources>
