@@ -88,6 +88,7 @@ class LoginActivity : AppCompatActivity() {
                             // 3. Buat pasangan key-value lalu simpan (SCOREKEY adalah konstanta String bebas)
                             val editor: SharedPreferences.Editor = shared.edit()
                             editor.putBoolean("isLoggedIn", true)
+                            editor.putInt("idUserLogin", obj.getJSONObject("data").getInt("id"))
                             editor.apply()
 
                             // buka main activity
