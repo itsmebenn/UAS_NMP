@@ -104,7 +104,14 @@ class SearchFragment : Fragment() {
 //            activity?.overridePendingTransition(0, 0) // (CARA TAMBAHAN)
 
             requireActivity().supportFragmentManager.beginTransaction()
-                .replace(R.id.overlayContainer, FragmentSearchResult())
+                .replace(R.id.overlayContainer, FragmentSearchResult.newInstance(0))
+                .addToBackStack("SearchResult")
+                .commit()
+            (activity as? MainActivity)?.showBackButton(true)
+        }
+        binding.btnFilter.setOnClickListener {
+            requireActivity().supportFragmentManager.beginTransaction()
+                .replace(R.id.overlayContainer, FragmentSearchResult.newInstance(1))
                 .addToBackStack("SearchResult")
                 .commit()
             (activity as? MainActivity)?.showBackButton(true)

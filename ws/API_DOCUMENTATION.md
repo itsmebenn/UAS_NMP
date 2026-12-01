@@ -39,6 +39,7 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.28 Hapus Item dari Shelf (`remove_shelf.php`)](#428-hapus-item-dari-shelf-remove_shelfphp)
    - [4.29 Sinkronisasi Item Collection (`update_collection_item.php`)](#429-sinkronisasi-item-collection-update_collection_itemphp)
    - [4.30 Ringkasan Finished & Genre Shelf (`get_summary.php`)](#430-ringkasan-finished--genre-shelf-get_summaryphp)
+   - [4.31 Ambil Rentang Tahun Rilis Media (`get_year_range.php`)](#431-ambil-rentang-tahun-rilis-media-get_year_rangephp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -111,7 +112,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 2 | `login.php` | `POST` | Autentikasi user | `username` (atau `email`), `password` |
 | 3 | `get_profile.php` | `GET` / `POST` | Profil publik user (tanpa `email`/`created_at`) + jumlah followers, review, & collection public | *(opsional)* `id` (`user_id`), `username`, `search`, `limit` |
 | 4 | `get_followers.php` | `GET` / `POST` | Daftar followers / following user | *(opsional)* `id_user`, `type` (`followers`/`following`), `limit` |
-| 5 | `get_genre.php` | `GET` / `POST` | Daftar seluruh genre atau genre milik media | *(opsional)* `id`, `id_media`, `limit` |
+| 5 | `get_genre.php` | `GET` / `POST` | Daftar seluruh genre, genre milik media, atau genre sesuai tipe media | *(opsional)* `id`, `id_media`, `type`/`category` (multi), `sort_by`, `direction`, `limit` |
 | 6 | `get_media.php` | `GET` / `POST` | Katalog media ringkas (`show_extended=false`) atau detail lengkap + data personal user (`show_extended=true`) | *(opsional)* `id`, `type`/`category` (multi), `genre_id`/`genre_ids` (multi), `search`, `release_year`, `future` (`true`/`false`), `special` (`top_rated`/`trending`), `avg_rating`, `sort_by`, `direction`, `limit`, `user_id`, `show_extended` (default `false`) |
 | 8 | `get_reviews.php` | `GET` / `POST` | Daftar review beserta info user & media | *(opsional)* `id_media`, `id_user`, `limit` |
 | 9 | `add_reviews.php` | `POST` | Menambahkan review baru + sinkronisasi rating media | `id_user` (`user_id`), `id_media` (`media_id`), `rating` (1–5), *(opsional)* `comment` |
@@ -136,6 +137,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 28 | `remove_shelf.php` | `POST` / `GET` | Menghapus media dari shelf user | `id_user` (`user_id`), `id_media` (`media_id`) |
 | 29 | `update_collection_item.php` | `POST` | Menyinkronkan keanggotaan 1 media pada koleksi milik user (pola checkbox + submit: tambah baru, hapus yang di-uncheck, biarkan yang tetap) | `user_id`, `media_id`, *(opsional/bisa kosong)* `collection_id` (tunggal/CSV/JSON array/array POST) |
 | 30 | `get_summary.php` | `GET` / `POST` | Ringkasan total media `finished` di shelf user beserta rincian jumlah per genre sesuai periode | `user_id` (`id_user`), *(opsional)* `period`/`filter` (`this_week`, `this_month`, `this_year`, `all_time`), `type`/`category`, `limit` |
+| 31 | `get_year_range.php` | `GET` / `POST` | Mengambil tahun rilis paling tua (`min_year`) dan paling baru (`max_year`) dari tabel `media_items` | *(opsional)* `type`/`category` (multi), `future` (`true`/`false`) |
 
 ---
 
@@ -489,15 +491,17 @@ curl "{BASE_URL}/get_followers.php"
 - **Method**: `GET` atau `POST`
 
 #### Cara Kerja Kode
-1. Jika `id_media` dikirim (> 0), menjalankan query `JOIN genres_media` untuk mengambil seluruh genre milik media tersebut (`ORDER BY g.name ASC`).
-2. Jika `id` dikirim (> 0), mengambil satu genre berdasarkan `id`.
-3. Jika tanpa parameter, mengambil seluruh daftar genre dari tabel `genres` diurutkan alfabetis (`ORDER BY name ASC`).
+1. Jika `id_media` dikirim (> 0), memfilter genre milik media tersebut melalui `EXISTS` pada `genres_media`.
+2. Jika `id` dikirim (> 0), mengambil satu genre berdasarkan `id` (diabaikan jika `id_media` diisi).
+3. Jika `type` (alias `category`) dikirim, hanya mengambil genre yang dimiliki minimal 1 media dengan tipe tersebut (`movie`, `book`, `music`, `game`; mendukung tunggal maupun banyak dipisah koma/array) menggunakan `EXISTS` pada `genres_media JOIN media_items` agar tidak terjadi duplikasi.
+4. Mendukung pengurutan `sort_by` (`name` default atau `id`) dan `direction` (`asc` default atau `desc`), serta `limit`.
 
 #### Parameter Request (`GET` / `POST`)
 | Parameter | Tipe | Wajib | Keterangan |
 |---|---|---|---|
 | `id_media` | int | Tidak | Mengambil daftar genre dari media tertentu |
 | `id` | int | Tidak | Mengambil satu genre berdasarkan ID (diabaikan jika `id_media` diisi) |
+| `type` / `category` | string / array | Tidak | Filter genre berdasarkan tipe media (`movie`, `book`, `music`, `game`), dipisah koma (`movie,game`) atau array (`type[]=movie&type[]=game`) |
 | `sort_by` | string | Tidak | Kolom pengurutan: `name` (default) atau `id` |
 | `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`, default) atau `descending` (`desc`) |
 | `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
@@ -507,8 +511,11 @@ curl "{BASE_URL}/get_followers.php"
 # Semua genre
 curl "{BASE_URL}/get_genre.php"
 
-# Ambil 10 genre pertama
-curl "{BASE_URL}/get_genre.php?limit=10"
+# Genre khusus untuk kategori movie
+curl "{BASE_URL}/get_genre.php?type=movie"
+
+# Genre untuk movie dan game, urut berdasarkan id
+curl "{BASE_URL}/get_genre.php?type=movie,game&sort_by=id&direction=asc"
 
 # Genre milik media id=1
 curl "{BASE_URL}/get_genre.php?id_media=1"
@@ -2613,6 +2620,57 @@ curl "{BASE_URL}/get_summary.php?user_id=1&period=this_year"
 | `data.genres[].id` | int | ID genre |
 | `data.genres[].name` | string | Nama genre |
 | `data.genres[].total_finished` | int | Jumlah media `finished` yang memiliki genre tersebut |
+
+---
+
+### 4.31 Ambil Rentang Tahun Rilis Media (`get_year_range.php`)
+
+- **File**: `ws/get_year_range.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Menjalankan `SELECT MIN(release_year) AS min_year, MAX(release_year) AS max_year FROM media_items WHERE release_year IS NOT NULL`.
+2. Mendukung filter opsional `type` / `category` (tunggal atau multi) dan `future` (`true`/`false`) agar rentang tahun bisa menyesuaikan filter yang sedang aktif di aplikasi.
+3. Mengembalikan `"status": "ERROR"` (`"No data found"`) apabila tidak ada media yang cocok.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `type` / `category` | string / array | Tidak | Filter satu atau beberapa kategori media (`movie`, `book`, `music`, `game`) |
+| `future` | boolean | Tidak | `true`/`1` untuk hanya media belum rilis (`release_year > tahun saat ini`); `false`/`0` untuk hanya media sudah rilis (`release_year <= tahun saat ini`); kosongkan untuk semua |
+
+#### Cara Penggunaan
+```bash
+# Rentang tahun dari seluruh media
+curl "{BASE_URL}/get_year_range.php"
+
+# Rentang tahun khusus movie & game yang sudah rilis
+curl "{BASE_URL}/get_year_range.php?type=movie,game&future=false"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": {
+      "min_year": 1982,
+      "max_year": 2027
+    }
+  }
+  ```
+- **Data kosong**:
+  ```json
+  { "status": "ERROR", "message": "No data found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | object | Rentang tahun rilis media |
+| `data.min_year` | int | Tahun rilis paling tua |
+| `data.max_year` | int | Tahun rilis paling baru |
 
 ---
 
