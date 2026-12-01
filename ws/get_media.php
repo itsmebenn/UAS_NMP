@@ -169,20 +169,33 @@ try {
     }
 
     $sortMap = array(
+        "id" => "m.id",
         "title" => "m.title",
+        "name" => "m.title",
         "year" => "m.release_year",
         "release_year" => "m.release_year",
         "avg_rating" => "m.avg_rating"
     );
-    $orderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
 
     if ($sortBy !== null && isset($sortMap[$sortBy])) {
-        $sql .= " ORDER BY " . $sortMap[$sortBy] . " " . $orderDir . ", m.id DESC";
+        $orderCol = $sortMap[$sortBy];
+        if ($direction === "descending" || $direction === "desc") {
+            $orderDir = "DESC";
+        } elseif ($direction === "ascending" || $direction === "asc") {
+            $orderDir = "ASC";
+        } else {
+            $orderDir = in_array($orderCol, array("m.id", "m.title"), true) ? "ASC" : "DESC";
+        }
+        $tieBreaker = ($orderCol === "m.id") ? "" : ", m.id DESC";
+        $sql .= " ORDER BY " . $orderCol . " " . $orderDir . $tieBreaker;
     } elseif ($special === "top_rated") {
+        $orderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
         $sql .= " ORDER BY m.avg_rating " . $orderDir . ", m.rating_count DESC, m.id DESC";
     } elseif ($special === "trending") {
+        $orderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
         $sql .= " ORDER BY " . $trendingExpr . " " . $orderDir . ", m.avg_rating DESC, m.id DESC";
     } else {
+        $orderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
         $sql .= " ORDER BY m.avg_rating " . $orderDir . ", m.id DESC";
     }
 

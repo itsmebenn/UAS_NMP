@@ -239,17 +239,26 @@ try {
         }
 
         $itemSortMap = array(
+            "id" => "m.id",
             "added_at" => "s.created_at",
             "created_at" => "s.created_at",
             "title" => "m.title",
+            "name" => "m.title",
             "year" => "m.release_year",
             "release_year" => "m.release_year",
             "avg_rating" => "m.avg_rating"
         );
         $itemOrderCol = isset($itemSortMap[$sortBy]) ? $itemSortMap[$sortBy] : "s.created_at";
-        $itemOrderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
+        if ($direction === "descending" || $direction === "desc") {
+            $itemOrderDir = "DESC";
+        } elseif ($direction === "ascending" || $direction === "asc") {
+            $itemOrderDir = "ASC";
+        } else {
+            $itemOrderDir = in_array($itemOrderCol, array("m.id", "m.title"), true) ? "ASC" : "DESC";
+        }
+        $itemTieBreaker = ($itemOrderCol === "m.id") ? "" : ", m.id DESC";
 
-        $itemSql .= " ORDER BY " . $itemOrderCol . " " . $itemOrderDir . ", m.id DESC";
+        $itemSql .= " ORDER BY " . $itemOrderCol . " " . $itemOrderDir . $itemTieBreaker;
 
         if ($itemLimit !== null && $itemLimit > 0) {
             $itemSql .= " LIMIT ?";
@@ -284,6 +293,7 @@ try {
             $array[] = array(
                 "status" => $st,
                 "item_count" => $itemCount,
+                "visibility" => $visibilityMap[$st],
                 "poster_url" => $posterUrl,
                 "banner_url" => $bannerUrl
             );

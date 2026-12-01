@@ -23,6 +23,8 @@ try {
 
     $visibility = (isset($_REQUEST['visibility']) && trim((string) $_REQUEST['visibility']) !== "") ? strtolower(trim((string) $_REQUEST['visibility'])) : null;
     $search = (isset($_REQUEST['search']) && trim((string) $_REQUEST['search']) !== "") ? trim((string) $_REQUEST['search']) : null;
+    $listSortBy = isset($_REQUEST['list_sort_by']) ? strtolower(trim((string) $_REQUEST['list_sort_by'])) : null;
+    $listDirection = isset($_REQUEST['list_direction']) ? strtolower(trim((string) $_REQUEST['list_direction'])) : null;
     $limit = (isset($_REQUEST['limit']) && trim((string) $_REQUEST['limit']) !== "") ? (int) $_REQUEST['limit'] : null;
 
     // Parameter filter & sort khusus untuk items di dalam collection (berlaku saat show_extended=true)
@@ -154,7 +156,28 @@ try {
         $sql .= " WHERE " . implode(" AND ", $conditions);
     }
 
-    $sql .= " ORDER BY col.updated_at DESC, col.id DESC";
+    // Jika show_extended=false dan list_sort_by tidak dikirim, izinkan sort_by/direction untuk mengurutkan daftar koleksi
+    $effectiveListSortBy = ($listSortBy !== null && $listSortBy !== "") ? $listSortBy : (!$showExtended ? $sortBy : null);
+    $effectiveListDir = ($listDirection !== null && $listDirection !== "") ? $listDirection : (!$showExtended ? $direction : null);
+
+    $listSortMap = array(
+        "id" => "col.id",
+        "name" => "col.name",
+        "updated_at" => "col.updated_at",
+        "created_at" => "col.created_at",
+        "item_count" => "item_count"
+    );
+    $listOrderCol = isset($listSortMap[$effectiveListSortBy]) ? $listSortMap[$effectiveListSortBy] : "col.updated_at";
+    if ($effectiveListDir === "descending" || $effectiveListDir === "desc") {
+        $listOrderDir = "DESC";
+    } elseif ($effectiveListDir === "ascending" || $effectiveListDir === "asc") {
+        $listOrderDir = "ASC";
+    } else {
+        $listOrderDir = in_array($listOrderCol, array("col.id", "col.name"), true) ? "ASC" : "DESC";
+    }
+    $listTieBreaker = ($listOrderCol === "col.id") ? "" : ", col.id DESC";
+
+    $sql .= " ORDER BY " . $listOrderCol . " " . $listOrderDir . $listTieBreaker;
 
     if ($limit !== null && $limit > 0) {
         $sql .= " LIMIT ?";
@@ -224,16 +247,25 @@ try {
             }
 
             $itemSortMap = array(
+                "id" => "m.id",
                 "added_at" => "ci.added_at",
                 "title" => "m.title",
+                "name" => "m.title",
                 "year" => "m.release_year",
                 "release_year" => "m.release_year",
                 "avg_rating" => "m.avg_rating"
             );
             $itemOrderCol = isset($itemSortMap[$sortBy]) ? $itemSortMap[$sortBy] : "ci.added_at";
-            $itemOrderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
+            if ($direction === "descending" || $direction === "desc") {
+                $itemOrderDir = "DESC";
+            } elseif ($direction === "ascending" || $direction === "asc") {
+                $itemOrderDir = "ASC";
+            } else {
+                $itemOrderDir = in_array($itemOrderCol, array("m.id", "m.title"), true) ? "ASC" : "DESC";
+            }
+            $itemTieBreaker = ($itemOrderCol === "m.id") ? "" : ", m.id DESC";
 
-            $itemSql .= " ORDER BY " . $itemOrderCol . " " . $itemOrderDir . ", m.id DESC";
+            $itemSql .= " ORDER BY " . $itemOrderCol . " " . $itemOrderDir . $itemTieBreaker;
 
             if ($itemLimit !== null && $itemLimit > 0) {
                 $itemSql .= " LIMIT ?";

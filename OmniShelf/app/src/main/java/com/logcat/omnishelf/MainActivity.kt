@@ -5,11 +5,20 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.get
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
+import com.android.volley.Request
+import com.android.volley.toolbox.StringRequest
+import com.android.volley.toolbox.Volley
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.logcat.omnishelf.databinding.ActivityMainBinding
+import com.squareup.picasso.Picasso
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -49,9 +58,42 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         supportActionBar?.title = ""
 
+        binding.btnBack.visibility = View.GONE
+
 //        binding.viewPager.isUserInputEnabled = false
 
         // Show User Account Profile
+        // query in here
+        val q = Volley.newRequestQueue(this)
+        val url = "http://70.153.25.84/omnishelf/get_profile.php?id=$id"
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            {
+                Log.d("apiresult", it)
+                val obj = JSONObject(it)
+                val dataArray = obj.getJSONArray("data")
+                if (dataArray.length() > 0) {
+                    // 1. Ambil objek user pertama
+                    val userObj = dataArray.getJSONObject(0)
+
+                    // 2. Ambil string avatar_url
+                    val avatarUrl = userObj.getString("avatar_url")
+
+                    // 3. Masukkan ke Picasso untuk dimasukkan ke binding.imgProfile
+                    if (!avatarUrl.isNullOrEmpty()) {
+                        Picasso.get()
+                            .load(avatarUrl)
+                            .fit()
+                            .centerCrop()
+                            .into(binding.imgProfile)
+                    }
+                }
+            },
+            {
+                Log.d("apiresult", it.message.toString())
+            }
+        )
+        q.add(stringRequest)
         // Prepare Fragment
         val fragments = ArrayList<Fragment>()
         fragments.add(ExploreFragment())
@@ -74,23 +116,38 @@ class MainActivity : AppCompatActivity() {
         )
 
         //handle bottom nav ketika diklik
-        binding.bottomNav.setOnItemSelectedListener {
-            if(it.itemId == R.id.itemExplore){
-                binding.viewPager.currentItem = 0
-                true
-            } else if (it.itemId == R.id.itemSearch){
-                binding.viewPager.currentItem = 1
-                true
-            } else if(it.itemId == R.id.itemMyShelf){
-                binding.viewPager.currentItem = 2
-                true
-            }else if (it.itemId == R.id.itemSocial){
-                binding.viewPager.currentItem = 3
-                true
-            }else{
-                binding.viewPager.currentItem = 4
-                true
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            val isSearch = item.itemId == R.id.itemSearch
+
+            binding.viewPager.currentItem = when (item.itemId) {
+                R.id.itemExplore -> 0
+                R.id.itemSearch -> 1
+                R.id.itemMyShelf -> 2
+                R.id.itemSocial -> 3
+                else -> 4
+            }
+
+            binding.btnSearch.visibility = if (isSearch) View.GONE else View.VISIBLE
+            binding.btnBack.visibility = View.GONE
+
+            binding.txtTitle.text = if (isSearch) "Search" else "OmniShelf"
+            binding.txtTitle.typeface = ResourcesCompat.getFont(
+                this,
+                if (isSearch) R.font.mali_medium else R.font.mali_semibold
+            )
+
+            true
+        }
+
+        binding.btnBack.setOnClickListener {
+            if (supportFragmentManager.backStackEntryCount > 0) {
+                binding.btnBack.visibility = View.GONE
+                supportFragmentManager.popBackStack()
             }
         }
+
+    }
+    public fun showBackButton(show: Boolean){
+        binding.btnBack.visibility = if (show) View.VISIBLE else View.GONE
     }
 }

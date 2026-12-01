@@ -59,7 +59,7 @@ class MediaDetailActivity : AppCompatActivity() {
         stars.forEachIndexed { index, imageView ->
             imageView.setOnClickListener {
                 if (isEditingReview) {
-                    if (index == 0 && userRating == 1) {
+                    if (index+1 == userRating) {
                         userRating = 0
                         renderStars(stars, userRating.toDouble())
                         binding.txtRating.text = "Give a rating"
@@ -192,6 +192,7 @@ class MediaDetailActivity : AppCompatActivity() {
         }
 
         media_id = intent.getIntExtra("media_id", 111)
+
         val shared = getSharedPreferences(packageName, MODE_PRIVATE)
         idUserLogin = shared.getInt("idUserLogin", 1)
 
@@ -199,7 +200,6 @@ class MediaDetailActivity : AppCompatActivity() {
 
         fetchMediaData()
         fetchReviewsData()
-
 
         binding.btnEditReview.setOnClickListener {
             if (isEditingReview) {
@@ -458,7 +458,7 @@ class MediaDetailActivity : AppCompatActivity() {
                             4 -> binding.txtRating.text = "Good"
                             5 -> binding.txtRating.text = "Excellent"
                         }
-                        renderStars(stars, newMedia.my_rating.toDouble())
+                        renderStars(stars, newMedia.avg_rating.toDouble())
                     } else {
                         isEditingReview = true
                         binding.btnEditReview.visibility = View.GONE
@@ -565,7 +565,11 @@ class MediaDetailActivity : AppCompatActivity() {
                             binding.txtType.text = "🎮 Game"
                             binding.cardViewType.setCardBackgroundColor(getColor(R.color.badge_game_bg))
                             binding.txtType.setTextColor(getColor(R.color.badge_game_text))
-                            binding.txtCreator.text = newMedia.creator + "\n" + newMedia.release_year.toString() + " • ~" + newMedia.metadata?.estimated_hours + " hours"
+                            var textCreator = newMedia.creator + "\n" + newMedia.release_year.toString()
+                            if (newMedia.metadata?.estimated_hours != null) {
+                               textCreator += " • ~" + newMedia.metadata?.estimated_hours + " hours"
+                            }
+                            binding.txtCreator.setText(textCreator)
 
                             binding.txtAdditionalMetadata.text = "Publisher:\n" + newMedia.metadata?.publisher + "\n\n" +
                                     "Platform:\n" + newMedia.metadata?.platform

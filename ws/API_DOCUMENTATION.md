@@ -38,6 +38,7 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.27 Update Personal Note (`update_notes.php`)](#427-update-personal-note-update_notesphp)
    - [4.28 Hapus Item dari Shelf (`remove_shelf.php`)](#428-hapus-item-dari-shelf-remove_shelfphp)
    - [4.29 Sinkronisasi Item Collection (`update_collection_item.php`)](#429-sinkronisasi-item-collection-update_collection_itemphp)
+   - [4.30 Ringkasan Finished & Genre Shelf (`get_summary.php`)](#430-ringkasan-finished--genre-shelf-get_summaryphp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -134,6 +135,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 27 | `update_notes.php` | `POST` | Memperbarui isi catatan pribadi user | `id` (`note_id`) atau (`user_id` + `media_id`), dan `notes` (`note`) |
 | 28 | `remove_shelf.php` | `POST` / `GET` | Menghapus media dari shelf user | `id_user` (`user_id`), `id_media` (`media_id`) |
 | 29 | `update_collection_item.php` | `POST` | Menyinkronkan keanggotaan 1 media pada koleksi milik user (pola checkbox + submit: tambah baru, hapus yang di-uncheck, biarkan yang tetap) | `user_id`, `media_id`, *(opsional/bisa kosong)* `collection_id` (tunggal/CSV/JSON array/array POST) |
+| 30 | `get_summary.php` | `GET` / `POST` | Ringkasan total media `finished` di shelf user beserta rincian jumlah per genre sesuai periode | `user_id` (`id_user`), *(opsional)* `period`/`filter` (`this_week`, `this_month`, `this_year`, `all_time`), `type`/`category`, `limit` |
 
 ---
 
@@ -311,6 +313,8 @@ curl -X POST "{BASE_URL}/login.php" \
 | `id` / `user_id` / `id_user` | int | Tidak | Filter berdasarkan ID user tertentu |
 | `username` | string | Tidak | Filter berdasarkan username tertentu (diabaikan jika `id` diisi) |
 | `search` | string | Tidak | Pencarian kata kunci pada `username` atau `name` (diabaikan jika `id`/`username` diisi) |
+| `sort_by` | string | Tidak | Kolom pengurutan: `id` (default), `name`, `username`, `followers_count`, atau `reviews_count` |
+| `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`name`/`username`, `DESC` untuk count |
 | `limit` | int | Tidak | Membatasi jumlah maksimum profil yang dikembalikan (`LIMIT ?`, harus > 0) |
 
 #### Cara Penggunaan
@@ -392,6 +396,8 @@ Mengacu pada definisi tabel `followers` di `schema.sql`: `id_user1` adalah **fol
 |---|---|---|---|
 | `id_user` | int | Tidak | ID user target |
 | `type` | string | Tidak | `followers` (default) atau `following` (berlaku jika `id_user` diisi) |
+| `sort_by` | string | Tidak | Kolom pengurutan: `followed_at`/`created_at` (default), `id`, `name`, atau `username` (tanpa `id_user`: juga mendukung `follower_id`, `following_id`, `follower_name`, `following_name`) |
+| `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`name`/`username`, `DESC` untuk tanggal |
 | `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
 
 #### Cara Penggunaan
@@ -492,6 +498,8 @@ curl "{BASE_URL}/get_followers.php"
 |---|---|---|---|
 | `id_media` | int | Tidak | Mengambil daftar genre dari media tertentu |
 | `id` | int | Tidak | Mengambil satu genre berdasarkan ID (diabaikan jika `id_media` diisi) |
+| `sort_by` | string | Tidak | Kolom pengurutan: `name` (default) atau `id` |
+| `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`, default) atau `descending` (`desc`) |
 | `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
 
 #### Cara Penggunaan
@@ -575,8 +583,8 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
 | `future` | boolean | Tidak | `true`/`1` untuk hanya media belum rilis (`m.release_year > tahun saat ini`); `false`/`0` untuk hanya media sudah rilis (`m.release_year <= tahun saat ini`); kosongkan untuk semua |
 | `special` | string | Tidak | Mode khusus: `top_rated` (rating tertinggi, `rating_count > 0`) atau `trending` (paling banyak disimpan ke wishlist / collection seluruh pengguna). Dapat digabung dengan semua parameter lain |
 | `avg_rating` | float | Tidak | Filter rating rata-rata minimal (`m.avg_rating >= ?`), misal `4` atau `4.5` |
-| `sort_by` | string | Tidak | Kolom pengurutan: `title`, `year` (`release_year`), atau `avg_rating` (default `avg_rating`) |
-| `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
+| `sort_by` | string | Tidak | Kolom pengurutan: `id`, `title`/`name`, `year` (`release_year`), atau `avg_rating` (default `avg_rating` jika tanpa `special`) |
+| `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`title`/`name`, `DESC` untuk lainnya |
 | `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
 | `show_extended` | boolean | Tidak | `false` (default) untuk daftar/preview ringkas (10 field); `true` / `1` untuk detail lengkap + `genres` + `metadata` + data personal user |
 | `user_id` / `id_user` | int | Tidak | Berlaku saat `show_extended=true`: ID user yang sedang login untuk mengambil `my_rating`, `my_review`, `shelf_status`, `collection_ids`, dan `personal_notes` |
@@ -748,6 +756,8 @@ curl "{BASE_URL}/get_media.php?special=trending&future=true&type=movie,game"
 |---|---|---|---|
 | `id_media` | int | Tidak | Filter seluruh review untuk media tertentu |
 | `id_user` | int | Tidak | Filter seluruh review yang ditulis oleh user tertentu |
+| `sort_by` | string | Tidak | Kolom pengurutan: `updated_at` (default), `id`, `rating`, `name`/`user_name`, atau `media_title` |
+| `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`name`/`media_title`, `DESC` untuk `updated_at`/`rating` |
 | `limit` | int | Tidak | Membatasi jumlah maksimum review yang dikembalikan (`LIMIT ?`, harus > 0) |
 
 #### Cara Penggunaan
@@ -1017,7 +1027,7 @@ curl -X POST "{BASE_URL}/delete_reviews.php" \
    - Jika `viewer_id == user_id` (pemilik melihat shelf sendiri): seluruh status (`public` & `private`) dapat diakses.
    - Jika `viewer_id != user_id` atau `viewer_id` tidak dikirim: hanya status shelf yang ber-visibility `"public"` yang dikembalikan.
 3. **Mode Ringkas (`show_extended=false`, default)**:
-   - Hanya mengembalikan 4 field per grup status: `status`, `item_count`, `poster_url`, dan `banner_url` dari 1 item terakhir yang ditambahkan (`ORDER BY s.created_at DESC, s.id_media DESC LIMIT 1`, bernilai `null` jika kosong).
+   - Hanya mengembalikan 5 field per grup status: `status`, `item_count`, `visibility`, `poster_url`, dan `banner_url` dari 1 item terakhir yang ditambahkan (`ORDER BY s.created_at DESC, s.id_media DESC LIMIT 1`, bernilai `null` jika kosong).
 4. **Mode Lengkap (`show_extended=true` atau `1`)**:
    - Mengembalikan struktur seperti `get_collection.php` (`user_id`, `visibility`, `updated_at`, `owner_username`, `owner_name`, `owner_avatar_url`, `item_count`, `items`) dengan `id` diganti menjadi `status` serta tanpa `name`, `description`, dan `created_at`.
    - Array `items` hanya berisi `id`, `title`, `poster_url`, dan `banner_url`, serta mendukung filter (`type`/`category` multi, `genre_id`/`genre_ids` multi, `item_search`/`search`, `release_year`, `avg_rating`), sorting (`sort_by`: `added_at`/`created_at`, `title`, `year`, `avg_rating`; `direction`: `ascending`/`descending`), dan `item_limit`/`limit`.
@@ -1029,15 +1039,15 @@ curl -X POST "{BASE_URL}/delete_reviews.php" \
 | `viewer_id` | int | Tidak | ID user yang sedang login/melihat; wajib sama dengan `user_id` untuk melihat status yang flag `show_*`-nya `false` |
 | `status` | string / array | Tidak | Filter status shelf: `wishlist`, `in_progress`, `finished` (alias `completed`), bisa dipisah koma atau array |
 | `visibility` | string | Tidak | Filter `public` atau `private` (status `private` tetap hanya tampil bila `viewer_id == user_id`) |
-| `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`status`, `item_count`, `poster_url`, `banner_url`); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `poster_url`, `banner_url`) |
+| `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`status`, `item_count`, `visibility`, `poster_url`, `banner_url`); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `poster_url`, `banner_url`) |
 | `include_items` | boolean | Tidak | Hanya berlaku saat `show_extended=true`: `true` (default) untuk menyertakan array `items`, `false`/`0` untuk tanpa `items` |
 | `type` / `category` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa kategori media (`movie,game` atau array) |
 | `genre_id` / `genre_ids` | string / array | Tidak | *(Filter item, saat `show_extended=true`)* Filter satu atau beberapa ID genre (`1,2` atau array) |
 | `item_search` / `search` | string | Tidak | *(Filter item, saat `show_extended=true`)* Pencarian kata kunci pada `title` atau `creator` media |
 | `release_year` | int | Tidak | *(Filter item, saat `show_extended=true`)* Filter tahun rilis media (`m.release_year = ?`) |
 | `avg_rating` | float | Tidak | *(Filter item, saat `show_extended=true`)* Filter rating rata-rata minimal media (`m.avg_rating >= ?`) |
-| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `added_at` / `created_at` (default), `title`, `year` (`release_year`), atau `avg_rating` |
-| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
+| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `added_at` / `created_at` (default), `id`, `title`/`name`, `year` (`release_year`), atau `avg_rating` |
+| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`title`/`name`, `DESC` untuk lainnya |
 | `item_limit` / `limit` | int | Tidak | *(Limit item, saat `show_extended=true`)* Membatasi jumlah maksimum item per status shelf (`LIMIT ?`, harus > 0) |
 
 #### Cara Penggunaan
@@ -1061,18 +1071,21 @@ curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=5&status=finished&show_extend
       {
         "status": "wishlist",
         "item_count": 1,
+        "visibility": "public",
         "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1030300/library_600x900.jpg",
         "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1030300/header.jpg"
       },
       {
         "status": "in_progress",
         "item_count": 2,
+        "visibility": "private",
         "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/413150/library_600x900.jpg",
         "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/413150/header.jpg"
       },
       {
         "status": "finished",
         "item_count": 5,
+        "visibility": "public",
         "poster_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/library_600x900.jpg",
         "banner_url": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/header.jpg"
       }
@@ -1120,6 +1133,7 @@ curl "{BASE_URL}/get_shelf.php?user_id=5&viewer_id=5&status=finished&show_extend
 | `data` | array\<object\> | Daftar ringkas grup shelf per status |
 | `data[].status` | string | Status shelf (`"wishlist"`, `"in_progress"`, atau `"finished"`) |
 | `data[].item_count` | int | Jumlah total media pada status shelf tersebut |
+| `data[].visibility` | string | Visibilitas status shelf (`"public"` atau `"private"`, mengikuti kolom `show_*` user) |
 | `data[].poster_url` | string \| null | URL poster dari 1 item terakhir yang ditambahkan (`null` jika kosong) |
 | `data[].banner_url` | string \| null | URL banner dari 1 item terakhir yang ditambahkan (`null` jika kosong) |
 
@@ -1330,6 +1344,8 @@ curl -X POST "{BASE_URL}/create_collection.php" \
 | `viewer_id` | int | Tidak | ID user yang sedang login/melihat; wajib sama dengan `user_id` pemilik untuk melihat koleksi `private` |
 | `visibility` | string | Tidak | Filter `public` atau `private` (koleksi `private` tetap hanya tampil bila `viewer_id == pemilik`) |
 | `search` | string | Tidak | Pencarian kata kunci pada `name` atau `description` koleksi |
+| `list_sort_by` | string | Tidak | Urutan koleksi: `updated_at` (default), `id`, `name`, `created_at`, atau `item_count` *(saat `show_extended=false`, `sort_by` juga dapat digunakan sebagai fallback)* |
+| `list_direction` | string | Tidak | Arah urutan koleksi: `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`name`, `DESC` untuk lainnya |
 | `show_extended` | boolean | Tidak | `false` (default) untuk output ringkas (`id`, `name`, `item_count`, `visibility`, `poster_url`, `banner_url` item terakhir); `true`/`1` untuk detail lengkap + `items` (`id`, `title`, `poster_url`, `banner_url`) |
 | `include_items` | boolean | Tidak | Hanya berlaku saat `show_extended=true`: `true` (default) untuk menyertakan array `items`, `false`/`0` untuk tanpa `items` |
 | `limit` | int | Tidak | Membatasi jumlah maksimum koleksi (`LIMIT ?`, harus > 0) |
@@ -1338,8 +1354,8 @@ curl -X POST "{BASE_URL}/create_collection.php" \
 | `item_search` | string | Tidak | *(Filter item, saat `show_extended=true`)* Pencarian kata kunci pada `title` atau `creator` media di dalam koleksi |
 | `release_year` | int | Tidak | *(Filter item, saat `show_extended=true`)* Filter tahun rilis media (`m.release_year = ?`) |
 | `avg_rating` | float | Tidak | *(Filter item, saat `show_extended=true`)* Filter rating rata-rata minimal media (`m.avg_rating >= ?`) |
-| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `added_at` (default), `title`, `year` (`release_year`), atau `avg_rating` |
-| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`), default `descending` |
+| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `added_at` (default), `id`, `title`/`name`, `year` (`release_year`), atau `avg_rating` *(saat `show_extended=false` dan `list_sort_by` kosong, mengurutkan daftar koleksi)* |
+| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`title`/`name`, `DESC` untuk lainnya |
 | `item_limit` | int | Tidak | *(Limit item, saat `show_extended=true`)* Membatasi jumlah maksimum item per koleksi (`LIMIT ?`, harus > 0) |
 
 #### Cara Penggunaan
@@ -2117,8 +2133,8 @@ curl -X POST "{BASE_URL}/update_profile.php" \
 | `id` / `curated_list_id` | int | Tidak | Ambil 1 curated list berdasarkan ID |
 | `media_type` | string / array | Tidak | Filter satu atau beberapa `media_type` list: `all`, `movie`, `book`, `music`, `game` (dipisah koma atau array) |
 | `search` | string | Tidak | Pencarian pada `title` atau `description` curated list |
-| `list_sort_by` | string | Tidak | Urutan list: `sort_order` (default), `title`, `created_at`, atau `item_count` |
-| `list_direction` | string | Tidak | Arah urutan list: `ascending` (`asc`) atau `descending` (`desc`) |
+| `list_sort_by` | string | Tidak | Urutan list: `sort_order` (default), `id`, `title`/`name`, `created_at`, atau `item_count` *(saat `show_extended=false`, `sort_by` juga dapat digunakan sebagai fallback)* |
+| `list_direction` | string | Tidak | Arah urutan list: `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`sort_order`/`title`/`name`, `DESC` untuk lainnya |
 | `limit` | int | Tidak | Membatasi jumlah maksimum curated list (`LIMIT ?`, harus > 0) |
 | `show_extended` | boolean | Tidak | `false` (default) untuk ringkasan kartu + `poster_url`/`banner_url`; `true`/`1` untuk detail + array `items` |
 | `include_items` | boolean | Tidak | Berlaku saat `show_extended=true`: `true` (default) menyertakan `items`, `false`/`0` tanpa `items` |
@@ -2127,8 +2143,8 @@ curl -X POST "{BASE_URL}/update_profile.php" \
 | `item_search` | string | Tidak | *(Filter item, saat `show_extended=true`)* Pencarian pada `title` atau `creator` media di dalam list |
 | `release_year` | int | Tidak | *(Filter item, saat `show_extended=true`)* Filter tahun rilis media |
 | `avg_rating` | float | Tidak | *(Filter item, saat `show_extended=true`)* Filter rata-rata rating minimal media |
-| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `avg_rating` (default), `title`, atau `year` (`release_year`) |
-| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`, default) |
+| `sort_by` | string | Tidak | *(Sort item, saat `show_extended=true`)* `avg_rating` (default), `id`, `title`/`name`, atau `year` (`release_year`) *(saat `show_extended=false` dan `list_sort_by` kosong, mengurutkan daftar curated list)* |
+| `direction` | string | Tidak | *(Sort item, saat `show_extended=true`)* `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`title`/`name`, `DESC` untuk lainnya |
 | `item_limit` | int | Tidak | *(Limit item, saat `show_extended=true`)* Membatasi jumlah maksimum item per list (`LIMIT ?`, harus > 0) |
 
 #### Cara Penggunaan
@@ -2511,6 +2527,92 @@ curl -X POST "{BASE_URL}/update_collection_item.php" \
 | `data.unchanged_collection_ids` | array\<int\> | Daftar ID koleksi yang tetap (tidak disentuh) |
 | `data.added_count` | int | Jumlah koleksi yang baru ditambahkan |
 | `data.removed_count` | int | Jumlah koleksi yang dihapus |
+
+---
+
+### 4.30 Ringkasan Finished & Genre Shelf (`get_summary.php`)
+
+- **File**: `ws/get_summary.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `user_id` (alias `id_user` / `id`) dan memastikan user tersebut ada di tabel `users`.
+2. Mem-parsing parameter periode `period` (alias `filter` / `range`, default `all_time`), mendukung variasi spasi/hyphen/underscore:
+   - `this_week` (`this week` / `week`): memfilter `YEARWEEK(COALESCE(s.completed_at, s.created_at), 1) = YEARWEEK(CURDATE(), 1)` (minggu ISO dimulai hari Senin).
+   - `this_month` (`this month` / `month`): memfilter bulan & tahun berjalan.
+   - `this_year` (`this year` / `year`): memfilter tahun berjalan.
+   - `all_time` (`all time` / `all`): tanpa batas waktu.
+3. Menjalankan 2 query atas entri `shelf` milik `user_id` yang berstatus `'finished'` (plus filter opsional `type`/`category`):
+   - `total_finished`: jumlah media unik berstatus `finished` pada periode tersebut.
+   - `genres`: rincian genre (`id`, `name`, `total_finished`) diurutkan dari `total_finished DESC, g.name ASC` (dengan opsional `limit`).
+4. Tetap mengembalikan `"status": "SUCCESS"` dengan `total_finished: 0` dan `genres: []` apabila belum ada media yang selesai pada periode terpilih.
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` / `id` | int | Ya | ID user yang ingin dilihat ringkasan shelf-nya |
+| `period` / `filter` / `range` | string | Tidak | `this_week`, `this_month`, `this_year`, atau `all_time` (default `all_time`; juga menerima format berspasi seperti `this month`) |
+| `type` / `category` | string / array | Tidak | Opsional filter satu atau beberapa kategori media (`movie`, `book`, `music`, `game`) |
+| `limit` | int | Tidak | Membatasi jumlah maksimum genre yang dikembalikan pada `data.genres` (`LIMIT ?`, harus > 0) |
+
+#### Cara Penggunaan
+```bash
+# Ringkasan all time user id=1
+curl "{BASE_URL}/get_summary.php?user_id=1"
+
+# Ringkasan bulan ini (this_month)
+curl "{BASE_URL}/get_summary.php?user_id=1&period=this_month"
+
+# Ringkasan minggu ini khusus movie & game, top 5 genre
+curl "{BASE_URL}/get_summary.php?user_id=1&period=this_week&type=movie,game&limit=5"
+
+# Ringkasan tahun ini (this_year)
+curl "{BASE_URL}/get_summary.php?user_id=1&period=this_year"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": {
+      "user_id": 1,
+      "period": "this_month",
+      "total_finished": 6,
+      "genres": [
+        {
+          "id": 1,
+          "name": "Sci-Fi",
+          "total_finished": 4
+        },
+        {
+          "id": 8,
+          "name": "Action",
+          "total_finished": 2
+        }
+      ]
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id (or id_user) is required" }
+  { "status": "ERROR", "message": "Invalid period. Allowed values: this_week, this_month, this_year, all_time" }
+  { "status": "ERROR", "message": "User not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | object | Ringkasan shelf `finished` user |
+| `data.user_id` | int | ID user |
+| `data.period` | string | Periode yang diterapkan (`"this_week"`, `"this_month"`, `"this_year"`, atau `"all_time"`) |
+| `data.total_finished` | int | Total media unik berstatus `finished` pada periode tersebut |
+| `data.genres` | array\<object\> | Daftar genre dari media `finished`, diurutkan dari jumlah terbanyak |
+| `data.genres[].id` | int | ID genre |
+| `data.genres[].name` | string | Nama genre |
+| `data.genres[].total_finished` | int | Jumlah media `finished` yang memiliki genre tersebut |
 
 ---
 

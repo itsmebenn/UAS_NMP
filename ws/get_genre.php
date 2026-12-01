@@ -7,17 +7,28 @@ $c = $koneksi->getConnection();
 try {
     $id = isset($_REQUEST['id']) ? (int) $_REQUEST['id'] : null;
     $idMedia = isset($_REQUEST['id_media']) ? (int) $_REQUEST['id_media'] : null;
+    $sortBy = isset($_REQUEST['sort_by']) ? strtolower(trim((string) $_REQUEST['sort_by'])) : null;
+    $direction = isset($_REQUEST['direction']) ? strtolower(trim((string) $_REQUEST['direction'])) : null;
     $limit = (isset($_REQUEST['limit']) && trim($_REQUEST['limit']) !== "") ? (int) $_REQUEST['limit'] : null;
 
     $params = array();
     $types = "";
 
+    $orderDir = ($direction === "descending" || $direction === "desc") ? "DESC" : "ASC";
+
     if ($idMedia !== null && $idMedia > 0) {
+        $sortMap = array(
+            "id" => "g.id",
+            "name" => "g.name"
+        );
+        $orderCol = isset($sortMap[$sortBy]) ? $sortMap[$sortBy] : "g.name";
+        $tieBreaker = ($orderCol === "g.id") ? "" : ", g.id ASC";
+
         $sql = "SELECT g.id, g.name
                 FROM genres g
                 JOIN genres_media gm ON g.id = gm.genre_id
                 WHERE gm.media_items_id = ?
-                ORDER BY g.name ASC";
+                ORDER BY " . $orderCol . " " . $orderDir . $tieBreaker;
         $params[] = $idMedia;
         $types .= "i";
     } elseif ($id !== null && $id > 0) {
@@ -25,7 +36,14 @@ try {
         $params[] = $id;
         $types .= "i";
     } else {
-        $sql = "SELECT id, name FROM genres ORDER BY name ASC";
+        $sortMap = array(
+            "id" => "id",
+            "name" => "name"
+        );
+        $orderCol = isset($sortMap[$sortBy]) ? $sortMap[$sortBy] : "name";
+        $tieBreaker = ($orderCol === "id") ? "" : ", id ASC";
+
+        $sql = "SELECT id, name FROM genres ORDER BY " . $orderCol . " " . $orderDir . $tieBreaker;
     }
 
     if ($limit !== null && $limit > 0) {

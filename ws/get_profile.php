@@ -16,6 +16,8 @@ try {
 
     $uname = (isset($_REQUEST['username']) && trim((string) $_REQUEST['username']) !== "") ? trim((string) $_REQUEST['username']) : null;
     $search = (isset($_REQUEST['search']) && trim((string) $_REQUEST['search']) !== "") ? trim((string) $_REQUEST['search']) : null;
+    $sortBy = isset($_REQUEST['sort_by']) ? strtolower(trim((string) $_REQUEST['sort_by'])) : null;
+    $direction = isset($_REQUEST['direction']) ? strtolower(trim((string) $_REQUEST['direction'])) : null;
     $limit = (isset($_REQUEST['limit']) && trim((string) $_REQUEST['limit']) !== "") ? (int) $_REQUEST['limit'] : null;
 
     $sql = "SELECT u.id, u.username, u.name, u.avatar_url, u.bio,
@@ -53,7 +55,24 @@ try {
         $sql .= " WHERE " . implode(" AND ", $conditions);
     }
 
-    $sql .= " ORDER BY u.id ASC";
+    $sortMap = array(
+        "id" => "u.id",
+        "name" => "u.name",
+        "username" => "u.username",
+        "followers_count" => "followers_count",
+        "reviews_count" => "reviews_count"
+    );
+    $orderCol = isset($sortMap[$sortBy]) ? $sortMap[$sortBy] : "u.id";
+    if ($direction === "descending" || $direction === "desc") {
+        $orderDir = "DESC";
+    } elseif ($direction === "ascending" || $direction === "asc") {
+        $orderDir = "ASC";
+    } else {
+        $orderDir = in_array($orderCol, array("u.id", "u.name", "u.username"), true) ? "ASC" : "DESC";
+    }
+    $tieBreaker = ($orderCol === "u.id") ? "" : ", u.id ASC";
+
+    $sql .= " ORDER BY " . $orderCol . " " . $orderDir . $tieBreaker;
 
     if ($limit !== null && $limit > 0) {
         $sql .= " LIMIT ?";
