@@ -14,6 +14,7 @@ import com.android.volley.toolbox.Volley
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.logcat.omnishelf.databinding.FragmentProfileBinding
+import com.squareup.picasso.Picasso
 import org.json.JSONObject
 
 // TODO: Rename parameter arguments, choose names that match
@@ -35,6 +36,7 @@ class ProfileFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         arguments?.let {
             param1 = it.getString(ARG_PARAM1)
             param2 = it.getString(ARG_PARAM2)
@@ -46,6 +48,40 @@ class ProfileFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentProfileBinding.inflate(inflater, container, false)
+        val context = requireContext()
+        val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
+        val id = shared.getInt("idUserLogin", -1)
+
+        val q = Volley.newRequestQueue(context)
+        val url = "http://70.153.25.84/omnishelf/get_account_detail.php?user_id=$id"
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            {
+                Log.d("apiresult", it)
+                val obj = JSONObject(it)
+                val userObj = obj.getJSONObject("data")
+                val avatarUrl = userObj.getString("avatar_url")
+
+                // 3. Masukkan ke Picasso untuk dimasukkan ke binding.imgProfile
+                if (!avatarUrl.isNullOrEmpty()) {
+                    Picasso.get()
+                        .load(avatarUrl)
+                        .fit()
+                        .centerCrop()
+                        .into(binding.imgProfilePic)
+                }
+                binding.txtUsername.text = userObj.getString("username")
+                binding.txtFollower.text = userObj.getInt("followers_count").toString()
+                binding.txtFollowing.text = userObj.getInt("following_count").toString()
+                binding.txtBio.text = userObj.getString("bio")
+            },
+            {
+                Log.d("apiresult", it.message.toString())
+            })
+        q.add(stringRequest)
+
+        val fragments = arrayListOf<Fragment>(UserReviewFragment(), ShelfFragment())
+       // binding.viewPagerProfile.adapter = ViewPagerAdapter(this,  fragments)
         return binding.root
     }
 
@@ -54,21 +90,10 @@ class ProfileFragment : Fragment() {
         val context = requireContext()
         val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
         val id = shared.getInt("idUserLogin", -1)
+        binding.btnSetting.setOnClickListener {
 
-        val q = Volley.newRequestQueue(requireContext())
-        val url = "http://70.153.25.84/omnishelf/get_reviews.php?id="+id
-        val stringReq = StringRequest(Request.Method.POST, url,
-            {
-                Log.d("apiresult", it)
-                val obj = JSONObject(it)
-if(obj.getString("status") == "SUCCESS"){
-val data = obj.getJSONArray("data")
-val sType =object: TypeToken<List<Review>>() {}.type
-reviews = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
-            }
-            },{
-                Log.d("apiresult", it.message.toString())
-            })
+        }
+
     }
     companion object {
         /**
