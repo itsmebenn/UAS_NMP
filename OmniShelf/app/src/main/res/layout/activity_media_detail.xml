@@ -481,7 +481,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="top|left"
-                    android:hint="You haven’t added a review."
+                    android:hint="Write a comment about this media"
                     android:inputType="text|textLongMessage|textMultiLine"
                     android:minLines="3" />
             </com.google.android.material.textfield.TextInputLayout>

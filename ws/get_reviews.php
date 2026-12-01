@@ -7,6 +7,8 @@ $c = $koneksi->getConnection();
 try {
     $idMedia = isset($_REQUEST['id_media']) ? (int) $_REQUEST['id_media'] : null;
     $idUser = isset($_REQUEST['id_user']) ? (int) $_REQUEST['id_user'] : null;
+    $sortBy = isset($_REQUEST['sort_by']) ? strtolower(trim((string) $_REQUEST['sort_by'])) : null;
+    $direction = isset($_REQUEST['direction']) ? strtolower(trim((string) $_REQUEST['direction'])) : null;
     $limit = (isset($_REQUEST['limit']) && trim($_REQUEST['limit']) !== "") ? (int) $_REQUEST['limit'] : null;
 
     $sql = "SELECT r.id, r.id_user, r.id_media, r.rating, r.comment, r.updated_at,
@@ -37,7 +39,25 @@ try {
         $sql .= " WHERE " . implode(" AND ", $conditions);
     }
 
-    $sql .= " ORDER BY r.updated_at DESC";
+    $sortMap = array(
+        "id" => "r.id",
+        "rating" => "r.rating",
+        "updated_at" => "r.updated_at",
+        "name" => "u.name",
+        "user_name" => "u.name",
+        "media_title" => "m.title"
+    );
+    $orderCol = isset($sortMap[$sortBy]) ? $sortMap[$sortBy] : "r.updated_at";
+    if ($direction === "descending" || $direction === "desc") {
+        $orderDir = "DESC";
+    } elseif ($direction === "ascending" || $direction === "asc") {
+        $orderDir = "ASC";
+    } else {
+        $orderDir = in_array($orderCol, array("r.id", "u.name", "m.title"), true) ? "ASC" : "DESC";
+    }
+    $tieBreaker = ($orderCol === "r.id") ? "" : ", r.id DESC";
+
+    $sql .= " ORDER BY " . $orderCol . " " . $orderDir . $tieBreaker;
 
     if ($limit !== null && $limit > 0) {
         $sql .= " LIMIT ?";

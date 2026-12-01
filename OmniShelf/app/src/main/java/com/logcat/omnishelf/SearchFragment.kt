@@ -1,5 +1,8 @@
 package com.logcat.omnishelf
 
+import android.content.Intent
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
@@ -7,17 +10,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.logcat.omnishelf.databinding.FragmentSearchBinding
+import com.squareup.picasso.Picasso
 
-// TODO: Rename parameter arguments, choose names that match
-// the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-private const val ARG_PARAM1 = "param1"
-private const val ARG_PARAM2 = "param2"
-
-/**
- * A simple [Fragment] subclass.
- * Use the [SearchFragment.newInstance] factory method to
- * create an instance of this fragment.
- */
 class SearchFragment : Fragment() {
     // TODO: Rename and change types of parameters
     private var param1: String? = null
@@ -41,7 +35,8 @@ class SearchFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val curatedLists = listOf(
+         
+        val curatedLists = arrayListOf(
             "New Releases",
             "Children Books",
             "Japanese Literature",
@@ -49,24 +44,74 @@ class SearchFragment : Fragment() {
             "Most Wishlisted"
         )
 
+        Picasso.get().load(R.drawable.book).fit().into(binding.imgBook)
+        Picasso.get().load(R.drawable.game).fit().into(binding.imgGame)
+        Picasso.get().load(R.drawable.movie).fit().into(binding.imgMovie)
+        Picasso.get().load(R.drawable.music).fit().into(binding.imgMusic)
+
+        val cm = ColorMatrix().apply {
+            setSaturation(0.6f)
+            val scale = 0.4f
+            val brightnessMatrix = ColorMatrix().apply {
+                setScale(scale, scale, scale, 1f)
+            }
+            postConcat(brightnessMatrix)
+        }
+        val cf = ColorMatrixColorFilter(cm)
+        binding.imgMovie.colorFilter = cf
+        binding.imgGame.colorFilter = cf
+        binding.imgBook.colorFilter = cf
+        binding.imgMusic.colorFilter = cf
+
         binding.recFeaturedList.apply {
             layoutManager = LinearLayoutManager(requireContext())
-            adapter = CuratedListAdapter(curatedLists) { selectedList ->
-                // Aksi ketika salah satu baris diklik
-            }
+            adapter = ListItemAdapter("curatedList", curatedLists = curatedLists)
+        }
+
+        binding.btnAllGenres.setOnClickListener {
+            val intent = Intent(it.context, ListDisplayActivity::class.java)
+            intent.putExtra("displayType", "genre")
+            startActivity(intent)
+        }
+
+        binding.cardBook.setOnClickListener {
+            val intent = Intent(it.context, ListDisplayActivity::class.java)
+            intent.putExtra("displayType", "book")
+            startActivity(intent)
+        }
+
+        binding.cardGame.setOnClickListener {
+            val intent = Intent(it.context, ListDisplayActivity::class.java)
+            intent.putExtra("displayType", "game")
+            startActivity(intent)
+        }
+
+        binding.cardMovie.setOnClickListener {
+            val intent = Intent(it.context, ListDisplayActivity::class.java)
+            intent.putExtra("displayType", "movie")
+            startActivity(intent)
+        }
+
+        binding.cardMusic.setOnClickListener {
+            val intent = Intent(it.context, ListDisplayActivity::class.java)
+            intent.putExtra("displayType", "music")
+            startActivity(intent)
+        }
+
+        binding.editTextSearch.setOnClickListener {
+//            val intent = Intent(it.context, SearchResultActivity::class.java)
+//            startActivity(intent)
+//            activity?.overridePendingTransition(0, 0) // (CARA TAMBAHAN)
+
+            requireActivity().supportFragmentManager.beginTransaction()
+                .replace(R.id.overlayContainer, FragmentSearchResult())
+                .addToBackStack("SearchResult")
+                .commit()
+            (activity as? MainActivity)?.showBackButton(true)
         }
     }
 
     companion object {
-        /**
-         * Use this factory method to create a new instance of
-         * this fragment using the provided parameters.
-         *
-         * @param param1 Parameter 1.
-         * @param param2 Parameter 2.
-         * @return A new instance of fragment SearchFragment.
-         */
-        // TODO: Rename and change types and number of parameters
         @JvmStatic
         fun newInstance(param1: String, param2: String) =
             SearchFragment().apply {

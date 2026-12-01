@@ -73,7 +73,6 @@ class ExploreFragment : Fragment() {
         }
 
         // mengisi data newMedia
-
         val q = Volley.newRequestQueue(requireContext())
         val url = "http://70.153.25.84/omnishelf/get_media.php?sort_by=year&limit=5&show_extended=false&future=false"
         val stringRequest = StringRequest(

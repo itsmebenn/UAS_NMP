@@ -146,23 +146,29 @@ try {
         $sql .= " WHERE " . implode(" AND ", $conditions);
     }
 
+    $effectiveListSortBy = ($listSortBy !== null && $listSortBy !== "") ? $listSortBy : (!$showExtended ? $sortBy : null);
+    $effectiveListDir = ($listDirection !== null && $listDirection !== "") ? $listDirection : (!$showExtended ? $direction : null);
+
     $listSortMap = array(
+        "id" => "cl.id",
         "sort_order" => "cl.sort_order",
         "title" => "cl.title",
+        "name" => "cl.title",
         "created_at" => "cl.created_at",
         "item_count" => "item_count"
     );
-    $listOrderCol = isset($listSortMap[$listSortBy]) ? $listSortMap[$listSortBy] : "cl.sort_order";
-    if ($listDirection === "descending" || $listDirection === "desc") {
+    $listOrderCol = isset($listSortMap[$effectiveListSortBy]) ? $listSortMap[$effectiveListSortBy] : "cl.sort_order";
+    if ($effectiveListDir === "descending" || $effectiveListDir === "desc") {
         $listOrderDir = "DESC";
-    } elseif ($listDirection === "ascending" || $listDirection === "asc") {
+    } elseif ($effectiveListDir === "ascending" || $effectiveListDir === "asc") {
         $listOrderDir = "ASC";
     } else {
-        // Default: sort_order & title ASC, selain itu DESC
-        $listOrderDir = ($listOrderCol === "cl.sort_order" || $listOrderCol === "cl.title") ? "ASC" : "DESC";
+        // Default: id, sort_order & title/name ASC, selain itu DESC
+        $listOrderDir = in_array($listOrderCol, array("cl.id", "cl.sort_order", "cl.title"), true) ? "ASC" : "DESC";
     }
+    $listTieBreaker = ($listOrderCol === "cl.id") ? "" : ", cl.id ASC";
 
-    $sql .= " ORDER BY " . $listOrderCol . " " . $listOrderDir . ", cl.id ASC";
+    $sql .= " ORDER BY " . $listOrderCol . " " . $listOrderDir . $listTieBreaker;
 
     if ($limit !== null && $limit > 0) {
         $sql .= " LIMIT ?";
@@ -232,15 +238,24 @@ try {
             }
 
             $itemSortMap = array(
+                "id" => "m.id",
                 "title" => "m.title",
+                "name" => "m.title",
                 "year" => "m.release_year",
                 "release_year" => "m.release_year",
                 "avg_rating" => "m.avg_rating"
             );
             $itemOrderCol = isset($itemSortMap[$sortBy]) ? $itemSortMap[$sortBy] : "m.avg_rating";
-            $itemOrderDir = ($direction === "ascending" || $direction === "asc") ? "ASC" : "DESC";
+            if ($direction === "descending" || $direction === "desc") {
+                $itemOrderDir = "DESC";
+            } elseif ($direction === "ascending" || $direction === "asc") {
+                $itemOrderDir = "ASC";
+            } else {
+                $itemOrderDir = in_array($itemOrderCol, array("m.id", "m.title"), true) ? "ASC" : "DESC";
+            }
+            $itemTieBreaker = ($itemOrderCol === "m.id") ? "" : ", m.id ASC";
 
-            $itemSql .= " ORDER BY " . $itemOrderCol . " " . $itemOrderDir . ", m.id ASC";
+            $itemSql .= " ORDER BY " . $itemOrderCol . " " . $itemOrderDir . $itemTieBreaker;
 
             if ($itemLimit !== null && $itemLimit > 0) {
                 $itemSql .= " LIMIT ?";

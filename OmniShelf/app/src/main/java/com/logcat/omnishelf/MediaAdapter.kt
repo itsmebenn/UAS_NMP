@@ -26,6 +26,7 @@ class MediaAdapter(private val mediaItems: ArrayList<MediaItem>) : RecyclerView.
         Picasso.get()
             .load(mediaItem.poster_url)
             .into(holder.binding.imgPoster)
+        holder.binding.txtMediaTitle.setText(mediaItems[position].title)
         // handle click
         holder.binding.imgPoster.setOnClickListener {
             val intent = Intent(it.context, MediaDetailActivity::class.java)
