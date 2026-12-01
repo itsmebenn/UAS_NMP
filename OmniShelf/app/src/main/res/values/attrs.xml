@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="chipCheckedBg" format="color" />
+    <attr name="chipCheckedText" format="color" />
+    <attr name="chipCheckedStroke" format="color" />
+    <attr name="chipUncheckedBg" format="color" />
+    <attr name="chipUncheckedText" format="color" />
+    <attr name="chipOutlineColor" format="color" />
+</resources>
