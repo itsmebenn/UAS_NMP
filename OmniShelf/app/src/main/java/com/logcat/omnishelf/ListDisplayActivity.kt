@@ -2,6 +2,7 @@ package com.logcat.omnishelf
 
 import android.os.Bundle
 import android.util.Log
+import android.view.Menu
 import android.view.MenuItem
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
@@ -25,20 +26,20 @@ class ListDisplayActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         // Mengubah warna background toolbar & icon saat di-scroll (CARA TAMBAHAN)
-        binding.nestedScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
-            val thresholdPx = (48 * resources.displayMetrics.density).toInt()
-            if (scrollY > thresholdPx) {
-                when (jenis){
-                    "genre" -> supportActionBar?.title = "All Genres"
-                    "book" -> supportActionBar?.title = "All Books"
-                    "game" -> supportActionBar?.title = "All Games"
-                    "movie" -> supportActionBar?.title = "All Movies"
-                    "music" -> supportActionBar?.title = "All Musics"
-                }
-            } else {
-                supportActionBar?.title = ""
-            }
-        }
+//        binding.nestedScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+//            val thresholdPx = (48 * resources.displayMetrics.density).toInt()
+//            if (scrollY > thresholdPx) {
+//                when (jenis){
+//                    "genre" -> supportActionBar?.title = "All Genres"
+//                    "book" -> supportActionBar?.title = "All Books"
+//                    "game" -> supportActionBar?.title = "All Games"
+//                    "movie" -> supportActionBar?.title = "All Movies"
+//                    "music" -> supportActionBar?.title = "All Musics"
+//                }
+//            } else {
+//                supportActionBar?.title = ""
+//            }
+//        }
 
         // handle agar toolbar diset menjadi action bar
         setSupportActionBar(binding.toolbar)
@@ -68,8 +69,8 @@ class ListDisplayActivity : AppCompatActivity() {
                             binding.recDisplay.layoutManager = LinearLayoutManager(this)
                             binding.recDisplay.setHasFixedSize(true) // untuk tinggi kartunya yang sama semua. aktifkan biar performanya lebih bagus
                             binding.recDisplay.adapter = ListItemAdapter("genre", genres = genreList)
-
-                            binding.txtJenis.setText("All Genres")
+                            
+                            binding.toolbar.setTitle("All Genres")
 
                         } else {
 
@@ -108,7 +109,7 @@ class ListDisplayActivity : AppCompatActivity() {
                             binding.recDisplay.adapter = MediaAdapter(mediaList)
 
 
-                            binding.txtJenis.setText("All Books")
+                            binding.toolbar.setTitle("All Books")
 
                         } else {
 
@@ -147,7 +148,7 @@ class ListDisplayActivity : AppCompatActivity() {
                             binding.recDisplay.adapter = MediaAdapter(mediaList)
 
 
-                            binding.txtJenis.setText("All Movies")
+                            binding.toolbar.setTitle("All Movies")
 
                         } else {
 
@@ -186,7 +187,7 @@ class ListDisplayActivity : AppCompatActivity() {
                             binding.recDisplay.adapter = MediaAdapter(mediaList)
 
 
-                            binding.txtJenis.setText("All Games")
+                            binding.toolbar.setTitle("All Games")
 
                         } else {
 
@@ -225,7 +226,7 @@ class ListDisplayActivity : AppCompatActivity() {
                             binding.recDisplay.adapter = MediaAdapter(mediaList)
 
 
-                            binding.txtJenis.setText("All Musics")
+                            binding.toolbar.setTitle("All Musics")
 
                         } else {
 
@@ -262,7 +263,7 @@ class ListDisplayActivity : AppCompatActivity() {
                             binding.recDisplay.setHasFixedSize(true) // untuk tinggi kartunya yang sama semua. aktifkan biar performanya lebih bagus
                             binding.recDisplay.adapter = MediaAdapter(objCurList.items ?: ArrayList<MediaItem>())
 
-                            binding.txtJenis.setText(objCurList.title)
+                            binding.toolbar.setTitle(objCurList.title)
                             Log.d("apiresult",objCurList.toString())
 
                         } else {
@@ -287,7 +288,7 @@ class ListDisplayActivity : AppCompatActivity() {
 
 
             val q = Volley.newRequestQueue(this)
-            val url = "http://70.153.25.84/omnishelf/get_media.php?genre_id=$genreId"
+            val url = "http://70.153.25.84/omnishelf/get_media.php?genre_id=$genreId&sort_by=name"
             val stringRequest = StringRequest(
                 Request.Method.GET, url,
                 { response ->
@@ -304,7 +305,7 @@ class ListDisplayActivity : AppCompatActivity() {
                             binding.recDisplay.adapter = MediaAdapter(mediaList)
 
 
-                            binding.txtJenis.setText(genreName)
+                            binding.toolbar.setTitle(genreName)
 
                         } else {
 
@@ -320,6 +321,11 @@ class ListDisplayActivity : AppCompatActivity() {
             )
             q.add(stringRequest)
         }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.list_display_toolbar_menu, menu)
+        return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

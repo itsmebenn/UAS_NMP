@@ -31,7 +31,7 @@ class ListItemAdapter(
             val selectedCurList = curatedLists[position]
             holder.binding.txtTitle.text = selectedCurList.title
             holder.binding.cardViewMenu.setOnClickListener {
-                val intent = Intent(it.context, ListDisplayActivity::class.java)
+                val intent = Intent(it.context, ListDisplayWithAppbarActivity::class.java)
                 intent.putExtra("displayType", "curatedList")
                 intent.putExtra("curListId", selectedCurList.id)
                 it.context.startActivity(intent)

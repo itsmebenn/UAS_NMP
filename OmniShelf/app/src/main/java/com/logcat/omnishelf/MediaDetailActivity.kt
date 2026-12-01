@@ -182,7 +182,7 @@ class MediaDetailActivity : AppCompatActivity() {
                 binding.toolbar.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             }
 
-            if (scrollY > 1200) {
+            if (scrollY > 1000) {
                 supportActionBar?.title = selectedMedia.title
             } else {
                 supportActionBar?.title = ""

@@ -208,6 +208,7 @@ class FragmentSearchResult : Fragment() {
                 )
                 types.remove("book")
             }
+            getGenre()
         }
 
         binding.checkBoxGame.setOnCheckedChangeListener { button, bool ->
@@ -236,6 +237,7 @@ class FragmentSearchResult : Fragment() {
                 )
                 types.remove("game")
             }
+            getGenre()
         }
 
         binding.checkBoxMovie.setOnCheckedChangeListener { button, bool ->
@@ -264,6 +266,7 @@ class FragmentSearchResult : Fragment() {
                 )
                 types.remove("movie")
             }
+            getGenre()
         }
 
         binding.checkBoxMusic.setOnCheckedChangeListener { button, bool ->
@@ -292,6 +295,7 @@ class FragmentSearchResult : Fragment() {
                 )
                 types.remove("music")
             }
+            getGenre()
         }
 
 //        binding.checkBoxGame.isChecked = true
@@ -535,34 +539,67 @@ class FragmentSearchResult : Fragment() {
     }
 
     private fun getGenre(){
-        // get all genre from db
-        val q = Volley.newRequestQueue(requireContext())
-        val url = "http://70.153.25.84/omnishelf/get_genre.php"
-        val stringRequest = StringRequest(
-            Request.Method.GET, url,
-            { response ->
+        allGenres.clear()
+        if (types.isEmpty()){
+            // get all genre from db
+            val q = Volley.newRequestQueue(requireContext())
+            val url = "http://70.153.25.84/omnishelf/get_genre.php"
+            val stringRequest = StringRequest(
+                Request.Method.GET, url,
+                { response ->
 
-                try {
-                    val obj = JSONObject(response)
-                    if (obj.getString("status") == "SUCCESS") {
-                        val data = obj.getJSONArray("data")
-                        val sType = object : TypeToken<ArrayList<Genre>>() {}.type
-                        allGenres = Gson().fromJson(data.toString(), sType) as ArrayList<Genre>
-                        val genreCount = allGenres.size - 2
-                        binding.txtGenreCount.text = "+$genreCount more"
-                        updateGenreUI()
-                    } else {
+                    try {
+                        val obj = JSONObject(response)
+                        if (obj.getString("status") == "SUCCESS") {
+                            val data = obj.getJSONArray("data")
+                            val sType = object : TypeToken<ArrayList<Genre>>() {}.type
+                            allGenres = Gson().fromJson(data.toString(), sType) as ArrayList<Genre>
+                            val genreCount = allGenres.size - 2
+                            binding.txtGenreCount.text = "+$genreCount more"
+                            updateGenreUI()
+
+                        } else {
+
+                        }
+                    } catch (e: Exception) {
 
                     }
-                } catch (e: Exception) {
-
+                },
+                { error ->
+                    Log.d("apiresult", error.message.toString())
                 }
-            },
-            { error ->
-                Log.d("apiresult", error.message.toString())
-            }
-        )
-        q.add(stringRequest)
+            )
+            q.add(stringRequest)
+        } else {
+            // get all genre from db
+            val q = Volley.newRequestQueue(requireContext())
+            val url = "http://70.153.25.84/omnishelf/get_genre.php?type=${types.joinToString(",")}"
+            val stringRequest = StringRequest(
+                Request.Method.GET, url,
+                { response ->
+
+                    try {
+                        val obj = JSONObject(response)
+                        if (obj.getString("status") == "SUCCESS") {
+                            val data = obj.getJSONArray("data")
+                            val sType = object : TypeToken<ArrayList<Genre>>() {}.type
+                            allGenres = Gson().fromJson(data.toString(), sType) as ArrayList<Genre>
+                            val genreCount = allGenres.size - 2
+                            binding.txtGenreCount.text = "+$genreCount more"
+                            updateGenreUI()
+                        } else {
+
+                        }
+                    } catch (e: Exception) {
+
+                    }
+                },
+                { error ->
+                    Log.d("apiresult", error.message.toString())
+                }
+            )
+            q.add(stringRequest)
+        }
     }
 
     override fun onDestroyView() {
