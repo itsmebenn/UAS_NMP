@@ -37,7 +37,8 @@ class ShelfFragment : Fragment() {
         with(binding.collectionRecView) {
             layoutManager = lm
             setHasFixedSize(true)
-            adapter = CollectionAdapter(collections)
+            // mengoper juga Fragment Manager ke adapter recycler view, agar adapter bisa membuka fragment lain menggunakan fragment ini
+            adapter = CollectionAdapter(collections, childFragmentManager)
         }
     }
 
@@ -187,8 +188,10 @@ class ShelfFragment : Fragment() {
         // button new
         binding.btnNewCollection.setOnClickListener {
             var newCollectionFragment = NewCollectionFragment()
-            requireActivity().supportFragmentManager.beginTransaction().apply{
-                newCollectionFragment.show(childFragmentManager, "newCollection")
+
+            // menggunakan childFragmentManager (sebagai pengganti supportFragmentManager), yaitu FragmentManager yg dimiliki Fragment untuk menampilkan dan mengatur Fragment lain
+            childFragmentManager.beginTransaction().apply{
+                newCollectionFragment.show(this, "newCollection")
             }
         }
     }

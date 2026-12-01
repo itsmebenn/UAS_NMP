@@ -10,6 +10,8 @@
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
         android:backgroundTint="@color/md_theme_surface"
         app:cardCornerRadius="16dp"
         app:cardElevation="6dp">
@@ -81,7 +83,7 @@
             </RadioGroup>
 
             <TextView
-                android:id="@+id/textView18"
+                android:id="@+id/txtPageTitleDescription"
                 style="@style/LabelLarge"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -91,6 +93,7 @@
                 android:text="Description" />
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="24dp"
