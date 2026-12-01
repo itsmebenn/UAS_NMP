@@ -23,7 +23,7 @@ class MediaAdapter(private val mediaItems: ArrayList<MediaItem>) : RecyclerView.
         val mediaItem = mediaItems[position]
         //load gambar dengan picasso
         Picasso.get()
-            .load(mediaItem.cover_url)
+            .load(mediaItem.poster_url)
             .into(holder.binding.imgPoster)
         // handle click
         holder.binding.imgPoster.setOnClickListener {
