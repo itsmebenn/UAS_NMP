@@ -46,6 +46,13 @@
         <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
         <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
         <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
+        <!-- Default warna ChipCheckBox (pakai @color langsung, bukan ?attr/) -->
+        <item name="chipCheckedBg">@color/md_theme_secondary</item>
+        <item name="chipCheckedText">@color/md_theme_onSecondary</item>
+        <item name="chipCheckedStroke">@color/md_theme_secondary</item>
+        <item name="chipUncheckedBg">@color/md_theme_surfaceContainerHigh</item>
+        <item name="chipUncheckedText">@color/md_theme_onSurfaceVariant</item>
+        <item name="chipOutlineColor">@color/md_theme_outline</item>
     </style>
 
     <!-- HEADER FONTS -->
@@ -180,5 +187,211 @@
 
     <style name="MediaMusicBadge" parent="MediaBadgeBase">
         <item name="cardBackgroundColor">@color/badge_music_bg</item>
+    </style>
+
+    <!--  SPINNERS (BUTTON LOOK)  -->
+    <style name="SpinnerButtonBase" parent="Widget.AppCompat.Spinner">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">36dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:popupBackground">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:spinnerMode">dropdown</item>
+    </style>
+
+    <style name="FilledSpinnerButton" parent="SpinnerButtonBase">
+        <item name="android:background">@drawable/bg_spinner_filled</item>
+    </style>
+
+    <style name="TonalSpinnerButton" parent="SpinnerButtonBase">
+        <item name="android:background">@drawable/bg_spinner_tonal</item>
+    </style>
+
+    <style name="OutlinedSpinnerButton" parent="SpinnerButtonBase">
+        <item name="android:background">@drawable/bg_spinner_outlined</item>
+    </style>
+
+    <style name="OutlinedInputSpinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">36dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:background">@drawable/bg_spinner_outlined_input</item>
+        <item name="android:popupBackground">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:spinnerMode">dropdown</item>
+    </style>
+
+    <style name="OutlinedInputSpinner.Large" parent="OutlinedInputSpinner" />
+
+
+    <style name="OutlinedInputSpinner.Medium" parent="OutlinedInputSpinner">
+        <item name="android:textSize">12sp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">32dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+
+
+    <style name="OutlinedInputSpinner.Small" parent="OutlinedInputSpinner">
+        <item name="android:textSize">11sp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">28dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
+
+    <!--  CHECKBOXES  -->
+    <style name="CheckBoxBodySmall" parent="Widget.Material3.CompoundButton.CheckBox">
+        <item name="android:textAppearance">@style/BodySmall</item>
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+    </style>
+
+    <style name="CheckBoxListItemBodySmall" parent="Widget.Material3.Checkbox.ListItem">
+        <item name="android:textAppearance">@style/BodySmall</item>
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:fontFamily">@font/poppins</item>
+    </style>
+
+    <!-- ==================== BASE CHIP CHECKBOX ==================== -->
+    <style name="ChipCheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
+        <!-- Matikan seluruh layer button & checkmark bawaan Material 3 -->
+        <item name="android:button">@null</item>
+        <item name="buttonCompat">@null</item>
+        <item name="buttonIcon">@null</item>
+        <item name="useMaterialThemeColors">false</item>
+
+        <!-- Tipografi & Alignment (fix bug posisi icon + font Poppins) -->
+        <item name="android:textColor">@color/color_chip_checkbox_text</item>
+        <item name="drawableTint">@color/color_chip_checkbox_text</item>
+        <item name="android:drawableTint">@color/color_chip_checkbox_text</item>
+        <item name="fontFamily">@font/poppins_medium</item>
+        <item name="android:fontFamily">@font/poppins_medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:maxLines">1</item>
+
+        <!-- Ukuran default: Medium -->
+        <item name="android:textSize">12sp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:paddingBottom">7dp</item>
+    </style>
+
+    <!-- ==================== OUTLINED VARIANTS ==================== -->
+    <style name="ChipCheckBox.Outlined" parent="ChipCheckBox">
+        <item name="android:background">@drawable/bg_chip_checkbox_outlined</item>
+    </style>
+
+    <!-- Outlined - Small -->
+    <style name="ChipCheckBox.Outlined.Small" parent="ChipCheckBox.Outlined">
+        <item name="android:textSize">11sp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">5dp</item>
+        <item name="android:paddingBottom">5dp</item>
+    </style>
+    <style name="ChipCheckBox.Outlined.Small.WithIcon" parent="ChipCheckBox.Outlined.Small">
+        <item name="drawableStartCompat">@drawable/ic_chip_check_16</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:paddingStart">8dp</item>
+    </style>
+
+    <!-- Outlined - Medium -->
+    <style name="ChipCheckBox.Outlined.Medium" parent="ChipCheckBox.Outlined" />
+    <style name="ChipCheckBox.Outlined.Medium.WithIcon" parent="ChipCheckBox.Outlined.Medium">
+        <item name="drawableStartCompat">@drawable/ic_chip_check_16</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:paddingStart">10dp</item>
+    </style>
+
+    <!-- Outlined - Large -->
+    <style name="ChipCheckBox.Outlined.Large" parent="ChipCheckBox.Outlined">
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">9dp</item>
+    </style>
+    <style name="ChipCheckBox.Outlined.Large.WithIcon" parent="ChipCheckBox.Outlined.Large">
+        <item name="drawableStartCompat">@drawable/ic_chip_check_16</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:paddingStart">12dp</item>
+    </style>
+
+    <!-- ==================== FILLED VARIANTS ==================== -->
+    <style name="ChipCheckBox.Filled" parent="ChipCheckBox">
+        <item name="android:background">@drawable/bg_chip_checkbox_filled</item>
+    </style>
+
+    <!-- Filled - Small -->
+    <style name="ChipCheckBox.Filled.Small" parent="ChipCheckBox.Filled">
+        <item name="android:textSize">11sp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">5dp</item>
+        <item name="android:paddingBottom">5dp</item>
+    </style>
+    <style name="ChipCheckBox.Filled.Small.WithIcon" parent="ChipCheckBox.Filled.Small">
+        <item name="drawableStartCompat">@drawable/ic_chip_check_16</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:paddingStart">8dp</item>
+    </style>
+
+    <!-- Filled - Medium -->
+    <style name="ChipCheckBox.Filled.Medium" parent="ChipCheckBox.Filled" />
+    <style name="ChipCheckBox.Filled.Medium.WithIcon" parent="ChipCheckBox.Filled.Medium">
+        <item name="drawableStartCompat">@drawable/ic_chip_check_16</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:paddingStart">10dp</item>
+    </style>
+
+    <!-- Filled - Large -->
+    <style name="ChipCheckBox.Filled.Large" parent="ChipCheckBox.Filled">
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">9dp</item>
+    </style>
+    <style name="ChipCheckBox.Filled.Large.WithIcon" parent="ChipCheckBox.Filled.Large">
+        <item name="drawableStartCompat">@drawable/ic_chip_check_16</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:paddingStart">12dp</item>
+    </style>
+
+    <!-- ThemeOverlay Warna untuk ChipCheckBox -->
+    <style name="ThemeOverlay.ChipCheckBox.Primary" parent="">
+        <item name="chipCheckedBg">@color/md_theme_primaryContainer</item>
+        <item name="chipCheckedText">@color/md_theme_onPrimaryContainer</item>
+        <item name="chipCheckedStroke">@color/md_theme_primaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.ChipCheckBox.Secondary" parent="">
+        <item name="chipCheckedBg">@color/md_theme_secondaryContainer</item>
+        <item name="chipCheckedText">@color/md_theme_onSecondaryContainer</item>
+        <item name="chipCheckedStroke">@color/md_theme_secondaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.ChipCheckBox.Tertiary" parent="">
+        <item name="chipCheckedBg">@color/md_theme_tertiaryContainer</item>
+        <item name="chipCheckedText">@color/md_theme_onTertiaryContainer</item>
+        <item name="chipCheckedStroke">@color/md_theme_tertiaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.ChipCheckBox.Surface" parent="">
+        <item name="chipCheckedBg">@color/md_theme_inverseSurface</item>
+        <item name="chipCheckedText">@color/md_theme_inverseOnSurface</item>
+        <item name="chipCheckedStroke">@color/md_theme_inverseSurface</item>
     </style>
 </resources>
