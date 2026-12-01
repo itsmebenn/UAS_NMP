@@ -72,7 +72,13 @@ class DeleteCollectionFragment : DialogFragment() {
                     Log.d("apiresult", it)
                     val obj = JSONObject(it)
                     if (obj.getString("status") == "SUCCESS") {
-                        (parentFragment as? ShelfFragment)?.loadCollections()
+                        if (parentFragment is ShelfFragment) {
+                            (parentFragment as ShelfFragment).loadCollections()
+                        }
+                        val hostActivity = activity
+                        if (hostActivity is CollectionDetailActivity) {
+                            hostActivity.finish()
+                        }
                         dismiss()
                     }
                     else if (obj.getString("status") == "ERROR") {

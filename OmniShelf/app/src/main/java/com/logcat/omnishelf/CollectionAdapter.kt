@@ -1,5 +1,6 @@
 package com.logcat.omnishelf
 
+import android.content.Intent
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -65,6 +66,20 @@ class CollectionAdapter(val collections: ArrayList<Collection>, private val frag
             val builder = Picasso.Builder(holder.itemView.context)
             builder.listener { picasso, uri, exception -> exception.printStackTrace() }
             Picasso.get().load(url).into(holder.binding.imgThumbnail)
+
+            // handle item click -> menuju halaman detail collection
+            collectionConstraintLayout.setOnClickListener {
+                val context = holder.itemView.context
+                val intent = Intent(context, CollectionDetailActivity::class.java)
+                var defaultCollectionByStatus = "-"
+                if (collection.name == "wishlist" || collection.name == "in_progress" || collection.name == "finished") {
+                    defaultCollectionByStatus = collection.name
+                }
+                intent.putExtra("collection_id", collection.id)
+                intent.putExtra("status", defaultCollectionByStatus)
+                context.startActivity(intent)
+                //Toast.makeText(context, "TEST SUCCESS CLICK", Toast.LENGTH_SHORT).show()
+            }
 
             // invisible spinner for more button
             // jika collection wishlist/in progress/finished, jangan tampilkan opsi Delete karena merupakan collection default (tidak bisa diedit)

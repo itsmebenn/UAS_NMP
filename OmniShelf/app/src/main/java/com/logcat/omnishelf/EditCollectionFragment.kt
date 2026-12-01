@@ -125,7 +125,13 @@ class EditCollectionFragment : DialogFragment() {
                         Log.d("apiresult", it)
                         val obj = JSONObject(it)
                         if (obj.getString("status") == "SUCCESS") {
-                            (parentFragment as? ShelfFragment)?.loadCollections()
+                            if (parentFragment is ShelfFragment) {
+                                (parentFragment as ShelfFragment).loadCollections()
+                            }
+                            val hostActivity = activity
+                            if (hostActivity is CollectionDetailActivity) {
+                                hostActivity.loadCollectionDetail()
+                            }
                             dismiss()
                         }
                         else if (obj.getString("status") == "ERROR") {
@@ -147,7 +153,7 @@ class EditCollectionFragment : DialogFragment() {
         else if (status == "-") {
             // isi data saat ini
             var q = Volley.newRequestQueue(activity)
-            var url = "http://70.153.25.84/omnishelf/get_collection.php?id=$collectionId&viewer_id=$userId&show_extended=true"
+            var url = "http://70.153.25.84/omnishelf/get_collection.php?id=$collectionId&user_id=$userId&viewer_id=$userId&show_extended=true"
             var stringRequest = StringRequest(
                 Request.Method.GET,
                 url,
@@ -207,7 +213,13 @@ class EditCollectionFragment : DialogFragment() {
                             Log.d("apiresult", it)
                             val obj = JSONObject(it)
                             if (obj.getString("status") == "SUCCESS") {
-                                (parentFragment as? ShelfFragment)?.loadCollections()
+                                if (parentFragment is ShelfFragment) {
+                                    (parentFragment as ShelfFragment).loadCollections()
+                                }
+                                val hostActivity = activity
+                                if (hostActivity is CollectionDetailActivity) {
+                                    hostActivity.loadCollectionDetail()
+                                }
                                 dismiss()
                             }
                             else if (obj.getString("status") == "ERROR") {
