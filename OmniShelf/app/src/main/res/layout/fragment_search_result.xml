@@ -94,7 +94,7 @@
                 android:id="@+id/clYear"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/clRating">
@@ -188,6 +188,7 @@
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minWidth="72dip"
+                        android:minHeight="44dip"
                         android:padding="8dp"
                         android:text="Reset" />
 
@@ -217,8 +218,6 @@
                 android:id="@+id/cLType"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:paddingBottom="12dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/cLSortBy">
@@ -295,6 +294,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/cLType">
 
+                <!-- Header Genre (Genre + Tombol Select) -->
                 <LinearLayout
                     android:id="@+id/linearLayoutGenreHeader"
                     android:layout_width="match_parent"
@@ -320,30 +320,50 @@
                         style="@style/TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:includeFontPadding="false"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="4dp"
+                        android:minWidth="72dip"
+                        android:minHeight="44dip"
                         android:text="Select" />
-
                 </LinearLayout>
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/recGenre"
+                <!-- Container Body Genre (recGenre + txtGenreCount di sebelah kanan) -->
+                <LinearLayout
+                    android:id="@+id/linearLayoutGenreBody"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/linearLayoutGenreHeader"
-                    tools:itemCount="2"
-                    tools:listitem="@layout/chip_genre_filter" />
+                    app:layout_constraintTop_toBottomOf="@+id/linearLayoutGenreHeader">
+
+                    <!-- RecyclerView mengambil sisa ruang di sebelah kiri (layout_weight=1) -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/recGenre"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        tools:itemCount="3"
+                        tools:listitem="@layout/chip_genre_filter" />
+
+                    <!-- Teks Jumlah Sisa Genre Duduk Rapi di Sebelah Kanan -->
+                    <TextView
+                        android:id="@+id/txtGenreCount"
+                        style="@style/BodySmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_vertical"
+                        android:includeFontPadding="false"
+                        android:text="+77 more" />
+
+                </LinearLayout>
+
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <Button
                 android:id="@+id/btnApply"
+                style="@style/FilledButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

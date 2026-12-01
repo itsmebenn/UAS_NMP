@@ -40,6 +40,7 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.29 Sinkronisasi Item Collection (`update_collection_item.php`)](#429-sinkronisasi-item-collection-update_collection_itemphp)
    - [4.30 Ringkasan Finished & Genre Shelf (`get_summary.php`)](#430-ringkasan-finished--genre-shelf-get_summaryphp)
    - [4.31 Ambil Rentang Tahun Rilis Media (`get_year_range.php`)](#431-ambil-rentang-tahun-rilis-media-get_year_rangephp)
+   - [4.32 Update Visibilitas Shelf User (`update_shelf_visibility.php`)](#432-update-visibilitas-shelf-user-update_shelf_visibilityphp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -113,7 +114,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 3 | `get_profile.php` | `GET` / `POST` | Profil publik user (tanpa `email`/`created_at`) + jumlah followers, review, & collection public | *(opsional)* `id` (`user_id`), `username`, `search`, `limit` |
 | 4 | `get_followers.php` | `GET` / `POST` | Daftar followers / following user | *(opsional)* `id_user`, `type` (`followers`/`following`), `limit` |
 | 5 | `get_genre.php` | `GET` / `POST` | Daftar seluruh genre, genre milik media, atau genre sesuai tipe media | *(opsional)* `id`, `id_media`, `type`/`category` (multi), `sort_by`, `direction`, `limit` |
-| 6 | `get_media.php` | `GET` / `POST` | Katalog media ringkas (`show_extended=false`) atau detail lengkap + data personal user (`show_extended=true`) | *(opsional)* `id`, `type`/`category` (multi), `genre_id`/`genre_ids` (multi), `search`, `release_year`, `future` (`true`/`false`), `special` (`top_rated`/`trending`), `avg_rating`, `sort_by`, `direction`, `limit`, `user_id`, `show_extended` (default `false`) |
+| 6 | `get_media.php` | `GET` / `POST` | Katalog media ringkas (`show_extended=false`) atau detail lengkap + data personal user (`show_extended=true`) | *(opsional)* `id`, `type`/`category` (multi), `genre_id`/`genre_ids` (multi), `search`, `release_year`, `year_min`, `year_max`, `future` (`true`/`false`), `special` (`top_rated`/`trending`), `avg_rating`, `sort_by`, `direction`, `limit`, `user_id`, `show_extended` (default `false`) |
 | 8 | `get_reviews.php` | `GET` / `POST` | Daftar review beserta info user & media | *(opsional)* `id_media`, `id_user`, `limit` |
 | 9 | `add_reviews.php` | `POST` | Menambahkan review baru + sinkronisasi rating media | `id_user` (`user_id`), `id_media` (`media_id`), `rating` (1–5), *(opsional)* `comment` |
 | 10 | `update_reviews.php` | `POST` | Mengubah rating/komentar review + sinkronisasi rating media | `id` atau (`id_user` + `id_media`), serta `rating` (1–5) dan/atau `comment` |
@@ -138,6 +139,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 29 | `update_collection_item.php` | `POST` | Menyinkronkan keanggotaan 1 media pada koleksi milik user (pola checkbox + submit: tambah baru, hapus yang di-uncheck, biarkan yang tetap) | `user_id`, `media_id`, *(opsional/bisa kosong)* `collection_id` (tunggal/CSV/JSON array/array POST) |
 | 30 | `get_summary.php` | `GET` / `POST` | Ringkasan total media `finished` di shelf user beserta rincian jumlah per genre sesuai periode | `user_id` (`id_user`), *(opsional)* `period`/`filter` (`this_week`, `this_month`, `this_year`, `all_time`), `type`/`category`, `limit` |
 | 31 | `get_year_range.php` | `GET` / `POST` | Mengambil tahun rilis paling tua (`min_year`) dan paling baru (`max_year`) dari tabel `media_items` | *(opsional)* `type`/`category` (multi), `future` (`true`/`false`) |
+| 32 | `update_shelf_visibility.php` | `POST` | Mengubah visibilitas shelf user (`show_wishlist`, `show_in_progress`, `show_finished`/`show_completed`) | `user_id`, *(min. 1)* `show_wishlist`, `show_in_progress`, `show_finished` (`show_completed`) atau `status` + `visibility` |
 
 ---
 
@@ -559,6 +561,7 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
    - **Multiple genre (`genre_id` atau `genre_ids`)**: Memecah string dipisah koma (misal `1,2,3`) maupun array (`genre_id[]=1&genre_id[]=2`), memfilter dengan `EXISTS (SELECT 1 FROM genres_media gm WHERE gm.media_items_id = m.id AND gm.genre_id IN (?, ...))` sehingga tidak menghasilkan duplikasi baris.
    - Jika `search` dikirim, mencocokkan `%search%` pada kolom `m.title` maupun `m.creator`.
    - Jika `release_year` dikirim (> 0), memfilter media yang rilis tepat pada tahun tersebut (`m.release_year = ?`).
+   - Jika `year_min` (alias `min_year`) dan/atau `year_max` (alias `max_year`) dikirim (> 0), memfilter rentang tahun rilis (`m.release_year >= ?` dan/atau `m.release_year <= ?`).
    - Jika `future` dikirim:
      - `future=true` / `1`: hanya mengambil media yang belum rilis (`m.release_year > tahun saat ini`).
      - `future=false` / `0`: hanya mengambil media yang sudah rilis (`m.release_year <= tahun saat ini`).
@@ -586,7 +589,9 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
 | `type` / `category` | string / array | Tidak | Filter satu atau beberapa kategori (`movie`, `book`, `music`, `game`), dipisah koma (`movie,game`) atau array (`type[]=movie&type[]=game`) |
 | `genre_id` / `genre_ids` | string / array | Tidak | Filter satu atau beberapa ID genre, dipisah koma (`1,2,3`) atau array (`genre_id[]=1&genre_id[]=2`) |
 | `search` | string | Tidak | Pencarian kata kunci pada `title` atau `creator` |
-| `release_year` | int | Tidak | Filter berdasarkan tahun rilis (`m.release_year = ?`) |
+| `release_year` | int | Tidak | Filter berdasarkan tahun rilis persis (`m.release_year = ?`) |
+| `year_min` / `min_year` | int | Tidak | Filter batas bawah tahun rilis (`m.release_year >= ?`) |
+| `year_max` / `max_year` | int | Tidak | Filter batas atas tahun rilis (`m.release_year <= ?`) |
 | `future` | boolean | Tidak | `true`/`1` untuk hanya media belum rilis (`m.release_year > tahun saat ini`); `false`/`0` untuk hanya media sudah rilis (`m.release_year <= tahun saat ini`); kosongkan untuk semua |
 | `special` | string | Tidak | Mode khusus: `top_rated` (rating tertinggi, `rating_count > 0`) atau `trending` (paling banyak disimpan ke wishlist / collection seluruh pengguna). Dapat digabung dengan semua parameter lain |
 | `avg_rating` | float | Tidak | Filter rating rata-rata minimal (`m.avg_rating >= ?`), misal `4` atau `4.5` |
@@ -621,6 +626,9 @@ curl "{BASE_URL}/get_media.php?special=trending&limit=10"
 
 # Trending media upcoming (kombinasi special + future + type)
 curl "{BASE_URL}/get_media.php?special=trending&future=true&type=movie,game"
+
+# Filter rentang tahun rilis (2015–2024)
+curl "{BASE_URL}/get_media.php?year_min=2015&year_max=2024&sort_by=year&direction=descending"
 ```
 
 #### Output yang Dihasilkan
@@ -2671,6 +2679,82 @@ curl "{BASE_URL}/get_year_range.php?type=movie,game&future=false"
 | `data` | object | Rentang tahun rilis media |
 | `data.min_year` | int | Tahun rilis paling tua |
 | `data.max_year` | int | Tahun rilis paling baru |
+
+---
+
+### 4.32 Update Visibilitas Shelf User (`update_shelf_visibility.php`)
+
+- **File**: `ws/update_shelf_visibility.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `user_id` (alias `id_user` / `id`) dan minimal 1 pengaturan visibilitas.
+2. Mendukung 2 cara pengiriman parameter:
+   - **Per-flag**: `show_wishlist`, `show_in_progress`, dan/atau `show_finished` (alias `show_completed` — memetakan ke kolom DB `users.show_completed`).
+   - **Per-status**: `status` (`wishlist`, `in_progress`, `finished`/`completed`) + `visibility` (`public`/`private`/`true`/`false`/`1`/`0`).
+3. Nilai setiap flag menerima `true`/`1`/`public` (= `1`) dan `false`/`0`/`private` (= `0`). Flag yang tidak dikirim tetap mempertahankan nilai sebelumnya di tabel `users`.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` / `id` | int | Ya | ID user pemilik shelf |
+| `show_wishlist` | boolean / string | Opsional* | `true`/`1`/`public` atau `false`/`0`/`private` |
+| `show_in_progress` | boolean / string | Opsional* | `true`/`1`/`public` atau `false`/`0`/`private` |
+| `show_finished` / `show_completed` | boolean / string | Opsional* | `true`/`1`/`public` atau `false`/`0`/`private` (menyimpan ke kolom `users.show_completed`) |
+| `status` + `visibility` | string | Opsional* | Alternatif untuk mengubah 1 status sekaligus (`status`: `wishlist`/`in_progress`/`finished`, `visibility`: `public`/`private`/`true`/`false`) |
+
+> *Minimal salah satu flag (`show_wishlist`, `show_in_progress`, `show_finished`/`show_completed`) atau pasangan `status` + `visibility` wajib dikirim.
+
+#### Cara Penggunaan
+```bash
+# Ubah 1 atau beberapa flag sekaligus
+curl -X POST "{BASE_URL}/update_shelf_visibility.php" \
+  -d "user_id=1" \
+  -d "show_wishlist=true" \
+  -d "show_in_progress=false" \
+  -d "show_finished=true"
+
+# Atau ubah 1 status shelf tertentu dengan status + visibility
+curl -X POST "{BASE_URL}/update_shelf_visibility.php" \
+  -d "user_id=1" \
+  -d "status=finished" \
+  -d "visibility=private"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "message": "Shelf visibility updated",
+    "data": {
+      "user_id": 1,
+      "show_wishlist": true,
+      "show_in_progress": false,
+      "show_completed": true,
+      "show_finished": true
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id is required" }
+  { "status": "ERROR", "message": "At least one of show_wishlist, show_in_progress, show_finished (or status + visibility) is required" }
+  { "status": "ERROR", "message": "Invalid show_finished. Allowed values: true, false, 1, 0, public, private" }
+  { "status": "ERROR", "message": "User not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Shelf visibility updated"`) |
+| `data` | object | Status visibilitas shelf terbaru milik user |
+| `data.user_id` | int | ID user |
+| `data.show_wishlist` | boolean | Visibilitas shelf `wishlist` (`true` = public, `false` = private) |
+| `data.show_in_progress` | boolean | Visibilitas shelf `in_progress` |
+| `data.show_completed` | boolean | Visibilitas shelf `finished` (sesuai nama kolom DB `show_completed`) |
+| `data.show_finished` | boolean | Alias dari `show_completed` |
 
 ---
 

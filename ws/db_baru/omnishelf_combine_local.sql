@@ -13186,7 +13186,7 @@ INSERT INTO activities (user_id, media_id, action_type, review_id, created_at) V
 -- ==========================================
 
 INSERT INTO curated_lists (id, title, description, media_type, sort_order) VALUES
-    (1, 'New Releases 2025–2026', 'Pilihan film, buku, lagu, dan game rilisan terbaru paling ramai dibicarakan sepanjang 2025–2026.', 'all', 1),
+    (1, '2025–2026 Releases', 'Pilihan film, buku, lagu, dan game rilisan terbaru paling ramai dibicarakan sepanjang 2025–2026.', 'all', 1),
     (2, 'Cyberpunk & Sci-Fi Essentials', 'Karya lintas media bertema masa depan, distopia, dan teknologi yang wajib masuk daftar kamu.', 'all', 2),
     (3, 'Mind-Bending Cinema', 'Film dengan plot twist berlapis, konsep unik, dan sinematografi kelas dunia.', 'movie', 3),
     (4, 'Animated & Family Gems', 'Film animasi hangat penuh imajinasi yang cocok dinikmati segala usia.', 'movie', 4),

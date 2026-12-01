@@ -4,18 +4,25 @@ import android.content.Intent
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.os.Bundle
+import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.android.volley.Request
+import com.android.volley.toolbox.StringRequest
+import com.android.volley.toolbox.Volley
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.logcat.omnishelf.databinding.FragmentSearchBinding
 import com.squareup.picasso.Picasso
+import org.json.JSONObject
 
 class SearchFragment : Fragment() {
-    // TODO: Rename and change types of parameters
-    private var param1: String? = null
-    private var param2: String? = null
+    var curatedList: ArrayList<CuratedList> = ArrayList<CuratedList>()
+    var genreList: ArrayList<Genre> = ArrayList<Genre>()
     private lateinit var binding: FragmentSearchBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,16 +40,75 @@ class SearchFragment : Fragment() {
         return binding.root
     }
 
+    fun getCuratedList(){
+        val q = Volley.newRequestQueue(requireContext())
+        val url = "http://70.153.25.84/omnishelf/get_curated_list.php"
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            {
+                Log.d("apiresult", it)
+                val obj = JSONObject(it)
+                if (obj.getString("status") == "SUCCESS") {
+                    //berhasil
+                    val data = obj.getJSONArray("data")
+                    //proses gson
+                    val sType = object : TypeToken<List<CuratedList>>() { }.type
+                    curatedList = Gson().fromJson(data.toString(), sType) as
+                            ArrayList<CuratedList>
+                    val lm = LinearLayoutManager(requireContext(), LinearLayoutManager.VERTICAL, false)
+                    binding.recFeaturedList.layoutManager = lm
+                    binding.recFeaturedList.setHasFixedSize(true)
+                    binding.recFeaturedList.adapter = ListItemAdapter("curatedList", curatedList)
+                    Log.d("apiresult", curatedList.toString())
+                } else {
+                    Log.d("apiresult", "failed")
+                    // Trigger error
+                }
+            },
+            {
+                Log.d("apiresult", it.message.toString())
+            }
+        )
+        q.add(stringRequest)
+    }
+
+    fun getGenreList(){
+        // get all genre from db
+        val q = Volley.newRequestQueue(requireContext())
+        val url = "http://70.153.25.84/omnishelf/get_genre.php?limit=4"
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            { response ->
+
+                try {
+                    val obj = JSONObject(response)
+                    if (obj.getString("status") == "SUCCESS") {
+
+                        val data = obj.getJSONArray("data")
+                        val sType = object : TypeToken<ArrayList<Genre>>() {}.type
+                        genreList = Gson().fromJson(data.toString(), sType) as ArrayList<Genre>
+
+                        binding.recGenre.layoutManager = GridLayoutManager(requireContext(),2)
+                        binding.recGenre.setHasFixedSize(true) // untuk tinggi kartunya yang sama semua. aktifkan biar performanya lebih bagus
+                        binding.recGenre.adapter = CardSearchGenreAdapter(genreList)
+
+                    } else {
+
+                    }
+                } catch (e: Exception) {
+
+                }
+            },
+            { error ->
+                Log.d("apiresult", error.message.toString())
+
+            }
+        )
+        q.add(stringRequest)
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-         
-        val curatedLists = arrayListOf(
-            "New Releases",
-            "Children Books",
-            "Japanese Literature",
-            "Top Rated",
-            "Most Wishlisted"
-        )
 
         Picasso.get().load(R.drawable.book).fit().into(binding.imgBook)
         Picasso.get().load(R.drawable.game).fit().into(binding.imgGame)
@@ -63,10 +129,8 @@ class SearchFragment : Fragment() {
         binding.imgBook.colorFilter = cf
         binding.imgMusic.colorFilter = cf
 
-        binding.recFeaturedList.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = ListItemAdapter("curatedList", curatedLists = curatedLists)
-        }
+        getCuratedList()
+        getGenreList()
 
         binding.btnAllGenres.setOnClickListener {
             val intent = Intent(it.context, ListDisplayActivity::class.java)

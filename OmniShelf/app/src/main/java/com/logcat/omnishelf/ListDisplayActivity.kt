@@ -31,6 +31,9 @@ class ListDisplayActivity : AppCompatActivity() {
                 when (jenis){
                     "genre" -> supportActionBar?.title = "All Genres"
                     "book" -> supportActionBar?.title = "All Books"
+                    "game" -> supportActionBar?.title = "All Games"
+                    "movie" -> supportActionBar?.title = "All Movies"
+                    "music" -> supportActionBar?.title = "All Musics"
                 }
             } else {
                 supportActionBar?.title = ""
@@ -65,7 +68,6 @@ class ListDisplayActivity : AppCompatActivity() {
                             binding.recDisplay.layoutManager = LinearLayoutManager(this)
                             binding.recDisplay.setHasFixedSize(true) // untuk tinggi kartunya yang sama semua. aktifkan biar performanya lebih bagus
                             binding.recDisplay.adapter = ListItemAdapter("genre", genres = genreList)
-
 
                             binding.txtJenis.setText("All Genres")
 
@@ -224,6 +226,85 @@ class ListDisplayActivity : AppCompatActivity() {
 
 
                             binding.txtJenis.setText("All Musics")
+
+                        } else {
+
+                        }
+                    } catch (e: Exception) {
+
+                    }
+                },
+                { error ->
+                    Log.d("apiresult", error.message.toString())
+
+                }
+            )
+            q.add(stringRequest)
+        } else if (jenis == "curatedList"){
+            var objCurList: CuratedList
+            val curListId = intent.getIntExtra("curListId", -1)
+
+            // get all genre from db
+            val q = Volley.newRequestQueue(this)
+            val url = "http://70.153.25.84/omnishelf/get_curated_list.php?id=$curListId&show_extended=true&list_sort_by=title"
+            val stringRequest = StringRequest(
+                Request.Method.GET, url,
+                { response ->
+                    try {
+                        val obj = JSONObject(response)
+                        if (obj.getString("status") == "SUCCESS") {
+
+                            val data = obj.getJSONArray("data").getJSONObject(0)
+                            val sType = object : TypeToken<CuratedList>() {}.type
+                            objCurList = Gson().fromJson(data.toString(), sType) as CuratedList
+
+                            binding.recDisplay.layoutManager = GridLayoutManager(this, 3)
+                            binding.recDisplay.setHasFixedSize(true) // untuk tinggi kartunya yang sama semua. aktifkan biar performanya lebih bagus
+                            binding.recDisplay.adapter = MediaAdapter(objCurList.items ?: ArrayList<MediaItem>())
+
+                            binding.txtJenis.setText(objCurList.title)
+                            Log.d("apiresult",objCurList.toString())
+
+                        } else {
+
+                        }
+                    } catch (e: Exception) {
+
+                    }
+                },
+                { error ->
+                    Log.d("apiresult", error.message.toString())
+
+                }
+            )
+            q.add(stringRequest)
+        } else if (jenis == "genreItems"){
+            // get all genre from db
+            val genreId = intent.getIntExtra("genreId", -1)
+            val genreName = intent.getStringExtra("genreName")
+
+            var mediaList = ArrayList<MediaItem>()
+
+
+            val q = Volley.newRequestQueue(this)
+            val url = "http://70.153.25.84/omnishelf/get_media.php?genre_id=$genreId"
+            val stringRequest = StringRequest(
+                Request.Method.GET, url,
+                { response ->
+                    try {
+                        val obj = JSONObject(response)
+                        if (obj.getString("status") == "SUCCESS") {
+
+                            val data = obj.getJSONArray("data")
+                            val sType = object : TypeToken<ArrayList<MediaItem>>() {}.type
+                            mediaList = Gson().fromJson(data.toString(), sType) as ArrayList<MediaItem>
+
+                            binding.recDisplay.layoutManager = GridLayoutManager(this, 3)
+                            binding.recDisplay.setHasFixedSize(true) // untuk tinggi kartunya yang sama semua. aktifkan biar performanya lebih bagus
+                            binding.recDisplay.adapter = MediaAdapter(mediaList)
+
+
+                            binding.txtJenis.setText(genreName)
 
                         } else {
 

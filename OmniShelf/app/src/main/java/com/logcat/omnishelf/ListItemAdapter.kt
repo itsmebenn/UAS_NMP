@@ -1,13 +1,15 @@
 package com.logcat.omnishelf
 
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
 import com.logcat.omnishelf.databinding.ListItemBinding
 
 class ListItemAdapter(
     private val type: String,
-    private val curatedLists: ArrayList<String> = ArrayList<String>(),
+    private val curatedLists: ArrayList<CuratedList> = ArrayList<CuratedList>(),
     private val genres: ArrayList<Genre> = ArrayList<Genre>()
 
     ) : RecyclerView.Adapter<ListItemAdapter.ListViewHolder>() {
@@ -26,14 +28,25 @@ class ListItemAdapter(
 
     override fun onBindViewHolder(holder: ListViewHolder, position: Int) {
         if (type == "curatedList"){
-            val title = curatedLists[position]
-            holder.binding.txtTitle.setText(title)
-            holder.binding.txtTitle.setOnClickListener {
-
+            val selectedCurList = curatedLists[position]
+            holder.binding.txtTitle.text = selectedCurList.title
+            holder.binding.cardViewMenu.setOnClickListener {
+                val intent = Intent(it.context, ListDisplayActivity::class.java)
+                intent.putExtra("displayType", "curatedList")
+                intent.putExtra("curListId", selectedCurList.id)
+                it.context.startActivity(intent)
             }
         } else if (type == "genre"){
             val title = genres[position].name
             holder.binding.txtTitle.setText(title)
+
+            holder.binding.cardViewMenu.setOnClickListener {
+                val intent = Intent(it.context, ListDisplayActivity::class.java)
+                intent.putExtra("displayType", "genreItems")
+                intent.putExtra("genreId", genres[position].id)
+                intent.putExtra("genreName", genres[position].name)
+                it.context.startActivity(intent)
+            }
         }
     }
 

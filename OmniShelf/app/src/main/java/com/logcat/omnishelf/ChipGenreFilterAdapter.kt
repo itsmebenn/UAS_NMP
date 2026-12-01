@@ -32,14 +32,14 @@ class ChipGenreFilterAdapter(
         val item = listGenre[position]
 
         with(holder.binding.checkBoxGenre) {
-//            setOnCheckedChangeListener(null)
-//            text = item.name
-//            isChecked = item.isSelected
-//
-//            setOnCheckedChangeListener { _, isChecked ->
-//                item.isSelected = isChecked
-//                onItemClick?.invoke(item)
-//            }
+            setOnCheckedChangeListener(null)
+            text = item.name
+            isChecked = item.isSelected
+
+            setOnCheckedChangeListener { _, isChecked ->
+                item.isSelected = isChecked
+                onItemClick?.invoke(item)
+            }
         }
     }
 

@@ -19,6 +19,7 @@ import com.android.volley.Request
 import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
+import com.google.android.material.button.MaterialButton
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.logcat.omnishelf.databinding.FragmentSearchResultBinding
@@ -43,6 +44,8 @@ class FragmentSearchResult : Fragment() {
     var rating = "any"
     var selectedMinYear = 0
     var selectedMaxYear = 0
+
+    val MAX_DISPLAY = 2
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,42 +107,62 @@ class FragmentSearchResult : Fragment() {
     }
 
     private fun getAPI(){
-        val q = Volley.newRequestQueue(requireContext())
-        val url = "http://70.153.25.84/omnishelf/get_media.php"
-        val stringRequest = object : StringRequest(
-            Method.POST, url,
-            Response.Listener{
-                Log.d("apiresult", it)
-                val obj = JSONObject(it)
-                if (obj.getString("status") == "SUCCESS") {
-                    // login berhasil
-
-                    Log.d("apiresult", "success: " + obj.toString())
-//                            Log.d("apiresult", obj.getJSONObject("data").toString())
-
-
-
-                } else {
-                    Log.d("apiresult", "failed")
-                    // Trigger error
-
+        mediaSearchResult.clear()
+        if (binding.editTextSearch.text.toString() != ""){
+            val q = Volley.newRequestQueue(requireContext())
+            val url = "http://70.153.25.84/omnishelf/get_media.php"
+            val stringRequest = object : StringRequest(
+                Method.POST, url,
+                Response.Listener{
+                    Log.d("apiresult", it)
+                    val obj = JSONObject(it)
+                    if (obj.getString("status") == "SUCCESS") {
+                        binding.txtSearchLabel.visibility = View.GONE
+                        binding.constraintLayoutSearchResult.visibility = View.VISIBLE
+                        binding.txtSearchTitle.setText("Search result for \"" + binding.editTextSearch.text.toString() + "\":")
+                        //berhasil
+                        val data = obj.getJSONArray("data")
+                        //proses gson
+                        val sType = object : TypeToken<List<MediaItem>>() { }.type
+                        mediaSearchResult = Gson().fromJson(data.toString(), sType) as
+                                ArrayList<MediaItem>
+                        Log.d("apiresult", mediaSearchResult.toString())
+                        setupMediaList()
+                    } else {
+                        if (obj.getString("message") == "No data found") {
+                            binding.txtSearchLabel.text = "No media found."
+                            binding.txtSearchLabel.visibility = View.VISIBLE
+                            binding.constraintLayoutSearchResult.visibility = View.GONE
+                        }
+                    }
+                },
+                Response.ErrorListener {
+                    Log.d("apiresult", it.message.toString())
                 }
-            },
-            Response.ErrorListener {
-                Log.d("apiresult", it.message.toString())
+            ){
+                override fun getParams() = hashMapOf(
+                    "search" to binding.editTextSearch.text.toString(),
+                    "year_min" to selectedMinYear.toString(),
+                    "year_max" to selectedMaxYear.toString(),
+                    "type" to types.joinToString(","),
+                    "sort_by" to sortByType,
+                    "direction" to sortDirection,
+                    "show_extended" to "false",
+                    "avg_rating" to rating,
+                    "genre_id" to selectedGenres.joinToString(",") { it.id.toString() }
+                )
             }
-        ){
-            override fun getParams() = hashMapOf(
-                "search" to binding.editTextSearch.text.toString(),
-                "type" to types.joinToString(","),
-                "sort_by" to sortByType,
-                "direction" to sortDirection,
-                "show_extended" to "false",
-                "avg_rating" to rating,
-                "genre" to ""
-            )
+            var debug = "search:${binding.editTextSearch.text.toString()}\n year_min:${selectedMinYear.toString()}\n " +
+                    "year_max:${selectedMaxYear.toString()}\n type:${types.joinToString(",")}\n " +
+                    "sort_by:${sortByType}\n direction:${sortDirection}\n show_extended:false, avg_rating:${rating}\n " +
+                    "genre_id:${selectedGenres.joinToString(",") { it.id.toString() }}"
+            Log.d("apiresult", debug)
+            q.add(stringRequest)
+        } else {
+            binding.txtSearchLabel.visibility = View.VISIBLE
+            binding.constraintLayoutSearchResult.visibility = View.GONE
+            binding.txtSearchLabel.text = "Find media you like"
         }
-        q.add(stringRequest)
     }
 
     override fun onCreateView(
@@ -154,6 +177,10 @@ class FragmentSearchResult : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         getGenre()
+
+        binding.main.setOnClickListener {
+            hideKeyboard()
+        }
 
         binding.checkBoxBook.setOnCheckedChangeListener { button, bool ->
             val density = button.resources.displayMetrics.density
@@ -242,16 +269,16 @@ class FragmentSearchResult : Fragment() {
         binding.checkBoxMusic.setOnCheckedChangeListener { button, bool ->
             val density = button.resources.displayMetrics.density
             if (bool) {
-//                button.setCompoundDrawablesRelativeWithIntrinsicBounds(
-//                    R.drawable.ic_chip_check_16, 0, 0, 0
-//                )
-//                button.compoundDrawablePadding = (6 * density).toInt()
-//                button.setPaddingRelative(
-//                    (10 * density).toInt(),
-//                    button.paddingTop,
-//                    button.paddingEnd,
-//                    button.paddingBottom
-//                )
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    R.drawable.ic_chip_check_16, 0, 0, 0
+                )
+                button.compoundDrawablePadding = (6 * density).toInt()
+                button.setPaddingRelative(
+                    (10 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
                 if (!types.contains("music")) {
                     types.add("music")
                 }
@@ -276,6 +303,7 @@ class FragmentSearchResult : Fragment() {
 
         if (openFilter == 1) {
             binding.cardLayoutFilter.visibility = View.VISIBLE
+            (binding.btnFilter as MaterialButton).setIconResource(R.drawable.baseline_close_24)
             filterBoxState = true
         } else {
             binding.cardLayoutFilter.visibility = View.GONE
@@ -291,12 +319,35 @@ class FragmentSearchResult : Fragment() {
 
         binding.constraintLayoutSearchResult.visibility = View.GONE
 
+        // Listener Callback saat Dialog Select Genre Mengembalikan Data (OK ditekan)
+        childFragmentManager.setFragmentResultListener("genre_selection_req", viewLifecycleOwner) { _, bundle ->
+            val resultJson = bundle.getString("selected_genres_json")
+            if (resultJson != null) {
+                val sType = object : TypeToken<ArrayList<Genre>>() {}.type
+                allGenres = Gson().fromJson(resultJson, sType)
+                // Filter ulang yang terseleksi
+                selectedGenres.clear()
+                allGenres.filterTo(selectedGenres) { it.isSelected }
+
+                updateGenreUI() // Refresh tampilan genre 3 teratas
+            }
+        }
+
+        binding.btnSelectGenre.setOnClickListener {
+            val genresJson = Gson().toJson(allGenres)
+            val dialog = GenreSelectionDialogFragment.newInstance(genresJson)
+            dialog.show(childFragmentManager, "GenreSelectionDialog")
+        }
+
         binding.btnFilter.setOnClickListener {
+            hideKeyboard()
             if (filterBoxState) {
                 binding.cardLayoutFilter.visibility = View.GONE
+                (binding.btnFilter as MaterialButton).setIconResource(R.drawable.filter) // ganti nama ikon filtermu
                 filterBoxState = false
             } else {
                 binding.cardLayoutFilter.visibility = View.VISIBLE
+                (binding.btnFilter as MaterialButton).setIconResource(R.drawable.baseline_close_24)
                 filterBoxState = true
             }
         }
@@ -327,7 +378,7 @@ class FragmentSearchResult : Fragment() {
                 when (position){
                     0 -> sortByType = "title"
                     1 -> sortByType = "year"
-                    2 -> sortByType = "rating"
+                    2 -> sortByType = "avg_rating"
                 }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) { }
@@ -377,7 +428,20 @@ class FragmentSearchResult : Fragment() {
             binding.checkBoxBook.isChecked = false
             binding.checkBoxMovie.isChecked = false
             binding.checkBoxMusic.isChecked = false
+            selectedGenres.clear()
+            updateGenreUI()
             setupYearSlider(tahunMin, tahunMax, tahunMin, tahunMax)
+        }
+
+        binding.btnApply.setOnClickListener {
+            // 4. Mengambil nilai saat tombol Apply diklik
+            selectedMinYear = binding.sliderYear.values[0].toInt()
+            selectedMaxYear = binding.sliderYear.values[1].toInt()
+            if (!binding.editTextSearch.text.toString().isBlank()){
+                getAPI()
+            }
+            binding.cardLayoutFilter.visibility = View.GONE
+            filterBoxState = false
         }
 
         binding.editTextSearch.addTextChangedListener(object: TextWatcher {
@@ -388,45 +452,12 @@ class FragmentSearchResult : Fragment() {
             }
 
             override fun afterTextChanged(s: Editable?) {
-                if (s.toString().isNotEmpty()){
-                    binding.txtSearchLabel.visibility = View.GONE
-                    binding.constraintLayoutSearchResult.visibility = View.VISIBLE
-
-                    binding.txtSearchTitle.setText("Search result for \"" + s.toString() + "\":")
-                    mediaSearchResult.clear()
-                    // query in here
-                    val q = Volley.newRequestQueue(requireContext())
-                    val url = "http://70.153.25.84/omnishelf/get_media.php?sort_by=title&show_extended=false&search=${binding.editTextSearch.text.toString()}"
-                    val stringRequest = StringRequest(
-                        Request.Method.GET, url,
-                        {
-                            Log.d("apiresult", it)
-                            val obj = JSONObject(it)
-                            if (obj.getString("status") == "SUCCESS") {
-                                //berhasil
-                                val data = obj.getJSONArray("data")
-                                //proses gson
-                                val sType = object : TypeToken<List<MediaItem>>() { }.type
-                                mediaSearchResult = Gson().fromJson(data.toString(), sType) as
-                                        ArrayList<MediaItem>
-                                Log.d("apiresult", mediaSearchResult.toString())
-                                setupMovieList()
-                            } else {
-                                if (obj.getString("message") == "No data found") {
-                                    binding.txtSearchLabel.text = "No media found."
-                                    binding.txtSearchLabel.visibility = View.VISIBLE
-                                    binding.constraintLayoutSearchResult.visibility = View.GONE
-                                }
-                            }
-                        },
-                        {
-                            Log.d("apiresult", it.message.toString())
-                        }
-                    )
-                    q.add(stringRequest)
+                if (binding.editTextSearch.text.toString() != ""){
+                    getAPI()
                 } else {
                     binding.txtSearchLabel.visibility = View.VISIBLE
                     binding.constraintLayoutSearchResult.visibility = View.GONE
+                    binding.txtSearchLabel.text = "Find media you like"
                 }
             }
         })
@@ -435,14 +466,15 @@ class FragmentSearchResult : Fragment() {
             if(keyCode == KeyEvent.KEYCODE_ENTER) {
                 hideKeyboard()
                 binding.editTextSearch.clearFocus()
+                return@setOnKeyListener true
             }
             // fix the backspace bug
-            if (keyCode == KeyEvent.KEYCODE_DEL) {
-                binding.editTextSearch.setText(binding.editTextSearch.text.toString().dropLast(1))
-                binding.editTextSearch.setSelection(binding.editTextSearch.text?.length ?: 0)
-            }
+//            if (keyCode == KeyEvent.KEYCODE_DEL) {
+//                binding.editTextSearch.setText(binding.editTextSearch.text.toString().dropLast(1))
+//                binding.editTextSearch.setSelection(binding.editTextSearch.text?.length ?: 0)
+//            }
 
-            true
+            false
         }
 
     }
@@ -456,18 +488,50 @@ class FragmentSearchResult : Fragment() {
         imm.hideSoftInputFromWindow(binding.editTextSearch.windowToken, 0)
         binding.editTextSearch.clearFocus()
     }
-    private fun setupMovieList(){
+    private fun setupMediaList(){
         val lm = LinearLayoutManager(requireContext(), LinearLayoutManager.VERTICAL, false)
         binding.recSearchResult.layoutManager = lm
         binding.recSearchResult.setHasFixedSize(true)
         binding.recSearchResult.adapter = SearchResultAdapter(mediaSearchResult)
     }
 
-    private fun setupGenreList() {
-        // hanya tampilkan 3 genre, sisanya tambahin tulisan +X more...
-        val lm = GridLayoutManager(requireContext(), 3, GridLayoutManager.VERTICAL, false)
+    private fun updateGenreUI() {
+        val displayList = ArrayList<Genre>()
+
+        // 1. Ambil yang terpilih dulu (maksimal 3)
+        for (genre in allGenres) {
+            if (selectedGenres.any { it.id == genre.id }) {
+                genre.isSelected = true
+
+                if (displayList.size < MAX_DISPLAY) {
+                    displayList.add(genre)
+                }
+            } else {
+                genre.isSelected = false
+            }
+        }
+
+        // 2. Jika belum sampai 3, tambahkan dari allGenres yang belum terpilih
+        for (genre in allGenres) {
+            if (displayList.size < MAX_DISPLAY && !genre.isSelected) {
+                displayList.add(genre)
+            }
+        }
+
+        // 3. Update Adapter dengan daftar displayList (selalu max 3)
+        val lm = GridLayoutManager(requireContext(), MAX_DISPLAY, GridLayoutManager.VERTICAL, false)
         binding.recGenre.layoutManager = lm
-        binding.recGenre.adapter = ChipGenreFilterAdapter(allGenres)
+        
+        binding.recGenre.adapter = ChipGenreFilterAdapter(displayList) { clickedGenre ->
+            if (clickedGenre.isSelected) {
+                if (!selectedGenres.any { it.id == clickedGenre.id }) {
+                    selectedGenres.add(clickedGenre)
+                }
+            } else {
+                selectedGenres.removeIf { it.id == clickedGenre.id }
+            }
+            updateGenreUI() // Refresh tampilan lagi agar 3 teratas selalu diprioritaskan
+        }
     }
 
     private fun getGenre(){
@@ -484,7 +548,9 @@ class FragmentSearchResult : Fragment() {
                         val data = obj.getJSONArray("data")
                         val sType = object : TypeToken<ArrayList<Genre>>() {}.type
                         allGenres = Gson().fromJson(data.toString(), sType) as ArrayList<Genre>
-                        setupGenreList()
+                        val genreCount = allGenres.size - 2
+                        binding.txtGenreCount.text = "+$genreCount more"
+                        updateGenreUI()
                     } else {
 
                     }

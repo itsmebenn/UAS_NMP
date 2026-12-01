@@ -5,8 +5,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="16dp"
+    android:elevation="0dp"
     app:cardBackgroundColor="@color/md_theme_surfaceContainerHighest"
-    app:cardCornerRadius="16dp">
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:cardMaxElevation="0dp">
 
     <LinearLayout
         android:id="@+id/cardViewResult"
@@ -162,10 +165,10 @@
                 android:textSize="12sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/txtCreator" />
+                app:layout_constraintTop_toBottomOf="@+id/txtDescription" />
 
             <TextView
-                android:id="@+id/txtCreator"
+                android:id="@+id/txtDescription"
                 style="@style/LabelSmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

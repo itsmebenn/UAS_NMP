@@ -63,6 +63,20 @@ try {
 
     $search = isset($_REQUEST['search']) ? trim($_REQUEST['search']) : null;
     $releaseYear = (isset($_REQUEST['release_year']) && trim($_REQUEST['release_year']) !== "") ? (int) $_REQUEST['release_year'] : null;
+
+    $yearMin = null;
+    if (isset($_REQUEST['year_min']) && trim((string) $_REQUEST['year_min']) !== "") {
+        $yearMin = (int) $_REQUEST['year_min'];
+    } elseif (isset($_REQUEST['min_year']) && trim((string) $_REQUEST['min_year']) !== "") {
+        $yearMin = (int) $_REQUEST['min_year'];
+    }
+
+    $yearMax = null;
+    if (isset($_REQUEST['year_max']) && trim((string) $_REQUEST['year_max']) !== "") {
+        $yearMax = (int) $_REQUEST['year_max'];
+    } elseif (isset($_REQUEST['max_year']) && trim((string) $_REQUEST['max_year']) !== "") {
+        $yearMax = (int) $_REQUEST['max_year'];
+    }
     $future = null;
     if (isset($_REQUEST['future']) && trim((string) $_REQUEST['future']) !== "") {
         $rawFuture = strtolower(trim((string) $_REQUEST['future']));
@@ -137,6 +151,18 @@ try {
     if ($releaseYear !== null && $releaseYear > 0) {
         $conditions[] = "m.release_year = ?";
         $params[] = $releaseYear;
+        $types .= "i";
+    }
+
+    if ($yearMin !== null && $yearMin > 0) {
+        $conditions[] = "m.release_year >= ?";
+        $params[] = $yearMin;
+        $types .= "i";
+    }
+
+    if ($yearMax !== null && $yearMax > 0) {
+        $conditions[] = "m.release_year <= ?";
+        $params[] = $yearMax;
         $types .= "i";
     }
 

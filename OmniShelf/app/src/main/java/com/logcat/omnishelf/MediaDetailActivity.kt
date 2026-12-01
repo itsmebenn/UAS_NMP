@@ -441,9 +441,11 @@ class MediaDetailActivity : AppCompatActivity() {
                         binding.btnEditReview.setText("Edit")
                         binding.btnSubmitReview.visibility = View.GONE
                         binding.textInputLayoutReview.isEnabled = false
+
                         userRating = newMedia.my_rating
                         userRatingBackup = newMedia.my_rating
                         userReviewBackup = newMedia.my_review.toString()
+
                         val stars = listOf(
                             binding.imgStar1,
                             binding.imgStar2,
@@ -458,7 +460,7 @@ class MediaDetailActivity : AppCompatActivity() {
                             4 -> binding.txtRating.text = "Good"
                             5 -> binding.txtRating.text = "Excellent"
                         }
-                        renderStars(stars, newMedia.avg_rating.toDouble())
+                        renderStars(stars, newMedia.my_rating.toDouble())
                     } else {
                         isEditingReview = true
                         binding.btnEditReview.visibility = View.GONE

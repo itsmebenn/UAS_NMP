@@ -83,8 +83,6 @@ class MainActivity : AppCompatActivity() {
                     if (!avatarUrl.isNullOrEmpty()) {
                         Picasso.get()
                             .load(avatarUrl)
-                            .fit()
-                            .centerCrop()
                             .into(binding.imgProfile)
                     }
                 }
@@ -118,6 +116,7 @@ class MainActivity : AppCompatActivity() {
         //handle bottom nav ketika diklik
         binding.bottomNav.setOnItemSelectedListener { item ->
             val isSearch = item.itemId == R.id.itemSearch
+            val isExplore = item.itemId == R.id.itemExplore
 
             binding.viewPager.currentItem = when (item.itemId) {
                 R.id.itemExplore -> 0
@@ -128,6 +127,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             binding.btnSearch.visibility = if (isSearch) View.GONE else View.VISIBLE
+            binding.cardProfile.visibility = if (isExplore) View.VISIBLE else View.GONE
             binding.btnBack.visibility = View.GONE
 
             binding.txtTitle.text = if (isSearch) "Search" else "OmniShelf"
