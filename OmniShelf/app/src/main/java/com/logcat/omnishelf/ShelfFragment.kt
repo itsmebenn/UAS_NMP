@@ -44,7 +44,7 @@ class ShelfFragment : Fragment() {
     fun getSummaryData(filter:String) {
         // Ambil data summary
         var q = Volley.newRequestQueue(activity)
-        var url = "http://70.153.25.84/omnishelf//get_summary.php?user_id=$userId&period=$filter"
+        var url = "http://70.153.25.84/omnishelf/get_summary.php?user_id=$userId&period=$filter"
         var stringRequest = StringRequest(
             Request.Method.GET,
             url,
@@ -76,56 +76,7 @@ class ShelfFragment : Fragment() {
         q.add(stringRequest)
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        arguments?.let {
-        }
-
-        // ambil id user yang login saat ini
-        val context = requireContext()
-        val sharedFile = context.packageName
-        val shared: SharedPreferences = context.getSharedPreferences(sharedFile, Context.MODE_PRIVATE)
-        userId = shared.getInt("idUserLogin", -1)
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        binding = FragmentShelfBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        // default summary yg tampil: this month
-        getSummaryData("this_month")
-
-        // spinner
-        val context = requireContext()
-        val summaryFilter = arrayOf("This Month", "This Year")
-        val adapter = ArrayAdapter(context, R.layout.spinner_item, summaryFilter)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        binding.spinnerFilter.adapter = adapter
-        binding.spinnerFilter.onItemSelectedListener = object: AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?,
-                                        position: Int, id: Long) {
-                if (position == 0) {
-                    getSummaryData("this_month")
-                }
-                else if (position == 1) {
-                    getSummaryData("this_year")
-                }
-            }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) { }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-
+    fun loadCollections() {
         collections.clear()
 
         // Ambil data wishlist, in progress, finished sebagai default collection
@@ -185,6 +136,67 @@ class ShelfFragment : Fragment() {
                 Log.e("apiresult", it.message.toString())
             })
         q.add(stringRequest)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        arguments?.let {
+        }
+
+        // ambil id user yang login saat ini
+        val context = requireContext()
+        val sharedFile = context.packageName
+        val shared: SharedPreferences = context.getSharedPreferences(sharedFile, Context.MODE_PRIVATE)
+        userId = shared.getInt("idUserLogin", -1)
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        binding = FragmentShelfBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        // default summary yg tampil: this month
+        getSummaryData("this_month")
+
+        // spinner
+        val context = requireContext()
+        val summaryFilter = arrayOf("This Month", "This Year")
+        val adapter = ArrayAdapter(context, R.layout.spinner_item, summaryFilter)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        binding.spinnerFilter.adapter = adapter
+        binding.spinnerFilter.onItemSelectedListener = object: AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?,
+                                        position: Int, id: Long) {
+                if (position == 0) {
+                    getSummaryData("this_month")
+                }
+                else if (position == 1) {
+                    getSummaryData("this_year")
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) { }
+        }
+
+        // button new
+        binding.btnNewCollection.setOnClickListener {
+            var newCollectionFragment = NewCollectionFragment()
+            requireActivity().supportFragmentManager.beginTransaction().apply{
+                newCollectionFragment.show(childFragmentManager, "newCollection")
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        loadCollections()
     }
 
     companion object {
