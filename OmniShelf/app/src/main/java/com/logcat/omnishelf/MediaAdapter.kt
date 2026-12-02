@@ -28,7 +28,7 @@ class MediaAdapter(private val mediaItems: ArrayList<MediaItem>) : RecyclerView.
             .into(holder.binding.imgPoster)
         holder.binding.txtMediaTitle.setText(mediaItems[position].title)
         // handle click
-        holder.binding.imgPoster.setOnClickListener {
+        holder.binding.linearLayoutMedia.setOnClickListener {
             val intent = Intent(it.context, MediaDetailActivity::class.java)
             intent.putExtra("media_id",mediaItem.id)
             it.context.startActivity(intent)

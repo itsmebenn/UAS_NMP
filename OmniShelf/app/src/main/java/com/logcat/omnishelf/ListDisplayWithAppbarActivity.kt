@@ -75,6 +75,7 @@ class ListDisplayWithAppbarActivity : AppCompatActivity() {
                         binding.recItems.adapter = MediaAdapter(objCurList.items ?: ArrayList<MediaItem>())
 
                         title = objCurList.title
+                        binding.txtDescription.text = objCurList.description
 
                         Picasso.get().load(objCurList.items?.get(0)?.banner_url).into(binding.imgHeader)
                         val cm = ColorMatrix().apply {
@@ -132,4 +133,5 @@ class ListDisplayWithAppbarActivity : AppCompatActivity() {
         }
         return true
     }
+
 }

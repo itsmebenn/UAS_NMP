@@ -1,21 +1,15 @@
 package com.logcat.omnishelf
 
-import android.content.Context
-import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.android.volley.Request
-import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
-import com.google.android.material.tabs.TabLayoutMediator
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.logcat.omnishelf.databinding.FragmentExploreBinding
@@ -25,6 +19,8 @@ import org.json.JSONObject
 class ExploreFragment : Fragment() {
     private lateinit var binding: FragmentExploreBinding
     var newMedia: ArrayList<MediaItem> = ArrayList()
+    var trending: ArrayList<MediaItem> = ArrayList()
+    var topRated: ArrayList<MediaItem> = ArrayList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,6 +68,12 @@ class ExploreFragment : Fragment() {
             }
         }
 
+        getNewMedia()
+        getTrendingMedia()
+        getTopRated()
+    }
+
+    fun getNewMedia(){
         // mengisi data newMedia
         val q = Volley.newRequestQueue(requireContext())
         val url = "http://70.153.25.84/omnishelf/get_media.php?sort_by=year&limit=5&show_extended=false&future=false"
@@ -88,7 +90,7 @@ class ExploreFragment : Fragment() {
                     newMedia = Gson().fromJson(data.toString(), sType) as
                             ArrayList<MediaItem>
                     Log.d("apiresult", newMedia.toString())
-                    setupMovieList()
+                    setupNewMediaList()
                 } else {
                     Log.d("apiresult", "failed")
                     // Trigger error
@@ -101,11 +103,85 @@ class ExploreFragment : Fragment() {
         q.add(stringRequest)
     }
 
-    private fun setupMovieList(){
+    fun getTrendingMedia(){
+        // mengisi data newMedia
+        val q = Volley.newRequestQueue(requireContext())
+        val url = "http://70.153.25.84/omnishelf/get_media.php?limit=5&show_extended=false&special=trending"
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            {
+                Log.d("apiresult", it)
+                val obj = JSONObject(it)
+                if (obj.getString("status") == "SUCCESS") {
+                    //berhasil
+                    val data = obj.getJSONArray("data")
+                    //proses gson
+                    val sType = object : TypeToken<List<MediaItem>>() { }.type
+                    trending = Gson().fromJson(data.toString(), sType) as
+                            ArrayList<MediaItem>
+                    Log.d("apiresult", newMedia.toString())
+                    setupTrendingList()
+                } else {
+                    Log.d("apiresult", "failed")
+                    // Trigger error
+                }
+            },
+            {
+                Log.d("apiresult", it.message.toString())
+            }
+        )
+        q.add(stringRequest)
+    }
+
+    fun getTopRated(){
+        // mengisi data newMedia
+        val q = Volley.newRequestQueue(requireContext())
+        val url = "http://70.153.25.84/omnishelf/get_media.php?sort_by=avg_rating&limit=5&show_extended=false&special=top_rated"
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            {
+                Log.d("apiresult", it)
+                val obj = JSONObject(it)
+                if (obj.getString("status") == "SUCCESS") {
+                    //berhasil
+                    val data = obj.getJSONArray("data")
+                    //proses gson
+                    val sType = object : TypeToken<List<MediaItem>>() { }.type
+                    topRated = Gson().fromJson(data.toString(), sType) as
+                            ArrayList<MediaItem>
+                    Log.d("apiresult", newMedia.toString())
+                    setupTopRatedList()
+                } else {
+                    Log.d("apiresult", "failed")
+                    // Trigger error
+                }
+            },
+            {
+                Log.d("apiresult", it.message.toString())
+            }
+        )
+        q.add(stringRequest)
+    }
+
+    private fun setupNewMediaList(){
         val lm = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         binding.recMedia.layoutManager = lm
         binding.recMedia.setHasFixedSize(true)
         binding.recMedia.adapter = MediaAdapter(newMedia)
+    }
+
+    private fun setupTrendingList(){
+        val lm = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        binding.recTrending.layoutManager = lm
+        binding.recTrending.setHasFixedSize(true)
+        binding.recTrending.adapter = MediaAdapter(trending)
+    }
+
+    private fun setupTopRatedList(){
+        val lm = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        binding.recTopRated.layoutManager = lm
+        binding.recTopRated.setHasFixedSize(true)
+        binding.recTopRated.adapter = MediaAdapter(topRated)
     }
 
     companion object {

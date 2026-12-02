@@ -38,7 +38,7 @@ class FragmentSearchResult : Fragment() {
     // variabel untuk searching
     var sortByType = "title"
     var sortDirection = "descending"
-    var types = arrayListOf<String>()
+    var types = ArrayList<String>()
     var allGenres: ArrayList<Genre> = ArrayList<Genre>()
     var selectedGenres: ArrayList<Genre> = ArrayList<Genre>()
     var rating = "any"
@@ -298,10 +298,6 @@ class FragmentSearchResult : Fragment() {
             getGenre()
         }
 
-//        binding.checkBoxGame.isChecked = true
-//        binding.checkBoxBook.isChecked = true
-//        binding.checkBoxMovie.isChecked = true
-//        binding.checkBoxMusic.isChecked = true
 
         setMinMaxMediaYear()
 
@@ -340,7 +336,10 @@ class FragmentSearchResult : Fragment() {
         binding.btnSelectGenre.setOnClickListener {
             val genresJson = Gson().toJson(allGenres)
             val dialog = GenreSelectionDialogFragment.newInstance(genresJson)
-            dialog.show(childFragmentManager, "GenreSelectionDialog")
+            activity?.supportFragmentManager?.beginTransaction()?.let {
+                dialog.show(it, "SelectGenre")
+                it.addToBackStack(null)
+            }
         }
 
         binding.btnFilter.setOnClickListener {
@@ -438,7 +437,6 @@ class FragmentSearchResult : Fragment() {
         }
 
         binding.btnApply.setOnClickListener {
-            // 4. Mengambil nilai saat tombol Apply diklik
             selectedMinYear = binding.sliderYear.values[0].toInt()
             selectedMaxYear = binding.sliderYear.values[1].toInt()
             if (!binding.editTextSearch.text.toString().isBlank()){
@@ -472,11 +470,6 @@ class FragmentSearchResult : Fragment() {
                 binding.editTextSearch.clearFocus()
                 return@setOnKeyListener true
             }
-            // fix the backspace bug
-//            if (keyCode == KeyEvent.KEYCODE_DEL) {
-//                binding.editTextSearch.setText(binding.editTextSearch.text.toString().dropLast(1))
-//                binding.editTextSearch.setSelection(binding.editTextSearch.text?.length ?: 0)
-//            }
 
             false
         }
