@@ -41,6 +41,7 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.30 Ringkasan Finished & Genre Shelf (`get_summary.php`)](#430-ringkasan-finished--genre-shelf-get_summaryphp)
    - [4.31 Ambil Rentang Tahun Rilis Media (`get_year_range.php`)](#431-ambil-rentang-tahun-rilis-media-get_year_rangephp)
    - [4.32 Update Visibilitas Shelf User (`update_shelf_visibility.php`)](#432-update-visibilitas-shelf-user-update_shelf_visibilityphp)
+   - [4.33 Hapus Akun User (`delete_account.php`)](#433-hapus-akun-user-delete_accountphp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -140,6 +141,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 30 | `get_summary.php` | `GET` / `POST` | Ringkasan total media `finished` di shelf user beserta rincian jumlah per genre sesuai periode | `user_id` (`id_user`), *(opsional)* `period`/`filter` (`this_week`, `this_month`, `this_year`, `all_time`), `type`/`category`, `limit` |
 | 31 | `get_year_range.php` | `GET` / `POST` | Mengambil tahun rilis paling tua (`min_year`) dan paling baru (`max_year`) dari tabel `media_items` | *(opsional)* `type`/`category` (multi), `future` (`true`/`false`) |
 | 32 | `update_shelf_visibility.php` | `POST` | Mengubah visibilitas shelf user (`show_wishlist`, `show_in_progress`, `show_finished`/`show_completed`) | `user_id`, *(min. 1)* `show_wishlist`, `show_in_progress`, `show_finished` (`show_completed`) atau `status` + `visibility` |
+| 33 | `delete_account.php` | `POST` | Menghapus akun user beserta seluruh data terkait (cascade) & menyinkronkan ulang rating media yang pernah direview | `user_id` (atau `username`/`email`), *(opsional)* `password` |
 
 ---
 
@@ -2755,6 +2757,61 @@ curl -X POST "{BASE_URL}/update_shelf_visibility.php" \
 | `data.show_in_progress` | boolean | Visibilitas shelf `in_progress` |
 | `data.show_completed` | boolean | Visibilitas shelf `finished` (sesuai nama kolom DB `show_completed`) |
 | `data.show_finished` | boolean | Alias dari `show_completed` |
+
+---
+
+### 4.33 Hapus Akun User (`delete_account.php`)
+
+- **File**: `ws/delete_account.php`
+- **Method**: `POST` (`application/x-www-form-urlencoded`)
+
+#### Cara Kerja Kode
+1. Mencari akun target berdasarkan `user_id` (alias `id_user` / `id`), atau `username`, atau `email`.
+2. Jika parameter opsional `password` dikirim, memverifikasinya terhadap `users.password` (`password_verify()` maupun plain text untuk data testing) sebelum menghapus akun.
+3. Mengambil daftar `id_media` yang pernah di-review oleh user tersebut sebelum penghapusan.
+4. Dalam satu transaksi:
+   - Menghapus baris pada tabel `users` (seluruh data terkait di `followers`, `reviews`, `shelf`, `collections`, `collection_items`, `personal_notes`, dan `activities` otomatis terhapus melalui `ON DELETE CASCADE`).
+   - Menyinkronkan ulang `rating_sum`, `rating_count`, dan `avg_rating` pada `media_items` untuk setiap media yang terdampak.
+
+#### Parameter Request (`POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `user_id` / `id_user` / `id` | int | Salah satu* | ID user yang akan dihapus |
+| `username` | string | Salah satu* | Username user (jika `user_id` tidak dikirim) |
+| `email` | string | Salah satu* | Email user (jika `user_id` & `username` tidak dikirim) |
+| `password` | string | Tidak | Opsional untuk verifikasi konfirmasi password sebelum penghapusan akun |
+
+> *Minimal salah satu identitas user (`user_id`, `username`, atau `email`) wajib dikirim.
+
+#### Cara Penggunaan
+```bash
+# Hapus akun dengan verifikasi password (direkomendasikan)
+curl -X POST "{BASE_URL}/delete_account.php" \
+  -d "user_id=6" \
+  -d "password=password"
+
+# Hapus akun langsung dengan user_id (konfirmasi dialog tanpa password)
+curl -X POST "{BASE_URL}/delete_account.php" \
+  -d "user_id=6"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Account deleted" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "user_id (or username/email) is required" }
+  { "status": "ERROR", "message": "User not found" }
+  { "status": "ERROR", "message": "Password is incorrect" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Account deleted"`) |
 
 ---
 

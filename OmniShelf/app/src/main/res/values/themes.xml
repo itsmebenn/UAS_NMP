@@ -108,6 +108,11 @@
         <item name="android:fontFamily">@font/poppins</item>
     </style>
 
+    <style name="DescriptionText" parent="BodyLarge">
+        <item name="android:textSize">18sp</item>
+    </style>
+    <style name="descriptionText" parent="DescriptionText" />
+
     <style name="BodyMedium" parent="TextAppearance.Material3.BodyMedium">
         <item name="fontFamily">@font/poppins</item>
         <item name="android:fontFamily">@font/poppins</item>
