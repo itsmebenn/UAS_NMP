@@ -1,10 +1,12 @@
 package com.logcat.omnishelf
 
+import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import androidx.appcompat.app.AppCompatActivity
@@ -23,6 +25,7 @@ import java.util.Calendar
 class ListDisplayActivity : AppCompatActivity() {
     private var tahunMin = 0
     private var tahunMax = 0
+    private var volleyQueue: com.android.volley.RequestQueue? = null
 
     // variabel untuk searching
     var jenis: String? = null
@@ -271,16 +274,32 @@ class ListDisplayActivity : AppCompatActivity() {
                         val sType = object : TypeToken<ArrayList<Genre>>() {}.type
                         val genreList = Gson().fromJson(data.toString(), sType) as ArrayList<Genre>
 
-                        binding.recDisplay.layoutManager = LinearLayoutManager(this)
-                        binding.recDisplay.setHasFixedSize(true)
-                        binding.recDisplay.adapter = ListItemAdapter("genre", genres = genreList)
+                        if (genreList.isNotEmpty()) {
+                            binding.recDisplay.visibility = View.VISIBLE
+                            binding.txtNoResult.visibility = View.GONE
+                            binding.recDisplay.layoutManager = LinearLayoutManager(this)
+                            binding.recDisplay.setHasFixedSize(true)
+                            binding.recDisplay.adapter = ListItemAdapter("genre", genres = genreList)
+                        } else {
+                            binding.recDisplay.visibility = View.GONE
+                            binding.txtNoResult.visibility = View.VISIBLE
+                        }
                         binding.toolbar.title = "All Genres"
+                    } else {
+                        binding.recDisplay.visibility = View.GONE
+                        binding.txtNoResult.visibility = View.VISIBLE
                     }
                 } catch (e: Exception) {
                     Log.d("apiresult", "Error parsing genres: ${e.message}")
+                    binding.recDisplay.visibility = View.GONE
+                    binding.txtNoResult.visibility = View.VISIBLE
                 }
             },
-            { error -> Log.d("apiresult", error.message.toString()) }
+            { error ->
+                Log.d("apiresult", error.message.toString())
+                binding.recDisplay.visibility = View.GONE
+                binding.txtNoResult.visibility = View.VISIBLE
+            }
         )
         q.add(stringRequest)
     }
@@ -298,17 +317,34 @@ class ListDisplayActivity : AppCompatActivity() {
                         val data = obj.getJSONArray("data").getJSONObject(0)
                         val sType = object : TypeToken<CuratedList>() {}.type
                         val objCurList = Gson().fromJson(data.toString(), sType) as CuratedList
+                        val items = objCurList.items ?: ArrayList()
 
-                        binding.recDisplay.layoutManager = GridLayoutManager(this, 3)
-                        binding.recDisplay.setHasFixedSize(true)
-                        binding.recDisplay.adapter = MediaAdapter(objCurList.items ?: ArrayList())
+                        if (items.isNotEmpty()) {
+                            binding.recDisplay.visibility = View.VISIBLE
+                            binding.txtNoResult.visibility = View.GONE
+                            binding.recDisplay.layoutManager = GridLayoutManager(this, 3)
+                            binding.recDisplay.setHasFixedSize(true)
+                            binding.recDisplay.adapter = MediaAdapter(items)
+                        } else {
+                            binding.recDisplay.visibility = View.GONE
+                            binding.txtNoResult.visibility = View.VISIBLE
+                        }
                         binding.toolbar.title = objCurList.title
+                    } else {
+                        binding.recDisplay.visibility = View.GONE
+                        binding.txtNoResult.visibility = View.VISIBLE
                     }
                 } catch (e: Exception) {
                     Log.d("apiresult", "Error parsing curated list: ${e.message}")
+                    binding.recDisplay.visibility = View.GONE
+                    binding.txtNoResult.visibility = View.VISIBLE
                 }
             },
-            { error -> Log.d("apiresult", error.message.toString()) }
+            { error ->
+                Log.d("apiresult", error.message.toString())
+                binding.recDisplay.visibility = View.GONE
+                binding.txtNoResult.visibility = View.VISIBLE
+            }
         )
         q.add(stringRequest)
     }
@@ -325,7 +361,11 @@ class ListDisplayActivity : AppCompatActivity() {
             return
         }
 
-        val q = Volley.newRequestQueue(this)
+        if (volleyQueue == null) {
+            volleyQueue = Volley.newRequestQueue(this)
+        }
+        volleyQueue?.cancelAll("MEDIA_SEARCH_TAG")
+
         val url = "http://70.153.25.84/omnishelf/get_media.php"
         val stringRequest = object : StringRequest(
             Method.POST, url,
@@ -337,37 +377,67 @@ class ListDisplayActivity : AppCompatActivity() {
                         val sType = object : TypeToken<ArrayList<MediaItem>>() {}.type
                         val mediaList = Gson().fromJson(data.toString(), sType) as ArrayList<MediaItem>
 
-                        binding.recDisplay.layoutManager = GridLayoutManager(this@ListDisplayActivity, 3)
-                        binding.recDisplay.setHasFixedSize(true)
-                        binding.recDisplay.adapter = MediaAdapter(mediaList)
+                        if (mediaList.isNotEmpty()) {
+                            binding.recDisplay.visibility = View.VISIBLE
+                            binding.txtNoResult.visibility = View.GONE
+                            binding.recDisplay.layoutManager = GridLayoutManager(this@ListDisplayActivity, 3)
+                            binding.recDisplay.setHasFixedSize(true)
+                            binding.recDisplay.adapter = MediaAdapter(mediaList)
+                        } else {
+                            binding.recDisplay.visibility = View.GONE
+                            binding.txtNoResult.visibility = View.VISIBLE
+                            binding.recDisplay.adapter = MediaAdapter(ArrayList())
+                        }
                     } else {
+                        binding.recDisplay.visibility = View.GONE
+                        binding.txtNoResult.visibility = View.VISIBLE
                         binding.recDisplay.adapter = MediaAdapter(ArrayList())
                     }
                 } catch (e: Exception) {
                     Log.d("apiresult", "Error parsing media: ${e.message}")
+                    binding.recDisplay.visibility = View.GONE
+                    binding.txtNoResult.visibility = View.VISIBLE
                 }
             },
             Response.ErrorListener { error ->
                 Log.d("apiresult", error.message.toString())
+                binding.recDisplay.visibility = View.GONE
+                binding.txtNoResult.visibility = View.VISIBLE
             }
         ) {
             override fun getParams(): Map<String, String> {
+                val resolvedGenreId = if (jenis == "genreItems") {
+                    val gId = intent.getIntExtra("genreId", -1)
+                    if (gId != -1) gId.toString() else selectedGenres.joinToString(",") { it.id.toString() }
+                } else {
+                    selectedGenres.joinToString(",") { it.id.toString() }
+                }
+
+                val resolvedType = if (types.isNotEmpty()) {
+                    types.joinToString(",")
+                } else if (jenis in listOf("book", "movie", "game", "music")) {
+                    jenis!!
+                } else {
+                    ""
+                }
+
                 val params = hashMapOf(
                     "search" to currentSearchQuery.trim(),
                     "year_min" to selectedMinYear.toString(),
                     "year_max" to selectedMaxYear.toString(),
-                    "type" to if (jenis in listOf("book", "movie", "game", "music")) jenis!! else types.joinToString(","),
+                    "type" to resolvedType,
                     "sort_by" to sortByType,
                     "direction" to sortDirection,
                     "show_extended" to "false",
                     "avg_rating" to rating,
-                    "genre_id" to if (jenis == "genreItems") intent.getIntExtra("genreId", -1).toString() else selectedGenres.joinToString(",") { it.id.toString() }
+                    "genre_id" to resolvedGenreId
                 )
-                Log.d("apiresult", "Params: $params")
+                Log.d("apiresult", "Params sent to get_media.php: $params")
                 return params
             }
         }
-        q.add(stringRequest)
+        stringRequest.tag = "MEDIA_SEARCH_TAG"
+        volleyQueue?.add(stringRequest)
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -389,9 +459,19 @@ class ListDisplayActivity : AppCompatActivity() {
             }
         })
 
+        searchView?.setOnCloseListener {
+            getMedia("")
+            false
+        }
+
         return true
     }
-
+    private fun hideKeyboard() {
+        val currentFocusedView = currentFocus ?: binding.root
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(currentFocusedView.windowToken, 0)
+//        currentFocusedView.clearFocus()
+    }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> {
@@ -401,6 +481,7 @@ class ListDisplayActivity : AppCompatActivity() {
             R.id.itemFilter -> {
                 if (!filterState){
                     binding.cardLayoutFilter.visibility = View.VISIBLE
+                    hideKeyboard()
                 } else {
                     binding.cardLayoutFilter.visibility = View.GONE
                 }

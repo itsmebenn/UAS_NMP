@@ -29,6 +29,7 @@ import java.util.Calendar
 
 class FragmentSearchResult : Fragment() {
     private lateinit var binding: FragmentSearchResultBinding
+    private var volleyQueue: com.android.volley.RequestQueue? = null
     private var mediaSearchResult: ArrayList<MediaItem> = ArrayList<MediaItem>()
     private var filterBoxState: Boolean = false
     private var openFilter = 0
@@ -106,63 +107,73 @@ class FragmentSearchResult : Fragment() {
         q.add(stringRequest)
     }
 
-    private fun getAPI(){
+    private fun getAPI() {
+        if (!isAdded) return
         mediaSearchResult.clear()
-        if (binding.editTextSearch.text.toString() != ""){
-            val q = Volley.newRequestQueue(requireContext())
-            val url = "http://70.153.25.84/omnishelf/get_media.php"
-            val stringRequest = object : StringRequest(
-                Method.POST, url,
-                Response.Listener{
-                    Log.d("apiresult", it)
-                    val obj = JSONObject(it)
+
+        val searchQuery = binding.editTextSearch.text.toString().trim()
+
+        if (volleyQueue == null) {
+            volleyQueue = Volley.newRequestQueue(requireContext())
+        }
+        volleyQueue?.cancelAll("SEARCH_TAG")
+
+        val url = "http://70.153.25.84/omnishelf/get_media.php"
+        val stringRequest = object : StringRequest(
+            Method.POST, url,
+            Response.Listener { response ->
+                if (!isAdded) return@Listener
+                Log.d("apiresult", response)
+                try {
+                    val obj = JSONObject(response)
                     if (obj.getString("status") == "SUCCESS") {
                         binding.txtSearchLabel.visibility = View.GONE
                         binding.constraintLayoutSearchResult.visibility = View.VISIBLE
-                        binding.txtSearchTitle.setText("Search result for \"" + binding.editTextSearch.text.toString() + "\":")
-                        //berhasil
+                        if (searchQuery.isNotEmpty()) {
+                            binding.txtSearchTitle.text = "Search result for \"$searchQuery\":"
+                        } else {
+                            binding.txtSearchTitle.text = "Search results:"
+                        }
+
                         val data = obj.getJSONArray("data")
-                        //proses gson
-                        val sType = object : TypeToken<List<MediaItem>>() { }.type
-                        mediaSearchResult = Gson().fromJson(data.toString(), sType) as
-                                ArrayList<MediaItem>
-                        Log.d("apiresult", mediaSearchResult.toString())
+                        val sType = object : TypeToken<List<MediaItem>>() {}.type
+                        mediaSearchResult = Gson().fromJson(data.toString(), sType) as ArrayList<MediaItem>
                         setupMediaList()
                     } else {
-                        if (obj.getString("message") == "No data found") {
-                            binding.txtSearchLabel.text = "No media found."
-                            binding.txtSearchLabel.visibility = View.VISIBLE
-                            binding.constraintLayoutSearchResult.visibility = View.GONE
-                        }
+                        binding.txtSearchLabel.text = "No result found"
+                        binding.txtSearchLabel.visibility = View.VISIBLE
+                        binding.constraintLayoutSearchResult.visibility = View.GONE
                     }
-                },
-                Response.ErrorListener {
-                    Log.d("apiresult", it.message.toString())
+                } catch (e: Exception) {
+                    Log.d("apiresult", "Parsing error: ${e.message}")
+                    binding.txtSearchLabel.text = "No result found"
+                    binding.txtSearchLabel.visibility = View.VISIBLE
+                    binding.constraintLayoutSearchResult.visibility = View.GONE
                 }
-            ){
-                override fun getParams() = hashMapOf(
-                    "search" to binding.editTextSearch.text.toString(),
-                    "year_min" to selectedMinYear.toString(),
-                    "year_max" to selectedMaxYear.toString(),
-                    "type" to types.joinToString(","),
-                    "sort_by" to sortByType,
-                    "direction" to sortDirection,
-                    "show_extended" to "false",
-                    "avg_rating" to rating,
-                    "genre_id" to selectedGenres.joinToString(",") { it.id.toString() }
-                )
+            },
+            Response.ErrorListener { error ->
+                if (!isAdded) return@ErrorListener
+                Log.d("apiresult", error.message.toString())
+                binding.txtSearchLabel.text = "No result found"
+                binding.txtSearchLabel.visibility = View.VISIBLE
+                binding.constraintLayoutSearchResult.visibility = View.GONE
             }
-            var debug = "search:${binding.editTextSearch.text.toString()}\n year_min:${selectedMinYear.toString()}\n " +
-                    "year_max:${selectedMaxYear.toString()}\n type:${types.joinToString(",")}\n " +
-                    "sort_by:${sortByType}\n direction:${sortDirection}\n show_extended:false, avg_rating:${rating}\n " +
-                    "genre_id:${selectedGenres.joinToString(",") { it.id.toString() }}"
-            Log.d("apiresult", debug)
-            q.add(stringRequest)
-        } else {
-            binding.txtSearchLabel.visibility = View.VISIBLE
-            binding.constraintLayoutSearchResult.visibility = View.GONE
-            binding.txtSearchLabel.text = "Find media you like"
+        ) {
+            override fun getParams() = hashMapOf(
+                "search" to searchQuery,
+                "year_min" to selectedMinYear.toString(),
+                "year_max" to selectedMaxYear.toString(),
+                "type" to types.joinToString(","),
+                "sort_by" to sortByType,
+                "direction" to sortDirection,
+                "show_extended" to "false",
+                "avg_rating" to rating,
+                "genre_id" to selectedGenres.joinToString(",") { it.id.toString() }
+            )
         }
+
+        stringRequest.tag = "SEARCH_TAG"
+        volleyQueue?.add(stringRequest)
     }
 
     override fun onCreateView(
@@ -439,9 +450,7 @@ class FragmentSearchResult : Fragment() {
         binding.btnApply.setOnClickListener {
             selectedMinYear = binding.sliderYear.values[0].toInt()
             selectedMaxYear = binding.sliderYear.values[1].toInt()
-            if (!binding.editTextSearch.text.toString().isBlank()){
-                getAPI()
-            }
+            getAPI()
             binding.cardLayoutFilter.visibility = View.GONE
             (binding.btnFilter as MaterialButton).setIconResource(R.drawable.filter) // ganti nama ikon filtermu
             filterBoxState = false

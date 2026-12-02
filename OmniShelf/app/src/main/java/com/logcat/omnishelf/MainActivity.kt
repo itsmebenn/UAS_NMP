@@ -6,6 +6,7 @@ import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.get
@@ -22,6 +23,8 @@ import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private val tabHistory = ArrayDeque<Int>()
+    private var isNavigatingFromHistory = false
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.toolbar_menu, menu)
@@ -103,15 +106,49 @@ class MainActivity : AppCompatActivity() {
         //setup viewpager
         binding.viewPager.adapter = ViewPagerAdapter(this, fragments)
 
-        //handle viewpager
+        // Handle Back Button (Perangkat & Tombol Back)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (supportFragmentManager.backStackEntryCount > 0) {
+                    binding.btnBack.visibility = View.GONE
+                    supportFragmentManager.popBackStack()
+                    return
+                }
+
+                if (tabHistory.isNotEmpty()) {
+                    isNavigatingFromHistory = true
+                    val previousTab = tabHistory.removeLast()
+                    binding.viewPager.currentItem = previousTab
+                    isNavigatingFromHistory = false
+                    return
+                }
+
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+            }
+        })
+
+        // Track tab history
         binding.viewPager.registerOnPageChangeCallback(
             object: ViewPager2.OnPageChangeCallback() {
+                private var lastPosition = 0
+
                 override fun onPageSelected(position: Int) {
                     val itemId = binding.bottomNav.menu[position].itemId
                     binding.bottomNav.selectedItemId = itemId
+
+                    if (!isNavigatingFromHistory && lastPosition != position) {
+                        tabHistory.addLast(lastPosition)
+                    }
+                    lastPosition = position
                 }
             }
         )
+
+        // Tombol Search di header langsung pindah ke tab Search (index 1)
+        binding.btnSearch.setOnClickListener {
+            binding.viewPager.currentItem = 1
+        }
 
         //handle bottom nav ketika diklik
         binding.bottomNav.setOnItemSelectedListener { item ->
@@ -140,10 +177,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnBack.setOnClickListener {
-            if (supportFragmentManager.backStackEntryCount > 0) {
-                binding.btnBack.visibility = View.GONE
-                supportFragmentManager.popBackStack()
-            }
+            onBackPressedDispatcher.onBackPressed()
         }
 
     }
