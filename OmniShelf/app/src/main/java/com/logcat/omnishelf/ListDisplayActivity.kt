@@ -111,10 +111,13 @@ class ListDisplayActivity : AppCompatActivity() {
         // set home icon menjadi icon back
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        if (jenis == "book" || jenis == "movie" || jenis == "game" || jenis == "music"){
-            binding.cLType.visibility = View.GONE
-        } else {
-            binding.cLType.visibility = View.VISIBLE
+        when (jenis) {
+            "book", "movie", "game", "music" -> {
+                binding.cLType.visibility = View.GONE
+            }
+            "genreItems" -> {
+                binding.cLType.visibility = View.VISIBLE
+            }
         }
 
         setMinMaxMediaYear()
@@ -444,6 +447,13 @@ class ListDisplayActivity : AppCompatActivity() {
         menuInflater.inflate(R.menu.list_display_toolbar_menu, menu)
 
         val searchItem = menu?.findItem(R.id.app_bar_search)
+        val filterItem = menu?.findItem(R.id.itemFilter)
+
+        if (jenis == "genre") {
+            searchItem?.isVisible = false
+            filterItem?.isVisible = false
+        }
+
         val searchView = searchItem?.actionView as? androidx.appcompat.widget.SearchView
 
         searchView?.setOnQueryTextListener(object : androidx.appcompat.widget.SearchView.OnQueryTextListener {
@@ -475,7 +485,8 @@ class ListDisplayActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> {
-                onBackPressed()
+                hideKeyboard()
+                onBackPressedDispatcher.onBackPressed()
                 return true
             }
             R.id.itemFilter -> {

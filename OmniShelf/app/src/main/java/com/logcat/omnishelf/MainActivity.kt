@@ -63,7 +63,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnBack.visibility = View.GONE
 
-//        binding.viewPager.isUserInputEnabled = false
+        binding.viewPager.isUserInputEnabled = false // Untuk mengatasi scroll yang tabrakan
 
         // Show User Account Profile
         // query in here
@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
         //setup viewpager
         binding.viewPager.adapter = ViewPagerAdapter(this, fragments)
 
-        // Handle Back Button (Perangkat & Tombol Back)
+        // Handle Back Button (Perangkat & Tombol Back) (TAMBAHAN)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (supportFragmentManager.backStackEntryCount > 0) {
