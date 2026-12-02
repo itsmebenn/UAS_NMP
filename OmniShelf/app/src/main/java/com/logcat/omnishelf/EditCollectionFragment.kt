@@ -130,7 +130,7 @@ class EditCollectionFragment : DialogFragment() {
                             }
                             val hostActivity = activity
                             if (hostActivity is CollectionDetailActivity) {
-                                hostActivity.loadCollectionDetail()
+                                hostActivity.loadCompleteCollectionDetail()
                             }
                             dismiss()
                         }
@@ -218,7 +218,7 @@ class EditCollectionFragment : DialogFragment() {
                                 }
                                 val hostActivity = activity
                                 if (hostActivity is CollectionDetailActivity) {
-                                    hostActivity.loadCollectionDetail()
+                                    hostActivity.loadCompleteCollectionDetail()
                                 }
                                 dismiss()
                             }

@@ -1,5 +1,6 @@
 package com.logcat.omnishelf
 
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.Toast
@@ -23,11 +24,14 @@ class MediaAdapter(private val mediaItems: ArrayList<MediaItem>) : RecyclerView.
         val mediaItem = mediaItems[position]
         //load gambar dengan picasso
         Picasso.get()
-            .load(mediaItem.cover_url)
+            .load(mediaItem.poster_url)
             .into(holder.binding.imgPoster)
+        holder.binding.txtMediaTitle.setText(mediaItems[position].title)
         // handle click
         holder.binding.imgPoster.setOnClickListener {
-            Toast.makeText(holder.itemView.context, mediaItem.title, Toast.LENGTH_SHORT).show()
+            val intent = Intent(it.context, MediaDetailActivity::class.java)
+            intent.putExtra("media_id",mediaItem.id)
+            it.context.startActivity(intent)
         }
     }
 

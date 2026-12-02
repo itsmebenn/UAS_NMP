@@ -91,5 +91,15 @@ class MainActivity : AppCompatActivity() {
                 true
             }
         }
+
+        // EDIT by Andrea
+        // handle intent yang berasal dari btnBrowseTitle di CollectionDetailActivity jika tidak ada item di dalam koleksi
+        val targetTab = intent?.getIntExtra("TARGET_TAB", -1) ?: -1
+        if (targetTab != -1) {
+            binding.viewPager.currentItem = targetTab
+            // Hapus extra supaya tidak loncat lagi ke tab Search saat Activity recreate (mis. rotasi layar)
+            intent?.removeExtra("TARGET_TAB")
+        }
+        // ===
     }
 }
