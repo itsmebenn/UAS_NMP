@@ -1,6 +1,9 @@
 package com.logcat.omnishelf
 
+import android.app.Activity
+import android.app.ComponentCaller
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.enableEdgeToEdge
@@ -16,6 +19,8 @@ import org.json.JSONObject
 
 class EditDetailProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEditDetailProfileBinding
+    private val REQUEST_PICK_IMAGE = 1
+    private var selectedImg: Uri? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityEditDetailProfileBinding.inflate(layoutInflater)
@@ -46,10 +51,6 @@ class EditDetailProfileActivity : AppCompatActivity() {
                     txtEditEmailDetail.setText(userObj.getString("email"))
                     txtEditBioDetail.setText(userObj.getString("bio"))
                 }
-               // val dataArray = obj.getJSONArray("data")
-//                if(dataArray.length() > 0){
-//
-//                }
             },{}
         )
         q.add(stringRequest)
@@ -62,8 +63,25 @@ class EditDetailProfileActivity : AppCompatActivity() {
         }
         binding.btnEditProfilePic.setOnClickListener {
             val intent = Intent()
+            intent.action =Intent.ACTION_PICK
+            intent.type = "image/*"
+            startActivityForResult(intent, REQUEST_PICK_IMAGE)
 
-            intent.setAction(Intent.ACTION_PICK)
+        }
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+        caller: ComponentCaller
+    ) {
+        super.onActivityResult(requestCode, resultCode, data, caller)
+        if(resultCode == Activity.RESULT_OK){
+            if(requestCode == REQUEST_PICK_IMAGE){
+                selectedImg = data?.data
+                binding.imgProfilEdit.setImageURI(selectedImg)
+            }
         }
     }
 }

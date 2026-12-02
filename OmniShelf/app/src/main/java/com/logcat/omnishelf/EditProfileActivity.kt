@@ -1,6 +1,10 @@
 package com.logcat.omnishelf
 
+import android.app.Activity
+import android.app.ComponentCaller
+import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -18,6 +22,8 @@ import org.json.JSONObject
 
 class EditProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEditProfileBinding
+    private val REQUEST_PICK_IMAGE = 1
+    private var selectedImg: Uri? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityEditProfileBinding.inflate(layoutInflater)
@@ -59,19 +65,27 @@ class EditProfileActivity : AppCompatActivity() {
         super.onResume()
         val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
         val iduser = shared.getInt("idUserLogin", -1)
-
+        Log.d("id user", iduser.toString())
         binding.btnBackEditProfile.setOnClickListener {
             finish()
+        }
+
+        binding.btnEditProfilePic.setOnClickListener {
+            val intent = Intent()
+            intent.action = Intent.ACTION_PICK
+            intent.type = "image/*"
+            startActivityForResult(intent, REQUEST_PICK_IMAGE)
         }
 
         binding.btnSaveProfile.setOnClickListener {
             val newName = binding.txtEditName.text.toString()
             val newUsername = binding.txtEditUsername.text.toString()
             val newBio = binding.txtEditBio.text.toString()
+            val newAvatarUrl = selectedImg.toString()
            // val avatar = binding.imgProfilEdit.
             if(newName.isNotEmpty() && newUsername.isNotEmpty() && newBio.isNotEmpty()){
                 val q = Volley.newRequestQueue(this)
-                val url = "http://70.153.25.84/omnishelf/update_profile.php?id=$iduser"
+                val url = "http://70.153.25.84/omnishelf/update_profile.php/id=$iduser"
                 val stringRequest = object: StringRequest(
                     Method.POST, url,
                     Response.Listener<String>{
@@ -95,15 +109,35 @@ class EditProfileActivity : AppCompatActivity() {
                         Log.d("apiresult", it.message.toString())
                     }
                     ){
-                    override fun getParams() = hashMapOf(
+                    override fun getParams() : MutableMap<String, String>{
+                        val params = hashMapOf(
+                        "user_id" to iduser.toString(),
                         "name" to newName,
                         "username" to newUsername,
                         "bio" to newBio,
-                    )
+                        "avatar_url" to selectedImg.toString(),
+                        )
+                        newAvatarUrl.let{ params["avatar_url"] = it}
+                        return params
+                    }
                 }
                 q.add(stringRequest)
             }
         }
 
+    }
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+        caller: ComponentCaller
+    ) {
+        super.onActivityResult(requestCode, resultCode, data, caller)
+        if(resultCode == Activity.RESULT_OK){
+            if(requestCode == REQUEST_PICK_IMAGE){
+                selectedImg = data?.data
+                binding.imgProfilEdit.setImageURI(selectedImg)
+            }
+        }
     }
 }
