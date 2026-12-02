@@ -1,0 +1,109 @@
+package com.logcat.omnishelf
+
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.android.volley.Request
+import com.android.volley.Response
+import com.android.volley.toolbox.StringRequest
+import com.android.volley.toolbox.Volley
+import com.logcat.omnishelf.databinding.ActivityEditProfileBinding
+import com.squareup.picasso.Picasso
+import org.json.JSONObject
+
+class EditProfileActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityEditProfileBinding
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityEditProfileBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
+        val iduser = shared.getInt("idUserLogin", -1)
+        val q = Volley.newRequestQueue(this)
+        val url = "http://70.153.25.84/omnishelf/get_profile.php?id=$iduser"
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            {
+                Log.d("apiresult", it)
+                val obj = JSONObject(it)
+                val dataArray = obj.getJSONArray("data")
+                if(dataArray.length() > 0){
+                    val userObj = dataArray.getJSONObject(0)
+                    val avatarUrl = userObj.getString("avatar_url")
+
+                    if (!avatarUrl.isNullOrEmpty()) {
+                        Picasso.get()
+                            .load(avatarUrl)
+                            .fit()
+                            .centerCrop()
+                            .into(binding.imgProfilEdit)
+                    }
+                    with(binding){
+                        txtEditName.setText(userObj.getString("name"))
+                        txtEditUsername.setText(userObj.getString("username"))
+                        txtEditBio.setText(userObj.getString("bio"))
+                    }
+                }
+            },{}
+        )
+        q.add(stringRequest)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
+        val iduser = shared.getInt("idUserLogin", -1)
+
+        binding.btnBackEditProfile.setOnClickListener {
+            finish()
+        }
+
+        binding.btnSaveProfile.setOnClickListener {
+            val newName = binding.txtEditName.text.toString()
+            val newUsername = binding.txtEditUsername.text.toString()
+            val newBio = binding.txtEditBio.text.toString()
+           // val avatar = binding.imgProfilEdit.
+            if(newName.isNotEmpty() && newUsername.isNotEmpty() && newBio.isNotEmpty()){
+                val q = Volley.newRequestQueue(this)
+                val url = "http://70.153.25.84/omnishelf/update_profile.php?id=$iduser"
+                val stringRequest = object: StringRequest(
+                    Method.POST, url,
+                    Response.Listener<String>{
+                        Log.d("apiresult",it)
+                        val obj = JSONObject(it)
+                        if(obj.getString("status") == "SUCCESS"){
+                            Log.d("apiresult", "success: " + obj.toString())
+                            Toast.makeText(this, obj.getString("message"), Toast.LENGTH_SHORT).show()
+                            finish()
+                        }
+                        else{
+                            Log.d("apiresult", "failed: " + obj.toString())
+                            if(obj.getString("message") == "At least one field to update is required"){
+
+                            }
+                            else if(obj.getString("message") == "Email already exists"){
+
+                            }
+                        }
+                    }, {
+                        Log.d("apiresult", it.message.toString())
+                    }
+                    ){
+                    override fun getParams() = hashMapOf(
+                        "name" to newName,
+                        "username" to newUsername,
+                        "bio" to newBio,
+                    )
+                }
+                q.add(stringRequest)
+            }
+        }
+
+    }
+}
