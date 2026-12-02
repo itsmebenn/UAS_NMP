@@ -204,7 +204,11 @@ class MediaDetailActivity : AppCompatActivity() {
         binding.btnEditReview.setOnClickListener {
             if (isEditingReview) {
                 userRating = userRatingBackup
-                binding.editTextReview.setText(userReviewBackup)
+                if (userReviewBackup == "null" || userReviewBackup.isBlank()){
+                    binding.editTextReview.setText("")
+                } else {
+                    binding.editTextReview.setText(userReviewBackup)
+                }
 
                 val stars = listOf(
                     binding.imgStar1,
@@ -250,10 +254,20 @@ class MediaDetailActivity : AppCompatActivity() {
 
         binding.btnSaveNotes.setOnClickListener {
             val q = Volley.newRequestQueue(it.context)
-            val url = if (selectedMedia.my_rating != null) {
-                "http://70.153.25.84/omnishelf/update_notes.php"
-            } else {
-                "http://70.153.25.84/omnishelf/add_notes.php"
+            val existingNote = selectedMedia.personal_notes?.firstOrNull()?.notes
+            val hasExistingNote = !existingNote.isNullOrBlank() && existingNote != "null"
+            val newNoteText = binding.editTextNotes.text.toString().trim()
+
+            val url = when {
+                hasExistingNote && newNoteText.isEmpty() -> {
+                    "http://70.153.25.84/omnishelf/delete_notes.php?media_id=$media_id&user_id=$idUserLogin"
+                }
+                hasExistingNote -> {
+                    "http://70.153.25.84/omnishelf/update_notes.php"
+                }
+                else -> {
+                    "http://70.153.25.84/omnishelf/add_notes.php"
+                }
             }
             val stringRequest = object : StringRequest(
                 Method.POST, url,
@@ -263,14 +277,18 @@ class MediaDetailActivity : AppCompatActivity() {
                     if (obj.getString("status") == "SUCCESS") {
                         Log.d("apiresult", "success: $obj")
 
-                        if (selectedMedia.personal_notes?.get(0)?.notes != null) {
+                        if (selectedMedia.personal_notes?.get(0)?.notes != null && !newNoteText.isEmpty()) {
                             Toast.makeText(this, "Notes updated", Toast.LENGTH_SHORT).show()
-                        } else {
+                        } else if (newNoteText.isNotEmpty()) {
                             Toast.makeText(this, "Notes added", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this, "Notes deleted", Toast.LENGTH_SHORT).show()
                         }
 
                         binding.textInputLayoutNotes.isEnabled = false
                         binding.btnEditCancelNotes.setText("Edit")
+                        fetchMediaData()
+                        fetchReviewsData()
                         binding.btnSaveNotes.visibility = View.GONE
 
                     } else {
@@ -319,6 +337,9 @@ class MediaDetailActivity : AppCompatActivity() {
                             binding.textInputLayoutReview.isEnabled = false
                             binding.btnSubmitReview.visibility = View.GONE
 
+                            fetchMediaData()
+                            fetchReviewsData()
+
                         } else {
                             Log.d("apiresult", "failed")
                             Toast.makeText(this, "Failed to save review", Toast.LENGTH_SHORT).show()
@@ -344,7 +365,7 @@ class MediaDetailActivity : AppCompatActivity() {
 
         binding.editTextNotes.doOnTextChanged { text, _, _, _ ->
             if (binding.textInputLayoutNotes.isEnabled) {
-                if (text.isNullOrBlank()) {
+                if (text.isNullOrBlank() && (userNotesBackup == "" || userNotesBackup == "null")) {
                     binding.btnSaveNotes.visibility = View.GONE
                 } else {
                     binding.btnSaveNotes.visibility = View.VISIBLE
@@ -354,7 +375,7 @@ class MediaDetailActivity : AppCompatActivity() {
 
         binding.editTextReview.doOnTextChanged { text, _, _, _ ->
             if (binding.textInputLayoutReview.isEnabled) {
-                if (text.isNullOrBlank()) {
+                if (text.isNullOrBlank() && userRating == 0) {
                     binding.btnSubmitReview.visibility = View.GONE
                 } else {
                     binding.btnSubmitReview.visibility = View.VISIBLE

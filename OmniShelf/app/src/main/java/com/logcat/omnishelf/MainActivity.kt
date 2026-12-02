@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
         //cek login dari shared preferences
         val shared = getSharedPreferences(packageName, MODE_PRIVATE)
         if (!shared.getBoolean("isLoggedIn", false)) {
-            val intent = Intent(this, LoginActivity::class.java)
+            val intent = Intent(this, OnboardingActivity::class.java)
             startActivity(intent)
             finish()
             return

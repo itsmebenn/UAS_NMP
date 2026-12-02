@@ -15,12 +15,12 @@
         android:layout_marginBottom="24dp"
         android:adjustViewBounds="true"
         android:scaleType="fitCenter"
-        android:src="@drawable/movie"
+        android:src="@drawable/onboarding3"
         app:layout_constraintBottom_toTopOf="@+id/linearLayoutContent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:srcCompat="@drawable/movie" />
+        tools:srcCompat="@drawable/onboarding3" />
 
     <!-- Area Konten Teks & Tombol di Bagian Bawah -->
     <LinearLayout
@@ -49,7 +49,7 @@
             style="@style/BodyLarge"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="Build your shelf and make every interest count." />
@@ -59,7 +59,7 @@
             style="@style/FilledButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="32dp"
             android:text="Register" />
 
         <TextView

@@ -11,22 +11,21 @@
         android:id="@+id/imageView2"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginBottom="24dp"
         android:adjustViewBounds="true"
         android:scaleType="fitCenter"
-        android:src="@drawable/movie"
+        android:src="@drawable/onboarding2"
         app:layout_constraintBottom_toTopOf="@+id/linearLayoutContent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:srcCompat="@drawable/movie" />
+        tools:srcCompat="@drawable/onboarding2" />
 
     <!-- Area Konten Teks & Tombol di Bagian Bawah -->
     <LinearLayout
         android:id="@+id/linearLayoutContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp"
+        android:layout_marginBottom="72dp"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -40,18 +39,19 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:includeFontPadding="false"
-            android:text="Your Story Starts Here!"
-            android:textSize="28sp" />
+            android:text="One Shelf. Endless Interests."
+            android:textSize="28sp"
+            app:lineHeight="32sp" />
 
         <TextView
             android:id="@+id/textView20"
             style="@style/BodyLarge"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:gravity="center"
             android:includeFontPadding="false"
-            android:text="Build your shelf and make every interest count." />
+            android:text="Track your movies, books, music, and games effortlessly." />
 
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

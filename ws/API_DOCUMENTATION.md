@@ -42,6 +42,7 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.31 Ambil Rentang Tahun Rilis Media (`get_year_range.php`)](#431-ambil-rentang-tahun-rilis-media-get_year_rangephp)
    - [4.32 Update Visibilitas Shelf User (`update_shelf_visibility.php`)](#432-update-visibilitas-shelf-user-update_shelf_visibilityphp)
    - [4.33 Hapus Akun User (`delete_account.php`)](#433-hapus-akun-user-delete_accountphp)
+   - [4.34 Hapus Personal Note (`delete_notes.php`)](#434-hapus-personal-note-delete_notesphp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -142,6 +143,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 31 | `get_year_range.php` | `GET` / `POST` | Mengambil tahun rilis paling tua (`min_year`) dan paling baru (`max_year`) dari tabel `media_items` | *(opsional)* `type`/`category` (multi), `future` (`true`/`false`) |
 | 32 | `update_shelf_visibility.php` | `POST` | Mengubah visibilitas shelf user (`show_wishlist`, `show_in_progress`, `show_finished`/`show_completed`) | `user_id`, *(min. 1)* `show_wishlist`, `show_in_progress`, `show_finished` (`show_completed`) atau `status` + `visibility` |
 | 33 | `delete_account.php` | `POST` | Menghapus akun user beserta seluruh data terkait (cascade) & menyinkronkan ulang rating media yang pernah direview | `user_id` (atau `username`/`email`), *(opsional)* `password` |
+| 34 | `delete_notes.php` | `POST` / `GET` | Menghapus catatan pribadi user | `id` (`note_id`) atau (`user_id` + `media_id`) |
 
 ---
 
@@ -2812,6 +2814,59 @@ curl -X POST "{BASE_URL}/delete_account.php" \
 |---|---|---|
 | `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
 | `message` | string | Pesan keberhasilan (`"Account deleted"`) |
+
+---
+
+### 4.34 Hapus Personal Note (`delete_notes.php`)
+
+- **File**: `ws/delete_notes.php`
+- **Method**: `POST` atau `GET`
+
+#### Cara Kerja Kode
+1. Mencari catatan target di tabel `personal_notes` berdasarkan:
+   - `id` (alias `note_id`) — jika `user_id` ikut dikirim, sekaligus memverifikasi kepemilikan (`WHERE id = ? AND user_id = ?`).
+   - Atau pasangan `user_id` (alias `id_user`) + `media_id` (alias `id_media`), memilih catatan terbaru (`ORDER BY updated_at DESC, id DESC LIMIT 1`).
+2. Jika tidak ditemukan, mengembalikan `"Note not found"`.
+3. Menghapus catatan dari tabel `personal_notes` berdasarkan `id`.
+
+#### Parameter Request (`POST` / `GET`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `id` / `note_id` | int | Opsional* | ID catatan pribadi yang akan dihapus |
+| `user_id` / `id_user` | int | Opsional* | ID pemilik catatan (wajib jika lookup tanpa `id`, atau opsional untuk verifikasi pemilik saat mengirim `id`) |
+| `media_id` / `id_media` | int | Opsional* | ID media (wajib jika lookup tanpa `id`) |
+
+> *Kirim `id` (`note_id`) **atau** pasangan `user_id` + `media_id`.
+
+#### Cara Penggunaan
+```bash
+# Hapus berdasarkan id catatan (dengan verifikasi pemilik)
+curl -X POST "{BASE_URL}/delete_notes.php" \
+  -d "id=5" \
+  -d "user_id=1"
+
+# Hapus catatan terbaru milik user_id=1 pada media_id=42
+curl -X POST "{BASE_URL}/delete_notes.php" \
+  -d "user_id=1" \
+  -d "media_id=42"
+```
+
+#### Output yang Dihasilkan
+- **Sukses**:
+  ```json
+  { "status": "SUCCESS", "message": "Note deleted" }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "Provide note id, or both user_id and media_id" }
+  { "status": "ERROR", "message": "Note not found" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `message` | string | Pesan keberhasilan (`"Note deleted"`) |
 
 ---
 

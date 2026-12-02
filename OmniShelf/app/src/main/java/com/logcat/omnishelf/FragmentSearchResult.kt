@@ -443,6 +443,7 @@ class FragmentSearchResult : Fragment() {
                 getAPI()
             }
             binding.cardLayoutFilter.visibility = View.GONE
+            (binding.btnFilter as MaterialButton).setIconResource(R.drawable.filter) // ganti nama ikon filtermu
             filterBoxState = false
         }
 
@@ -474,10 +475,6 @@ class FragmentSearchResult : Fragment() {
             false
         }
 
-    }
-
-    private fun searchMediaApi(keyword: String) {
-        // Panggil Volley ke endpoint search lalu pasang hasilnya ke recSearchResults
     }
 
     private fun hideKeyboard() {
