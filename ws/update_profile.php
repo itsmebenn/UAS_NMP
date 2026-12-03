@@ -26,14 +26,15 @@ if ($userId === null || $userId <= 0) {
 $hasUsername = array_key_exists('username', $_POST);
 $hasName = array_key_exists('name', $_POST);
 $hasEmail = array_key_exists('email', $_POST);
-$hasAvatar = array_key_exists('avatar_base64', $_POST);
+$hasAvatarBase64 = array_key_exists('avatar_base64', $_POST);
+$hasAvatarUrl = array_key_exists('avatar_url', $_POST);
 $hasBio = array_key_exists('bio', $_POST);
 $hasShowWishlist = array_key_exists('show_wishlist', $_POST);
 $hasShowInProgress = array_key_exists('show_in_progress', $_POST);
 $hasShowCompleted = array_key_exists('show_completed', $_POST);
 
 if (
-    !$hasUsername && !$hasName && !$hasEmail && !$hasAvatar &&
+    !$hasUsername && !$hasName && !$hasEmail && !$hasAvatarBase64 && !$hasAvatarUrl &&
     !$hasBio && !$hasShowWishlist && !$hasShowInProgress && !$hasShowCompleted
 ) {
     $info = array(
@@ -108,41 +109,50 @@ if ($hasShowCompleted) {
     }
 }
 
-// Validasi awal avatar_base64 sebelum menyentuh file/DB
+// Validasi awal avatar_base64 / avatar_url sebelum menyentuh file/DB
 $avatarBinary = null;
+$newAvatarUrl = null;
 $resetAvatar = false;
-if ($hasAvatar) {
-    $rawBase64 = trim((string) $_POST['avatar_base64']);
-    if ($rawBase64 === "") {
-        $resetAvatar = true;
-    } else {
-        $cleanBase64 = preg_replace('#^data:image/[a-zA-Z0-9.+-]+;base64,#i', '', $rawBase64);
-        // Bersihkan newline dari Android Base64.DEFAULT dan kembalikan spasi hasil form-urlencoded ke '+'
-        $cleanBase64 = str_replace(array("\r", "\n", " "), array("", "", "+"), $cleanBase64);
-        $decoded = base64_decode($cleanBase64, true);
 
-        if ($decoded === false || strlen($decoded) === 0) {
-            echo json_encode(array("status" => "ERROR", "message" => "Invalid avatar_base64 encoding"));
-            $koneksi->close();
-            die();
-        }
+$rawBase64 = $hasAvatarBase64 ? trim((string) $_POST['avatar_base64']) : "";
+$rawAvatarUrl = $hasAvatarUrl ? trim((string) $_POST['avatar_url']) : "";
 
-        // Batas ukuran file gambar 5MB
-        if (strlen($decoded) > 5 * 1024 * 1024) {
-            echo json_encode(array("status" => "ERROR", "message" => "Avatar image is too large (max 5MB)"));
-            $koneksi->close();
-            die();
-        }
+if ($rawBase64 !== "") {
+    $cleanBase64 = preg_replace('#^data:image/[a-zA-Z0-9.+-]+;base64,#i', '', $rawBase64);
+    // Bersihkan newline dari Android Base64.DEFAULT dan kembalikan spasi hasil form-urlencoded ke '+'
+    $cleanBase64 = str_replace(array("\r", "\n", " "), array("", "", "+"), $cleanBase64);
+    $decoded = base64_decode($cleanBase64, true);
 
-        $imageInfo = @getimagesizefromstring($decoded);
-        if ($imageInfo === false) {
-            echo json_encode(array("status" => "ERROR", "message" => "Invalid avatar image data"));
-            $koneksi->close();
-            die();
-        }
-
-        $avatarBinary = $decoded;
+    if ($decoded === false || strlen($decoded) === 0) {
+        echo json_encode(array("status" => "ERROR", "message" => "Invalid avatar_base64 encoding"));
+        $koneksi->close();
+        die();
     }
+
+    // Batas ukuran file gambar 5MB
+    if (strlen($decoded) > 5 * 1024 * 1024) {
+        echo json_encode(array("status" => "ERROR", "message" => "Avatar image is too large (max 5MB)"));
+        $koneksi->close();
+        die();
+    }
+
+    $imageInfo = @getimagesizefromstring($decoded);
+    if ($imageInfo === false) {
+        echo json_encode(array("status" => "ERROR", "message" => "Invalid avatar image data"));
+        $koneksi->close();
+        die();
+    }
+
+    $avatarBinary = $decoded;
+} elseif ($rawAvatarUrl !== "") {
+    if (!preg_match('#^https?://#i', $rawAvatarUrl) || !filter_var($rawAvatarUrl, FILTER_VALIDATE_URL)) {
+        echo json_encode(array("status" => "ERROR", "message" => "Invalid avatar_url format"));
+        $koneksi->close();
+        die();
+    }
+    $newAvatarUrl = $rawAvatarUrl;
+} elseif ($hasAvatarBase64 || $hasAvatarUrl) {
+    $resetAvatar = true;
 }
 
 try {
@@ -242,6 +252,11 @@ try {
         }
 
         $finalAvatar = 'omnishelf/assets/profile/' . $avatarFileName;
+    } elseif ($newAvatarUrl !== null) {
+        if (is_file($avatarFilePath)) {
+            @unlink($avatarFilePath);
+        }
+        $finalAvatar = $newAvatarUrl;
     } elseif ($resetAvatar) {
         if (is_file($avatarFilePath)) {
             @unlink($avatarFilePath);

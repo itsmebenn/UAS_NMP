@@ -133,7 +133,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 21 | `get_feeds.php` | `GET` / `POST` | Social feed aktivitas teman yang di-follow (`wishlist`, `in_progress`, `finished`, `review`) | `user_id`, *(opsional)* `action_type` (multi), `include_self`, `limit`, `offset` |
 | 22 | `update_password.php` | `POST` | Mengubah password akun user | `user_id` (atau `username`/`email`), `old_password`, `new_password`, *(opsional)* `confirm_password` |
 | 23 | `get_account_detail.php` | `GET` / `POST` | Detail akun lengkap milik user (termasuk `email`, `created_at`, & statistik lengkap) | `user_id` (`id_user`/`id`), atau `username`, atau `email` |
-| 24 | `update_profile.php` | `POST` | Memperbarui profil, upload avatar (`avatar_base64`), dan pengaturan privasi shelf user | `user_id` (`id_user`/`id`), *(opsional, min. 1)* `username`, `name`, `email`, `avatar_base64`, `bio`, `show_wishlist`, `show_in_progress`, `show_completed` |
+| 24 | `update_profile.php` | `POST` | Memperbarui profil, upload avatar (`avatar_base64` / `avatar_url`), dan pengaturan privasi shelf user | `user_id` (`id_user`/`id`), *(opsional, min. 1)* `username`, `name`, `email`, `avatar_base64`, `avatar_url`, `bio`, `show_wishlist`, `show_in_progress`, `show_completed` |
 | 25 | `get_curated_list.php` | `GET` / `POST` | Daftar curated list editorial untuk layar Browse (`show_extended=false` ringkas / `true` beserta `items`) | *(opsional)* `id`, `media_type` (multi), `search`, `list_sort_by`, `list_direction`, `limit`, `show_extended` (default `false`), `include_items`, plus filter/sort item (`type`/`category`, `genre_id`/`genre_ids`, `item_search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `item_limit`) |
 | 26 | `add_notes.php` | `POST` | Menambahkan catatan pribadi user pada media tertentu | `user_id` (`id_user`), `media_id` (`id_media`), `notes` (`note`) |
 | 27 | `update_notes.php` | `POST` | Memperbarui isi catatan pribadi user | `id` (`note_id`) atau (`user_id` + `media_id`), dan `notes` (`note`) |
@@ -2058,9 +2058,10 @@ curl "{BASE_URL}/get_account_detail.php?username=rakha_dev"
 #### Cara Kerja Kode
 1. Memastikan `user_id` (`id_user`/`id`) dan minimal salah satu field yang akan diubah dikirim.
 2. Melakukan validasi per field yang dikirim: `username` dan `name` tidak boleh kosong, `email` harus valid, serta `show_wishlist`/`show_in_progress`/`show_completed` harus bernilai `true`/`false`/`1`/`0`.
-3. Jika `avatar_base64` dikirim:
-   - Jika berisi string Base64 gambar (dengan atau tanpa prefix `data:image/...;base64,`), gambar didekode, divalidasi (maks. 5 MB), dikonversi ke JPG (via GD jika tersedia), disimpan ke `assets/profile/{user_id}.jpg`, dan kolom `users.avatar_url` disimpan sebagai `"omnishelf/assets/profile/{user_id}.jpg"` (seragam dengan format `poster_url`/`banner_url`).
-   - Jika dikirim sebagai string kosong (`""`), file lokal `assets/profile/{user_id}.jpg` dihapus dan `users.avatar_url` diset menjadi `NULL` sehingga otomatis kembali menggunakan avatar default `ui-avatars.com`.
+3. Pengelolaan avatar mendukung 2 cara (`avatar_base64` maupun `avatar_url`):
+   - **`avatar_base64` (prioritas utama jika tidak kosong)**: string Base64 gambar (dengan atau tanpa prefix `data:image/...;base64,`) didekode, divalidasi (maks. 5 MB), dikonversi ke JPG (via GD jika tersedia), disimpan ke `assets/profile/{user_id}.jpg`, dan kolom `users.avatar_url` disimpan sebagai `"omnishelf/assets/profile/{user_id}.jpg"`.
+   - **`avatar_url` (jika tidak kosong)**: divalidasi sebagai URL `http://` atau `https://`, disimpan langsung ke kolom `users.avatar_url`, dan file lokal lama `assets/profile/{user_id}.jpg` (jika ada) dibersihkan.
+   - **Reset avatar**: jika `avatar_base64` atau `avatar_url` dikirim sebagai string kosong (`""`) tanpa yang lain terisi, file lokal dihapus dan `users.avatar_url` diset `NULL` (otomatis kembali menggunakan avatar default `ui-avatars.com`).
 4. Mengecek keberadaan user serta mengecek duplikasi `username`/`email` terhadap user lain (`id != ?`).
 5. Mempertahankan nilai lama untuk field yang tidak dikirim, lalu menjalankan `UPDATE users` dan mengembalikan objek `data` profil terbaru dengan `avatar_url` yang sudah di-resolve oleh `resolveAvatarUrl()`.
 
@@ -2072,6 +2073,7 @@ curl "{BASE_URL}/get_account_detail.php?username=rakha_dev"
 | `name` | string | Opsional* | Nama lengkap baru (tidak boleh kosong jika dikirim) |
 | `email` | string | Opsional* | Email baru (valid & unik) |
 | `avatar_base64` | string | Opsional* | Gambar avatar dalam format Base64 (maks. 5 MB, disimpan ke `assets/profile/{id}.jpg`; kirim string kosong `""` untuk reset ke default `ui-avatars.com`) |
+| `avatar_url` | string | Opsional* | URL gambar (`http://` / `https://`) untuk dijadikan avatar (kirim string kosong `""` untuk reset ke default `ui-avatars.com`) |
 | `bio` | string | Opsional* | Bio baru (kirim string kosong untuk mengubah jadi `NULL`) |
 | `show_wishlist` | boolean | Opsional* | `true`/`1` atau `false`/`0` |
 | `show_in_progress` | boolean | Opsional* | `true`/`1` atau `false`/`0` |
