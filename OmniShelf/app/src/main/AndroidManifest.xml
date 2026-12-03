@@ -27,7 +27,7 @@
         <activity
             android:name=".RegisterActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize"></activity>
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".OnboardingActivity"
             android:exported="false"
@@ -35,7 +35,7 @@
         <activity
             android:name=".LoginActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize"></activity>
+            android:windowSoftInputMode="adjustResize" />
 
         <meta-data
             android:name="preloaded_fonts"
@@ -55,6 +55,10 @@
         </activity>
         <activity
             android:name=".CollectionDetailActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".SearchPeopleActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>

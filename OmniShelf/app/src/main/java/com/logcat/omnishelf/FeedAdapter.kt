@@ -1,5 +1,6 @@
 package com.logcat.omnishelf
 
+import android.content.Intent
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -61,7 +62,8 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManag
                 txtRated.visibility = View.GONE
                 ratingLayout.visibility = View.GONE
                 line.visibility = View.GONE
-                txtReview.visibility = View.GONE
+                txtReviewEllipsized.visibility = View.GONE
+                txtReviewNormal.visibility = View.GONE
             }
             else {
                 txtRated.visibility = View.VISIBLE
@@ -87,8 +89,17 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManag
                     }
                 }
 
-                txtReview.visibility = View.VISIBLE
-                txtReview.text = feed.review?.comment
+                if (!feed.review?.comment.isNullOrBlank()) {
+                    // default tampilkan txtReview yang dipotong hanya 3 baris
+                    txtReviewEllipsized.visibility = View.VISIBLE
+                    txtReviewNormal.visibility = View.GONE
+                    txtReviewEllipsized.text = feed.review?.comment
+                    txtReviewNormal.text = feed.review?.comment
+                }
+                else {
+                    txtReviewEllipsized.visibility = View.GONE
+                    txtReviewNormal.visibility = View.GONE
+                }
             }
             val date = feed.created_at
             val dateSplit = date.split(" ")
@@ -145,6 +156,26 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManag
                     Log.e("apiresult", it.message.toString())
                 })
             q.add(stringRequest)
+
+            txtReviewEllipsized.setOnClickListener {
+                // cek apakah review itu panjang dan mengalami ellipsis (...) dgn membandingkan text yang tampil di layout dgn text aslinya
+                val layoutText = txtReviewEllipsized.layout?.text?.toString()
+                if (layoutText != null && layoutText != txtReviewEllipsized.text.toString()) {
+                    txtReviewEllipsized.visibility = View.GONE
+                    txtReviewNormal.visibility = View.VISIBLE
+                }
+            }
+
+            txtReviewNormal.setOnClickListener {
+                txtReviewNormal.visibility = View.GONE
+                txtReviewEllipsized.visibility = View.VISIBLE
+            }
+
+            constraintLayoutMedia.setOnClickListener {
+                val intent = Intent(holder.itemView.context, MediaDetailActivity::class.java)
+                intent.putExtra("media_id", feed.media.id)
+                holder.itemView.context.startActivity(intent)
+            }
         }
     }
 

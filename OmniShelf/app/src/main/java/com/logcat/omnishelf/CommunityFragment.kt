@@ -1,6 +1,7 @@
 package com.logcat.omnishelf
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
@@ -53,6 +54,13 @@ class CommunityFragment : Fragment() {
                     val sType = object: TypeToken<List<Feed>>() {}.type
                     feeds = Gson().fromJson(data.toString(), sType) as ArrayList<Feed>
 
+                    if (feeds.size > 0) {
+                        binding.txtNoFriends.visibility = View.GONE
+                    }
+                    else {
+                        binding.txtNoFriends.visibility = View.VISIBLE
+                    }
+
                     updateList()
                     Log.d("apiresult", feeds.toString())
                 }
@@ -91,6 +99,14 @@ class CommunityFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        // default sembunyikan txtNoFriends
+        binding.txtNoFriends.visibility = View.GONE
+
+        binding.editTextSearch.setOnClickListener {
+            val intent = Intent(requireContext(), SearchPeopleActivity::class.java)
+            requireContext().startActivity(intent)
+        }
     }
 
     override fun onResume() {
