@@ -167,7 +167,6 @@ class UserCollectionFragment : Fragment() {
          * @return A new instance of fragment UserCollectionFragment.
          */
         // TODO: Rename and change types and number of parameters
-        @JvmStatic
         // EDIT by Andrea
         @JvmStatic
         fun newInstance(otherUserId: Int) =
