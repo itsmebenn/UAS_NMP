@@ -49,8 +49,33 @@ class Koneksi
     }
 
     /**
-     * Mengubah path asset lokal (misal "assets/poster/film.jpg" atau "film.jpg")
-     * menjadi URL lengkap siap pakai, sambil tetap mempertahankan URL eksternal http(s).
+     * Menormalkan path asset lokal dari DB (misal "omnishelf/assets/poster/a.jpg",
+     * "assets/poster/a.jpg", atau "a.jpg") agar tidak terjadi duplikasi prefix baseUrl.
+     */
+    private function normalizeRelativeAssetPath($path, $defaultSubdir = "")
+    {
+        $cleanPath = ltrim(trim((string) $path), "/");
+
+        if ($defaultSubdir !== "" && strpos($cleanPath, "/") === false) {
+            $cleanPath = trim($defaultSubdir, "/") . "/" . $cleanPath;
+        }
+
+        $basePath = trim((string) parse_url($this->getBaseUrl(), PHP_URL_PATH), "/");
+        $baseLastSegment = ($basePath !== "") ? basename($basePath) : "";
+
+        if ($basePath !== "" && stripos($cleanPath, $basePath . "/") === 0) {
+            $cleanPath = substr($cleanPath, strlen($basePath) + 1);
+        } elseif ($baseLastSegment !== "" && stripos($cleanPath, $baseLastSegment . "/") === 0) {
+            $cleanPath = substr($cleanPath, strlen($baseLastSegment) + 1);
+        }
+
+        return $cleanPath;
+    }
+
+    /**
+     * Mengubah path asset lokal (misal "omnishelf/assets/poster/film.jpg",
+     * "assets/poster/film.jpg", atau "film.jpg") menjadi URL lengkap siap pakai,
+     * sambil tetap mempertahankan URL eksternal http(s).
      */
     public function resolveAssetUrl($path, $defaultSubdir = "")
     {
@@ -64,10 +89,7 @@ class Koneksi
         if (preg_match('#^https?://#i', $trimmed)) {
             return $trimmed;
         }
-        $cleanPath = ltrim($trimmed, "/");
-        if ($defaultSubdir !== "" && strpos($cleanPath, "/") === false) {
-            $cleanPath = trim($defaultSubdir, "/") . "/" . $cleanPath;
-        }
+        $cleanPath = $this->normalizeRelativeAssetPath($trimmed, $defaultSubdir);
         return $this->getBaseUrl() . "/" . $cleanPath;
     }
 
@@ -85,9 +107,9 @@ class Koneksi
     }
 
     /**
-     * Mengubah nilai kolom avatar_url (null/kosong, URL eksternal/default, atau path/file lokal
-     * seperti "1.jpg" / "assets/profile/1.jpg") menjadi URL lengkap siap pakai.
-     * Jika null/kosong, otomatis mengembalikan URL default ui-avatars.com.
+     * Mengubah nilai kolom avatar_url (null/kosong, URL eksternal/default, atau path lokal
+     * seperti "omnishelf/assets/profile/1.jpg", "assets/profile/1.jpg", atau "1.jpg")
+     * menjadi URL lengkap siap pakai. Jika null/kosong, otomatis mengembalikan URL default ui-avatars.com.
      */
     public function resolveAvatarUrl($path, $name = "")
     {
@@ -99,11 +121,14 @@ class Koneksi
         // Cache-buster ringan (?v=filemtime) untuk avatar lokal agar client langsung memuat foto terbaru
         $trimmed = trim((string) $path);
         if (!preg_match('#^https?://#i', $trimmed)) {
-            $cleanPath = ltrim($trimmed, "/");
-            if (strpos($cleanPath, "/") === false) {
-                $cleanPath = "assets/profile/" . $cleanPath;
+            $relPath = $this->normalizeRelativeAssetPath($trimmed, "assets/profile");
+            $localFile = __DIR__ . "/" . $relPath;
+            if (!is_file($localFile)) {
+                $dirName = basename(__DIR__);
+                if ($dirName !== "" && stripos($relPath, $dirName . "/") === 0) {
+                    $localFile = __DIR__ . "/" . substr($relPath, strlen($dirName) + 1);
+                }
             }
-            $localFile = __DIR__ . "/" . $cleanPath;
             if (is_file($localFile)) {
                 $resolved .= "?v=" . filemtime($localFile);
             }

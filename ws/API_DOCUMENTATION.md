@@ -2059,7 +2059,7 @@ curl "{BASE_URL}/get_account_detail.php?username=rakha_dev"
 1. Memastikan `user_id` (`id_user`/`id`) dan minimal salah satu field yang akan diubah dikirim.
 2. Melakukan validasi per field yang dikirim: `username` dan `name` tidak boleh kosong, `email` harus valid, serta `show_wishlist`/`show_in_progress`/`show_completed` harus bernilai `true`/`false`/`1`/`0`.
 3. Jika `avatar_base64` dikirim:
-   - Jika berisi string Base64 gambar (dengan atau tanpa prefix `data:image/...;base64,`), gambar didekode, divalidasi (maks. 5 MB), dikonversi ke JPG (via GD jika tersedia), disimpan ke `assets/profile/{user_id}.jpg`, dan kolom `users.avatar_url` disimpan sebagai `"{user_id}.jpg"`.
+   - Jika berisi string Base64 gambar (dengan atau tanpa prefix `data:image/...;base64,`), gambar didekode, divalidasi (maks. 5 MB), dikonversi ke JPG (via GD jika tersedia), disimpan ke `assets/profile/{user_id}.jpg`, dan kolom `users.avatar_url` disimpan sebagai `"omnishelf/assets/profile/{user_id}.jpg"` (seragam dengan format `poster_url`/`banner_url`).
    - Jika dikirim sebagai string kosong (`""`), file lokal `assets/profile/{user_id}.jpg` dihapus dan `users.avatar_url` diset menjadi `NULL` sehingga otomatis kembali menggunakan avatar default `ui-avatars.com`.
 4. Mengecek keberadaan user serta mengecek duplikasi `username`/`email` terhadap user lain (`id != ?`).
 5. Mempertahankan nilai lama untuk field yang tidak dikirim, lalu menjalankan `UPDATE users` dan mengembalikan objek `data` profil terbaru dengan `avatar_url` yang sudah di-resolve oleh `resolveAvatarUrl()`.

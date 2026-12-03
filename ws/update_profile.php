@@ -241,7 +241,7 @@ try {
             die();
         }
 
-        $finalAvatar = $avatarFileName;
+        $finalAvatar = 'omnishelf/assets/profile/' . $avatarFileName;
     } elseif ($resetAvatar) {
         if (is_file($avatarFilePath)) {
             @unlink($avatarFilePath);
