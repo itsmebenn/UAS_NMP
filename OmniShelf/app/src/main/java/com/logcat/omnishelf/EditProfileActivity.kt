@@ -28,7 +28,10 @@ class EditProfileActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityEditProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        showDataProfile()
 
+    }
+    fun showDataProfile(){
         val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
         val iduser = shared.getInt("idUserLogin", -1)
         val q = Volley.newRequestQueue(this)
@@ -60,12 +63,12 @@ class EditProfileActivity : AppCompatActivity() {
         )
         q.add(stringRequest)
     }
-
     override fun onResume() {
         super.onResume()
         val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
         val iduser = shared.getInt("idUserLogin", -1)
         Log.d("id user", iduser.toString())
+        showDataProfile()
         binding.btnBackEditProfile.setOnClickListener {
             finish()
         }
@@ -85,7 +88,7 @@ class EditProfileActivity : AppCompatActivity() {
            // val avatar = binding.imgProfilEdit.
             if(newName.isNotEmpty() && newUsername.isNotEmpty() && newBio.isNotEmpty()){
                 val q = Volley.newRequestQueue(this)
-                val url = "http://70.153.25.84/omnishelf/update_profile.php/id=$iduser"
+                val url = "http://70.153.25.84/omnishelf/update_profile.php?id=$iduser"
                 val stringRequest = object: StringRequest(
                     Method.POST, url,
                     Response.Listener<String>{
@@ -100,9 +103,11 @@ class EditProfileActivity : AppCompatActivity() {
                             Log.d("apiresult", "failed: " + obj.toString())
                             if(obj.getString("message") == "At least one field to update is required"){
 
+                                Toast.makeText(this, obj.getString("message"), Toast.LENGTH_SHORT).show()
                             }
-                            else if(obj.getString("message") == "Email already exists"){
-
+                            else if(obj.getString("message") == "Username already exists"){
+                                binding.txtInpLayoutEditUsername.error = "Username already exists"
+                                Toast.makeText(this, obj.getString("message"), Toast.LENGTH_SHORT).show()
                             }
                         }
                     }, {
@@ -126,13 +131,9 @@ class EditProfileActivity : AppCompatActivity() {
         }
 
     }
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?,
-        caller: ComponentCaller
-    ) {
-        super.onActivityResult(requestCode, resultCode, data, caller)
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
         if(resultCode == Activity.RESULT_OK){
             if(requestCode == REQUEST_PICK_IMAGE){
                 selectedImg = data?.data
