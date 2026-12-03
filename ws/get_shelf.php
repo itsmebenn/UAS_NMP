@@ -305,7 +305,7 @@ try {
                 "updated_at" => $updatedAt,
                 "owner_username" => $owner["username"],
                 "owner_name" => $owner["name"],
-                "owner_avatar_url" => $owner["avatar_url"],
+                "owner_avatar_url" => $koneksi->resolveAvatarUrl($owner["avatar_url"], $owner["name"]),
                 "item_count" => $itemCount
             );
 

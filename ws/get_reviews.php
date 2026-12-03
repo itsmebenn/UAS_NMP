@@ -80,6 +80,7 @@ try {
             $row["id_media"] = (int) $row["id_media"];
             $row["rating"] = (int) $row["rating"];
             $row["media_year"] = (int) $row["media_year"];
+            $row["avatar_url"] = $koneksi->resolveAvatarUrl($row["avatar_url"], $row["user_name"]);
             $row["media_poster_url"] = $koneksi->resolveAssetUrl($row["media_poster_url"], "assets/poster");
             $row["media_banner_url"] = $koneksi->resolveAssetUrl($row["media_banner_url"], "assets/banner");
             $array[] = $row;

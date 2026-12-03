@@ -133,7 +133,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 21 | `get_feeds.php` | `GET` / `POST` | Social feed aktivitas teman yang di-follow (`wishlist`, `in_progress`, `finished`, `review`) | `user_id`, *(opsional)* `action_type` (multi), `include_self`, `limit`, `offset` |
 | 22 | `update_password.php` | `POST` | Mengubah password akun user | `user_id` (atau `username`/`email`), `old_password`, `new_password`, *(opsional)* `confirm_password` |
 | 23 | `get_account_detail.php` | `GET` / `POST` | Detail akun lengkap milik user (termasuk `email`, `created_at`, & statistik lengkap) | `user_id` (`id_user`/`id`), atau `username`, atau `email` |
-| 24 | `update_profile.php` | `POST` | Memperbarui profil dan pengaturan privasi shelf user | `user_id` (`id_user`/`id`), *(opsional, min. 1)* `username`, `name`, `email`, `avatar_url`, `bio`, `show_wishlist`, `show_in_progress`, `show_completed` |
+| 24 | `update_profile.php` | `POST` | Memperbarui profil, upload avatar (`avatar_base64`), dan pengaturan privasi shelf user | `user_id` (`id_user`/`id`), *(opsional, min. 1)* `username`, `name`, `email`, `avatar_base64`, `bio`, `show_wishlist`, `show_in_progress`, `show_completed` |
 | 25 | `get_curated_list.php` | `GET` / `POST` | Daftar curated list editorial untuk layar Browse (`show_extended=false` ringkas / `true` beserta `items`) | *(opsional)* `id`, `media_type` (multi), `search`, `list_sort_by`, `list_direction`, `limit`, `show_extended` (default `false`), `include_items`, plus filter/sort item (`type`/`category`, `genre_id`/`genre_ids`, `item_search`, `release_year`, `avg_rating`, `sort_by`, `direction`, `item_limit`) |
 | 26 | `add_notes.php` | `POST` | Menambahkan catatan pribadi user pada media tertentu | `user_id` (`id_user`), `media_id` (`id_media`), `notes` (`note`) |
 | 27 | `update_notes.php` | `POST` | Memperbarui isi catatan pribadi user | `id` (`note_id`) atau (`user_id` + `media_id`), dan `notes` (`note`) |
@@ -2058,8 +2058,11 @@ curl "{BASE_URL}/get_account_detail.php?username=rakha_dev"
 #### Cara Kerja Kode
 1. Memastikan `user_id` (`id_user`/`id`) dan minimal salah satu field yang akan diubah dikirim.
 2. Melakukan validasi per field yang dikirim: `username` dan `name` tidak boleh kosong, `email` harus valid, serta `show_wishlist`/`show_in_progress`/`show_completed` harus bernilai `true`/`false`/`1`/`0`.
-3. Mengecek keberadaan user serta mengecek duplikasi `username`/`email` terhadap user lain (`id != ?`).
-4. Mempertahankan nilai lama untuk field yang tidak dikirim, lalu menjalankan `UPDATE users` dan mengembalikan objek `data` profil terbaru.
+3. Jika `avatar_base64` dikirim:
+   - Jika berisi string Base64 gambar (dengan atau tanpa prefix `data:image/...;base64,`), gambar didekode, divalidasi (maks. 5 MB), dikonversi ke JPG (via GD jika tersedia), disimpan ke `assets/profile/{user_id}.jpg`, dan kolom `users.avatar_url` disimpan sebagai `"{user_id}.jpg"`.
+   - Jika dikirim sebagai string kosong (`""`), file lokal `assets/profile/{user_id}.jpg` dihapus dan `users.avatar_url` diset menjadi `NULL` sehingga otomatis kembali menggunakan avatar default `ui-avatars.com`.
+4. Mengecek keberadaan user serta mengecek duplikasi `username`/`email` terhadap user lain (`id != ?`).
+5. Mempertahankan nilai lama untuk field yang tidak dikirim, lalu menjalankan `UPDATE users` dan mengembalikan objek `data` profil terbaru dengan `avatar_url` yang sudah di-resolve oleh `resolveAvatarUrl()`.
 
 #### Parameter Request (`POST`)
 | Parameter | Tipe | Wajib | Keterangan |
@@ -2068,7 +2071,7 @@ curl "{BASE_URL}/get_account_detail.php?username=rakha_dev"
 | `username` | string | Opsional* | Username baru (unik, tidak boleh kosong jika dikirim) |
 | `name` | string | Opsional* | Nama lengkap baru (tidak boleh kosong jika dikirim) |
 | `email` | string | Opsional* | Email baru (valid & unik) |
-| `avatar_url` | string | Opsional* | URL foto profil baru (kirim string kosong untuk mengubah jadi `NULL`) |
+| `avatar_base64` | string | Opsional* | Gambar avatar dalam format Base64 (maks. 5 MB, disimpan ke `assets/profile/{id}.jpg`; kirim string kosong `""` untuk reset ke default `ui-avatars.com`) |
 | `bio` | string | Opsional* | Bio baru (kirim string kosong untuk mengubah jadi `NULL`) |
 | `show_wishlist` | boolean | Opsional* | `true`/`1` atau `false`/`0` |
 | `show_in_progress` | boolean | Opsional* | `true`/`1` atau `false`/`0` |
@@ -2082,7 +2085,7 @@ curl -X POST "{BASE_URL}/update_profile.php" \
   -d "user_id=1" \
   -d "name=Rakha Pratama Putra" \
   -d "bio=Sci-Fi & RPG enthusiast." \
-  -d "show_wishlist=false"
+  --data-urlencode "avatar_base64=/9j/4AAQSkZJRgABAQAAAQABAAD..."
 ```
 
 #### Output yang Dihasilkan
@@ -2096,7 +2099,7 @@ curl -X POST "{BASE_URL}/update_profile.php" \
       "username": "rakha_dev",
       "name": "Rakha Pratama Putra",
       "email": "rakha@omnishelf.app",
-      "avatar_url": "https://ui-avatars.com/api/?name=Rakha+Pratama&background=1E293B&color=fff&size=256",
+      "avatar_url": "http://IP_SERVER/omnishelf/assets/profile/1.jpg?v=1733194800",
       "bio": "Sci-Fi & RPG enthusiast.",
       "show_wishlist": false,
       "show_in_progress": true,
@@ -2109,6 +2112,9 @@ curl -X POST "{BASE_URL}/update_profile.php" \
   { "status": "ERROR", "message": "user_id is required" }
   { "status": "ERROR", "message": "At least one field to update is required" }
   { "status": "ERROR", "message": "Invalid email format" }
+  { "status": "ERROR", "message": "Invalid avatar_base64 encoding" }
+  { "status": "ERROR", "message": "Avatar image is too large (max 5MB)" }
+  { "status": "ERROR", "message": "Invalid avatar image data" }
   { "status": "ERROR", "message": "Username already exists" }
   { "status": "ERROR", "message": "Email already exists" }
   { "status": "ERROR", "message": "User not found" }

@@ -71,6 +71,47 @@ class Koneksi
         return $this->getBaseUrl() . "/" . $cleanPath;
     }
 
+    /**
+     * URL avatar default berbasis inisial nama via ui-avatars.com (sama seperti register.php).
+     */
+    public function getDefaultAvatarUrl($name = "")
+    {
+        $trimmedName = trim((string) $name);
+        if ($trimmedName === "") {
+            $trimmedName = "User";
+        }
+        $avatarName = urlencode($trimmedName);
+        return "https://ui-avatars.com/api/?name={$avatarName}&background=1D4ED8&color=fff&size=256&bold=true";
+    }
+
+    /**
+     * Mengubah nilai kolom avatar_url (null/kosong, URL eksternal/default, atau path/file lokal
+     * seperti "1.jpg" / "assets/profile/1.jpg") menjadi URL lengkap siap pakai.
+     * Jika null/kosong, otomatis mengembalikan URL default ui-avatars.com.
+     */
+    public function resolveAvatarUrl($path, $name = "")
+    {
+        $resolved = $this->resolveAssetUrl($path, "assets/profile");
+        if ($resolved === null) {
+            return $this->getDefaultAvatarUrl($name);
+        }
+
+        // Cache-buster ringan (?v=filemtime) untuk avatar lokal agar client langsung memuat foto terbaru
+        $trimmed = trim((string) $path);
+        if (!preg_match('#^https?://#i', $trimmed)) {
+            $cleanPath = ltrim($trimmed, "/");
+            if (strpos($cleanPath, "/") === false) {
+                $cleanPath = "assets/profile/" . $cleanPath;
+            }
+            $localFile = __DIR__ . "/" . $cleanPath;
+            if (is_file($localFile)) {
+                $resolved .= "?v=" . filemtime($localFile);
+            }
+        }
+
+        return $resolved;
+    }
+
     public function close()
     {
         if ($this->conn instanceof mysqli) {

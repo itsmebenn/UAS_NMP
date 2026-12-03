@@ -148,7 +148,7 @@ try {
                     "id" => (int) $row["user_id"],
                     "username" => $row["username"],
                     "name" => $row["user_name"],
-                    "avatar_url" => $row["avatar_url"]
+                    "avatar_url" => $koneksi->resolveAvatarUrl($row["avatar_url"], $row["user_name"])
                 ),
                 "media" => array(
                     "id" => (int) $row["media_id"],

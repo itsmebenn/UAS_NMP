@@ -26,7 +26,7 @@ if ($userId === null || $userId <= 0) {
 $hasUsername = array_key_exists('username', $_POST);
 $hasName = array_key_exists('name', $_POST);
 $hasEmail = array_key_exists('email', $_POST);
-$hasAvatar = array_key_exists('avatar_url', $_POST);
+$hasAvatar = array_key_exists('avatar_base64', $_POST);
 $hasBio = array_key_exists('bio', $_POST);
 $hasShowWishlist = array_key_exists('show_wishlist', $_POST);
 $hasShowInProgress = array_key_exists('show_in_progress', $_POST);
@@ -108,6 +108,43 @@ if ($hasShowCompleted) {
     }
 }
 
+// Validasi awal avatar_base64 sebelum menyentuh file/DB
+$avatarBinary = null;
+$resetAvatar = false;
+if ($hasAvatar) {
+    $rawBase64 = trim((string) $_POST['avatar_base64']);
+    if ($rawBase64 === "") {
+        $resetAvatar = true;
+    } else {
+        $cleanBase64 = preg_replace('#^data:image/[a-zA-Z0-9.+-]+;base64,#i', '', $rawBase64);
+        // Bersihkan newline dari Android Base64.DEFAULT dan kembalikan spasi hasil form-urlencoded ke '+'
+        $cleanBase64 = str_replace(array("\r", "\n", " "), array("", "", "+"), $cleanBase64);
+        $decoded = base64_decode($cleanBase64, true);
+
+        if ($decoded === false || strlen($decoded) === 0) {
+            echo json_encode(array("status" => "ERROR", "message" => "Invalid avatar_base64 encoding"));
+            $koneksi->close();
+            die();
+        }
+
+        // Batas ukuran file gambar 5MB
+        if (strlen($decoded) > 5 * 1024 * 1024) {
+            echo json_encode(array("status" => "ERROR", "message" => "Avatar image is too large (max 5MB)"));
+            $koneksi->close();
+            die();
+        }
+
+        $imageInfo = @getimagesizefromstring($decoded);
+        if ($imageInfo === false) {
+            echo json_encode(array("status" => "ERROR", "message" => "Invalid avatar image data"));
+            $koneksi->close();
+            die();
+        }
+
+        $avatarBinary = $decoded;
+    }
+}
+
 try {
     $findStmt = $c->prepare(
         "SELECT id, username, name, email, avatar_url, bio, show_wishlist, show_in_progress, show_completed
@@ -131,13 +168,6 @@ try {
     $finalName = $hasName ? trim((string) $_POST['name']) : $existing["name"];
     $finalEmail = $hasEmail ? trim((string) $_POST['email']) : $existing["email"];
 
-    if ($hasAvatar) {
-        $trimmedAvatar = trim((string) $_POST['avatar_url']);
-        $finalAvatar = ($trimmedAvatar !== "") ? $trimmedAvatar : null;
-    } else {
-        $finalAvatar = $existing["avatar_url"];
-    }
-
     if ($hasBio) {
         $trimmedBio = trim((string) $_POST['bio']);
         $finalBio = ($trimmedBio !== "") ? $trimmedBio : null;
@@ -149,7 +179,7 @@ try {
     $finalShowInProgress = $hasShowInProgress ? $parsedShowInProgress : (int) $existing["show_in_progress"];
     $finalShowCompleted = $hasShowCompleted ? $parsedShowCompleted : (int) $existing["show_completed"];
 
-    // Cek duplikasi username / email milik user lain
+    // Cek duplikasi username / email milik user lain sebelum menulis file avatar
     if ($hasUsername || $hasEmail) {
         $dupStmt = $c->prepare(
             "SELECT username, email
@@ -170,6 +200,53 @@ try {
             $koneksi->close();
             die();
         }
+    }
+
+    // Proses penyimpanan / penghapusan file avatar lokal ke assets/profile/{id}.jpg
+    $finalAvatar = $existing["avatar_url"];
+    $profileDir = __DIR__ . '/assets/profile';
+    $avatarFileName = $userId . '.jpg';
+    $avatarFilePath = $profileDir . '/' . $avatarFileName;
+
+    if ($avatarBinary !== null) {
+        if (!is_dir($profileDir) && !mkdir($profileDir, 0755, true) && !is_dir($profileDir)) {
+            echo json_encode(array("status" => "ERROR", "message" => "Failed to create profile asset directory"));
+            $koneksi->close();
+            die();
+        }
+
+        $saved = false;
+        if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+            $srcImg = @imagecreatefromstring($avatarBinary);
+            if ($srcImg !== false) {
+                $width = imagesx($srcImg);
+                $height = imagesy($srcImg);
+                $dstImg = imagecreatetruecolor($width, $height);
+                // Isi background putih agar PNG/WebP transparan tidak menghitam saat disimpan ke JPG
+                $white = imagecolorallocate($dstImg, 255, 255, 255);
+                imagefilledrectangle($dstImg, 0, 0, $width, $height, $white);
+                imagecopy($dstImg, $srcImg, 0, 0, 0, 0, $width, $height);
+                $saved = @imagejpeg($dstImg, $avatarFilePath, 85);
+                unset($srcImg, $dstImg);
+            }
+        }
+
+        if (!$saved) {
+            $saved = (@file_put_contents($avatarFilePath, $avatarBinary) !== false);
+        }
+
+        if (!$saved) {
+            echo json_encode(array("status" => "ERROR", "message" => "Failed to save avatar image"));
+            $koneksi->close();
+            die();
+        }
+
+        $finalAvatar = $avatarFileName;
+    } elseif ($resetAvatar) {
+        if (is_file($avatarFilePath)) {
+            @unlink($avatarFilePath);
+        }
+        $finalAvatar = null;
     }
 
     $sql = "UPDATE users
@@ -199,7 +276,7 @@ try {
             "username" => $finalUsername,
             "name" => $finalName,
             "email" => $finalEmail,
-            "avatar_url" => $finalAvatar,
+            "avatar_url" => $koneksi->resolveAvatarUrl($finalAvatar, $finalName),
             "bio" => $finalBio,
             "show_wishlist" => (bool) $finalShowWishlist,
             "show_in_progress" => (bool) $finalShowInProgress,

@@ -195,7 +195,7 @@ Tabel yang harus tersedia (11 tabel):
 ### 6.1 Buat Direktori Aplikasi & Asset
 
 ```bash
-sudo mkdir -p /var/www/omnishelf/assets/poster /var/www/omnishelf/assets/banner
+sudo mkdir -p /var/www/omnishelf/assets/poster /var/www/omnishelf/assets/banner /var/www/omnishelf/assets/profile
 ```
 
 ### 6.2 Upload File PHP dari Komputer Lokal

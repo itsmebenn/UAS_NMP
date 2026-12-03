@@ -92,6 +92,7 @@ try {
     if ($result->num_rows > 0) {
         while ($row = $result->fetch_assoc()) {
             $row["id"] = (int) $row["id"];
+            $row["avatar_url"] = $koneksi->resolveAvatarUrl($row["avatar_url"], $row["name"]);
             $row["show_wishlist"] = (bool) $row["show_wishlist"];
             $row["show_in_progress"] = (bool) $row["show_in_progress"];
             $row["show_completed"] = (bool) $row["show_completed"];

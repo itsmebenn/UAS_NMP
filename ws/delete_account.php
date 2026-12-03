@@ -108,6 +108,12 @@ try {
     $c->commit();
     $inTransaction = false;
 
+    // Bersihkan file avatar lokal milik user jika ada
+    $localAvatarPath = __DIR__ . '/assets/profile/' . $targetId . '.jpg';
+    if (is_file($localAvatarPath)) {
+        @unlink($localAvatarPath);
+    }
+
     echo json_encode(array(
         "status" => "SUCCESS",
         "message" => "Account deleted"

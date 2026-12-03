@@ -60,6 +60,7 @@ try {
     if ($result->num_rows > 0) {
         $user = $result->fetch_assoc();
         $user["id"] = (int) $user["id"];
+        $user["avatar_url"] = $koneksi->resolveAvatarUrl($user["avatar_url"], $user["name"]);
         $user["show_wishlist"] = (bool) $user["show_wishlist"];
         $user["show_in_progress"] = (bool) $user["show_in_progress"];
         $user["show_completed"] = (bool) $user["show_completed"];

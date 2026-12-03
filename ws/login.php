@@ -36,7 +36,7 @@ if ($identifier !== null && isset($_POST['password']) && $_POST['password'] !== 
                         "id" => (int) $user["id"],
                         "username" => $user["username"],
                         "name" => $user["name"],
-                        "avatar_url" => $user["avatar_url"]
+                        "avatar_url" => $koneksi->resolveAvatarUrl($user["avatar_url"], $user["name"])
                     )
                 );
                 echo json_encode($info);

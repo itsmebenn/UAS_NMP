@@ -283,6 +283,7 @@ try {
 
             if ($showExtended) {
                 $row["user_id"] = (int) $row["user_id"];
+                $row["owner_avatar_url"] = $koneksi->resolveAvatarUrl($row["owner_avatar_url"], $row["owner_name"]);
 
                 if ($includeItems) {
                     $bindParams = array_merge(array($colId), $itemParams);

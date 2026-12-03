@@ -97,10 +97,13 @@ try {
         while ($row = $result->fetch_assoc()) {
             if (isset($row["id"])) {
                 $row["id"] = (int) $row["id"];
+                $row["avatar_url"] = $koneksi->resolveAvatarUrl($row["avatar_url"], $row["name"]);
             }
             if (isset($row["follower_id"])) {
                 $row["follower_id"] = (int) $row["follower_id"];
                 $row["following_id"] = (int) $row["following_id"];
+                $row["follower_avatar_url"] = $koneksi->resolveAvatarUrl($row["follower_avatar_url"], $row["follower_name"]);
+                $row["following_avatar_url"] = $koneksi->resolveAvatarUrl($row["following_avatar_url"], $row["following_name"]);
             }
             $array[] = $row;
         }
