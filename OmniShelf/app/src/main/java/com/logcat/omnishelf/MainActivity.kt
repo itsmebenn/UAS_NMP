@@ -150,10 +150,19 @@ class MainActivity : AppCompatActivity() {
             binding.viewPager.currentItem = 1
         }
 
+        binding.btnSettings.setOnClickListener {
+            val intent = Intent(this, SettingActivity::class.java)
+            intent.putExtra("iduser", id)
+            startActivity(intent)
+        }
+
         //handle bottom nav ketika diklik
         binding.bottomNav.setOnItemSelectedListener { item ->
             val isSearch = item.itemId == R.id.itemSearch
             val isExplore = item.itemId == R.id.itemExplore
+            val isProfile = item.itemId == R.id.itemProfile
+            val isCommunity = item.itemId == R.id.itemSocial
+            val isShelf = item.itemId == R.id.itemMyShelf
 
             binding.viewPager.currentItem = when (item.itemId) {
                 R.id.itemExplore -> 0
@@ -165,9 +174,16 @@ class MainActivity : AppCompatActivity() {
 
             binding.btnSearch.visibility = if (isSearch) View.GONE else View.VISIBLE
             binding.cardProfile.visibility = if (isExplore) View.VISIBLE else View.GONE
+            binding.btnSettings.visibility = if (isProfile) View.VISIBLE else View.GONE
             binding.btnBack.visibility = View.GONE
 
-            binding.txtTitle.text = if (isSearch) "Search" else "OmniShelf"
+            binding.txtTitle.text = when{
+                isSearch -> "Search"
+                isProfile -> "Profile"
+                isShelf -> "Shelf"
+                isCommunity -> "Social"
+                else -> "OmniShelf"
+            }
             binding.txtTitle.typeface = ResourcesCompat.getFont(
                 this,
                 if (isSearch) R.font.mali_medium else R.font.mali_semibold

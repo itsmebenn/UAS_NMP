@@ -126,11 +126,6 @@ class ProfileFragment : Fragment() {
         val context = requireContext()
         val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
         val id = shared.getInt("idUserLogin", -1)
-        binding.btnSetting.setOnClickListener {
-            val intent = Intent(requireContext(), SettingActivity::class.java)
-            intent.putExtra("iduser", id)
-            startActivity(intent)
-        }
         binding.btnEditProfile.setOnClickListener {
             val intent = Intent(requireContext(), EditProfileActivity::class.java)
             startActivity(intent)
