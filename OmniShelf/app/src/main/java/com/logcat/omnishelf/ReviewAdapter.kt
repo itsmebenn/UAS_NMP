@@ -1,6 +1,7 @@
 package com.logcat.omnishelf
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
@@ -45,7 +46,13 @@ class ReviewAdapter(private val reviewItems: ArrayList<Review>) : RecyclerView.A
         with(holder){
             binding.txtName.text = reviewItems[position].user_name
             binding.txtDate.text = reviewItems[position].updated_at
-            binding.txtReview.text = reviewItems[position].comment
+            val comment = reviewItems[position].comment
+            if (!comment.isNullOrBlank() && comment != "null") {
+                binding.txtReview.visibility = View.VISIBLE
+                binding.txtReview.text = comment
+            } else {
+                binding.txtReview.visibility = View.GONE
+            }
             val headerStars = listOf(
                 binding.smallStar1,
                 binding.smallStar2,

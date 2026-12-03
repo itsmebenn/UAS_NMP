@@ -1,0 +1,121 @@
+server {
+    listen 80;
+    listen [::]:80;
+
+    server_name _; # atau ganti dengan api.domainkamu.com jika pakai domain
+
+    # Root diarahkan ke /var/www agar URL /omnishelf/... otomatis memetakan ke /var/www/omnishelf/...
+    root /var/www;
+    index index.php;
+
+    # Sembunyikan versi Nginx & matikan directory listing
+    server_tokens off;
+    autoindex off;
+
+    access_log /var/log/nginx/omnishelf_access.log;
+    error_log  /var/log/nginx/omnishelf_error.log;
+
+    # Batas ukuran body request (cukup untuk payload JSON/form)
+    client_max_body_size 5M;
+
+    # Hanya izinkan akses API & asset di bawah prefix /omnishelf/
+    location ^~ /omnishelf/ {
+        # Blokir akses langsung ke file sensitif (koneksi.php, SQL, Markdown, hidden files, & example/)
+        location ~* ^/omnishelf/(koneksi\.php|example/.*|.*\.sql|.*\.md|\..*)$ {
+            deny all;
+            return 404;
+        }
+
+        # Melayani file asset gambar lokal (/var/www/omnishelf/assets/poster & /assets/banner)
+        location ^~ /omnishelf/assets/ {
+            # Cegah eksekusi skrip PHP di dalam folder assets
+            location ~ \.php$ {
+                deny all;
+                return 403;
+            }
+
+            try_files $uri =404;
+            expires 30d;
+            add_header Cache-Control "public, max-age=2592000";
+            access_log off;
+        }
+
+        # Eksekusi file PHP di dalam /var/www/omnishelf/ melalui PHP 8.5-FPM
+        location ~ \.php$ {
+            include snippets/fastcgi-php.conf;
+            fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+
+            # Timeout agar request query berat tidak langsung putus
+            fastcgi_read_timeout 60;
+        }
+
+        try_files $uri $uri/ =404;
+    }
+    # Redirect /pma-omnishelf (tanpa slash) ke /pma-omnishelf/
+    location = /pma-omnishelf {
+        return 301 /pma-omnishelf/;
+    }
+
+    # phpMyAdmin (path kustom agar lebih aman dari bot scanner)
+    location ^~ /pma-omnishelf/ {
+        index index.php;
+        client_max_body_size 32M;
+
+        # (Opsional, direkomendasikan) Aktifkan proteksi HTTP Basic Auth
+        # auth_basic "Restricted Area - phpMyAdmin";
+        # auth_basic_user_file /etc/nginx/.pma_htpasswd;
+
+        # Blokir akses langsung ke folder internal phpMyAdmin
+        location ~* ^/pma-omnishelf/(libraries|setup|templates|tmp|locale|sql)/ {
+            deny all;
+            return 404;
+        }
+
+        location ~ \.php$ {
+            include snippets/fastcgi-php.conf;
+            fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_read_timeout 60;
+        }
+
+        try_files $uri $uri/ =404;
+    }
+         # Hanya izinkan akses API & asset di bawah prefix /simobile/
+    location ^~ /simobile/ {
+        client_max_body_size 10M;
+
+        # Blokir akses langsung ke file sensitif (connection.php, db/, SQL, Markdown, hidden files)
+        location ~* ^/simobile/(connection\.php|db(/.*)?|.*\.sql|.*\.md|\..*)$ {
+            deny all;
+            return 404;
+        }
+
+        # (Opsional) Melayani gambar lokal jika memakai url_type = 'local' (/var/www/simobile/assets/)
+        location ^~ /simobile/assets/ {
+            location ~ \.php$ {
+                deny all;
+                return 403;
+            }
+
+            try_files $uri =404;
+            expires 30d;
+            add_header Cache-Control "public, max-age=2592000";
+            access_log off;
+        }
+
+        # Eksekusi file PHP di dalam /var/www/simobile/ melalui PHP 8.5-FPM
+        location ~ \.php$ {
+            include snippets/fastcgi-php.conf;
+            fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_read_timeout 60;
+        }
+
+        try_files $uri $uri/ =404;
+    }
+    # Tolak akses ke path lain di /var/www di luar /omnishelf/
+    location / {
+        return 404;
+    }
+}

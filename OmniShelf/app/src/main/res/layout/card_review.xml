@@ -24,6 +24,7 @@
             android:padding="16dp">
 
             <LinearLayout
+                android:id="@+id/linearLayoutProfil"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"

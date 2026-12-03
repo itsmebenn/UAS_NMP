@@ -201,6 +201,60 @@ class MediaDetailActivity : AppCompatActivity() {
         fetchMediaData()
         fetchReviewsData()
 
+        binding.btnDeleteReview.setOnClickListener {
+            val q = Volley.newRequestQueue(it.context)
+            val url = "http://70.153.25.84/omnishelf/delete_reviews.php"
+            val stringRequest = object : StringRequest(
+                Method.POST, url,
+                Response.Listener { response ->
+                    Log.d("apiresult", response)
+                    try {
+                        val obj = JSONObject(response)
+                        if (obj.getString("status") == "SUCCESS") {
+                            Toast.makeText(this, "Review deleted", Toast.LENGTH_SHORT).show()
+
+                            userRating = 0
+                            userRatingBackup = 0
+                            userReviewBackup = ""
+                            binding.editTextReview.setText("")
+                            binding.txtRating.text = "Give a rating"
+
+                            val stars = listOf(
+                                binding.imgStar1,
+                                binding.imgStar2,
+                                binding.imgStar3,
+                                binding.imgStar4,
+                                binding.imgStar5
+                            )
+                            renderStars(stars, 0.0)
+
+                            binding.btnDeleteReview.visibility = View.GONE
+                            binding.btnEditReview.visibility = View.GONE
+                            binding.btnSubmitReview.visibility = View.GONE
+                            binding.textInputLayoutReview.isEnabled = true
+
+                            fetchMediaData()
+                            fetchReviewsData()
+                        } else {
+                            Toast.makeText(this, "Failed to delete review", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "Error deleting review", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                Response.ErrorListener { error ->
+                    Log.d("apiresult", error.message.toString())
+                    Toast.makeText(this, "Failed to delete review", Toast.LENGTH_SHORT).show()
+                }
+            ) {
+                override fun getParams() = hashMapOf(
+                    "user_id" to idUserLogin.toString(),
+                    "media_id" to media_id.toString(),
+                )
+            }
+            q.add(stringRequest)
+        }
+
         binding.btnEditReview.setOnClickListener {
             if (isEditingReview) {
                 userRating = userRatingBackup
@@ -459,6 +513,7 @@ class MediaDetailActivity : AppCompatActivity() {
                     if (newMedia.my_rating != null) {
                         isEditingReview = false
                         binding.btnEditReview.visibility = View.VISIBLE
+                        binding.btnDeleteReview.visibility = View.VISIBLE
                         binding.btnEditReview.setText("Edit")
                         binding.btnSubmitReview.visibility = View.GONE
                         binding.textInputLayoutReview.isEnabled = false
@@ -485,6 +540,7 @@ class MediaDetailActivity : AppCompatActivity() {
                     } else {
                         isEditingReview = true
                         binding.btnEditReview.visibility = View.GONE
+                        binding.btnDeleteReview.visibility = View.GONE
                         binding.btnSubmitReview.visibility = View.GONE
                         binding.textInputLayoutReview.isEnabled = true
                     }
