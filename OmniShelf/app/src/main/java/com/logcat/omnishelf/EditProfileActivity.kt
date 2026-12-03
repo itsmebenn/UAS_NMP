@@ -1,17 +1,16 @@
 package com.logcat.omnishelf
 
 import android.app.Activity
-import android.app.ComponentCaller
 import android.content.Intent
-import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.util.Base64
 import android.util.Log
+import android.view.View
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.android.volley.Request
 import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
@@ -19,52 +18,31 @@ import com.android.volley.toolbox.Volley
 import com.logcat.omnishelf.databinding.ActivityEditProfileBinding
 import com.squareup.picasso.Picasso
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 
 class EditProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEditProfileBinding
     private val REQUEST_PICK_IMAGE = 1
     private var selectedImg: Uri? = null
+
+    private var base64Image = ""
+
+    var originalName = ""
+    var isAvatarUpload = false
+    var defaultAvatarUrl = ""
+
+    private fun bitmapToBase64(bitmap: Bitmap): String {
+        val byteArrayOutputStream = ByteArrayOutputStream()
+        // Kompres gambar ke format JPEG dengan kualitas 80% (menghemat kuota)
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, byteArrayOutputStream)
+        val byteArray = byteArrayOutputStream.toByteArray()
+        return Base64.encodeToString(byteArray, Base64.DEFAULT)
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityEditProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        showDataProfile()
 
-    }
-    fun showDataProfile(){
-        val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
-        val iduser = shared.getInt("idUserLogin", -1)
-        val q = Volley.newRequestQueue(this)
-        val url = "http://70.153.25.84/omnishelf/get_profile.php?id=$iduser"
-        val stringRequest = StringRequest(
-            Request.Method.GET, url,
-            {
-                Log.d("apiresult", it)
-                val obj = JSONObject(it)
-                val dataArray = obj.getJSONArray("data")
-                if(dataArray.length() > 0){
-                    val userObj = dataArray.getJSONObject(0)
-                    val avatarUrl = userObj.getString("avatar_url")
-
-                    if (!avatarUrl.isNullOrEmpty()) {
-                        Picasso.get()
-                            .load(avatarUrl)
-                            .fit()
-                            .centerCrop()
-                            .into(binding.imgProfilEdit)
-                    }
-                    with(binding){
-                        txtEditName.setText(userObj.getString("name"))
-                        txtEditUsername.setText(userObj.getString("username"))
-                        txtEditBio.setText(userObj.getString("bio"))
-                    }
-                }
-            },{}
-        )
-        q.add(stringRequest)
-    }
-    override fun onResume() {
-        super.onResume()
         val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
         val iduser = shared.getInt("idUserLogin", -1)
         Log.d("id user", iduser.toString())
@@ -85,7 +63,8 @@ class EditProfileActivity : AppCompatActivity() {
             val newUsername = binding.txtEditUsername.text.toString()
             val newBio = binding.txtEditBio.text.toString()
             val newAvatarUrl = selectedImg.toString()
-           // val avatar = binding.imgProfilEdit.
+
+            // val avatar = binding.imgProfilEdit.
             if(newName.isNotEmpty() && newUsername.isNotEmpty() && newBio.isNotEmpty()){
                 val q = Volley.newRequestQueue(this)
                 val url = "http://70.153.25.84/omnishelf/update_profile.php?id=$iduser"
@@ -113,16 +92,25 @@ class EditProfileActivity : AppCompatActivity() {
                     }, {
                         Log.d("apiresult", it.message.toString())
                     }
-                    ){
-                    override fun getParams() : MutableMap<String, String>{
+                ){
+                    override fun getParams(): MutableMap<String, String> {
                         val params = hashMapOf(
-                        "user_id" to iduser.toString(),
-                        "name" to newName,
-                        "username" to newUsername,
-                        "bio" to newBio,
-                        "avatar_url" to selectedImg.toString(),
+                            "user_id" to iduser.toString(),
+                            "name" to newName,
+                            "username" to newUsername,
+                            "bio" to newBio
                         )
-                        newAvatarUrl.let{ params["avatar_url"] = it}
+
+                        when {
+                            isAvatarUpload -> {
+                                params["avatar_base64"] = base64Image
+                            }
+                            defaultAvatarUrl.isNotEmpty() -> {
+                                params["avatar_url"] = defaultAvatarUrl.replace(" ", "+")
+                            }
+                        }
+
+                        Log.d("apiresult", "Params: $params")
                         return params
                     }
                 }
@@ -130,14 +118,71 @@ class EditProfileActivity : AppCompatActivity() {
             }
         }
 
+        binding.btnRemoveImage.setOnClickListener {
+            defaultAvatarUrl = "https://ui-avatars.com/api/?name=$originalName&background=1E293B&color=fff&size=256"
+            Picasso.get()
+                .load(defaultAvatarUrl)
+                .into(binding.imgProfilEdit)
+            isAvatarUpload = false
+            binding.btnRemoveImage.visibility = View.GONE
+        }
+    }
+    fun showDataProfile(){
+        val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
+        val iduser = shared.getInt("idUserLogin", -1)
+        val q = Volley.newRequestQueue(this)
+        val url = "http://70.153.25.84/omnishelf/get_profile.php?id=$iduser"
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            {
+                Log.d("apiresult", it)
+                val obj = JSONObject(it)
+                val dataArray = obj.getJSONArray("data")
+                if(dataArray.length() > 0){
+                    val userObj = dataArray.getJSONObject(0)
+                    val avatarUrl = userObj.getString("avatar_url")
+                    if (avatarUrl.contains("ui-avatars.com")){
+                        binding.btnRemoveImage.visibility = View.GONE
+                    } else {
+                        binding.btnRemoveImage.visibility = View.VISIBLE
+                    }
+                    originalName = userObj.getString("name")
+
+                    if (!avatarUrl.isNullOrEmpty()) {
+                        Picasso.get()
+                            .load(avatarUrl)
+                            .fit()
+                            .centerCrop()
+                            .into(binding.imgProfilEdit)
+                    }
+                    with(binding){
+                        txtEditName.setText(userObj.getString("name"))
+                        txtEditUsername.setText(userObj.getString("username"))
+                        txtEditBio.setText(userObj.getString("bio"))
+                    }
+                }
+            },{}
+        )
+        q.add(stringRequest)
+    }
+
+    override fun onResume() {
+        super.onResume()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+
         if(resultCode == Activity.RESULT_OK){
             if(requestCode == REQUEST_PICK_IMAGE){
                 selectedImg = data?.data
-                binding.imgProfilEdit.setImageURI(selectedImg)
+                Picasso.get().load(selectedImg).into(binding.imgProfilEdit)
+                binding.btnRemoveImage.visibility = View.VISIBLE
+
+                val inputStream = contentResolver.openInputStream(selectedImg!!)
+                val bitmap = BitmapFactory.decodeStream(inputStream)
+                base64Image = bitmapToBase64(bitmap)
+                isAvatarUpload = true
             }
         }
     }
