@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
+import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -30,14 +31,17 @@ class ChangePasswordActivity : AppCompatActivity() {
         binding = ActivityChangePasswordBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // handle agar toolbar diset menjadi action bar
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = "Change Password"
+
+        // set home icon menjadi icon back
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
         val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
         val iduser = shared.getInt("idUserLogin", -1)
         Log.d("iduser", iduser.toString())
 
-
-        binding.btnBackChangePassword.setOnClickListener {
-            finish()
-        }
         binding.btnSavePassword.setOnClickListener {
             val oldPass = binding.txtOldPassword.text.toString()
             val newPass = binding.txtNewPassword.text.toString()
@@ -97,6 +101,16 @@ class ChangePasswordActivity : AppCompatActivity() {
             }
 
         }
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            android.R.id.home -> {
+                onBackPressedDispatcher.onBackPressed()
+                return true
+            }
+        }
+        return super.onOptionsItemSelected(item)
     }
 
     override fun onResume() {

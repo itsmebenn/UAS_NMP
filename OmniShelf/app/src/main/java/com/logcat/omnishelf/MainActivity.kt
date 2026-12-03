@@ -186,7 +186,7 @@ class MainActivity : AppCompatActivity() {
             }
             binding.txtTitle.typeface = ResourcesCompat.getFont(
                 this,
-                if (isSearch) R.font.mali_medium else R.font.mali_semibold
+                if (!isExplore) R.font.mali_medium else R.font.mali_semibold
             )
 
             true

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
+import android.view.MenuItem
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
@@ -27,6 +28,13 @@ class DeleteAccountActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDeleteAccountBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // handle agar toolbar diset menjadi action bar
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = "Edit Account Detail"
+
+        // set home icon menjadi icon back
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
         val iduser = shared.getInt("idUserLogin", -1)
@@ -85,10 +93,16 @@ class DeleteAccountActivity : AppCompatActivity() {
                 builder.create().show()
             }
         }
+    }
 
-        binding.btnBackDeleteAcc.setOnClickListener {
-            finish()
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            android.R.id.home -> {
+                onBackPressedDispatcher.onBackPressed()
+                return true
+            }
         }
+        return super.onOptionsItemSelected(item)
     }
 
     override fun onResume() {

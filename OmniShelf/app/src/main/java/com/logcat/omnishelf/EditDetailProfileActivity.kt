@@ -1,14 +1,17 @@
 package com.logcat.omnishelf
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ComponentCaller
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import android.util.Log
 import android.util.Patterns
+import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -51,6 +54,13 @@ class EditDetailProfileActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityEditDetailProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // handle agar toolbar diset menjadi action bar
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = "Edit Account Detail"
+
+        // set home icon menjadi icon back
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
         val iduser = shared.getInt("idUserLogin", -1)
@@ -121,6 +131,16 @@ class EditDetailProfileActivity : AppCompatActivity() {
 
         }
 
+        binding.btnRemoveImage.setOnClickListener {
+            val nameForAvatar = binding.txtEditNameDetail.text.toString().ifBlank { originalName }
+            defaultAvatarUrl = "https://ui-avatars.com/api/?name=$nameForAvatar&background=1E293B&color=fff&size=256"
+            Picasso.get()
+                .load(defaultAvatarUrl)
+                .into(binding.imgProfilEdit)
+            isAvatarUpload = false
+            binding.btnRemoveImage.visibility = View.GONE
+        }
+
         val q = Volley.newRequestQueue(this)
         val url = "http://70.153.25.84/omnishelf/get_account_detail.php?id=$iduser"
         val stringRequest = StringRequest(
@@ -130,6 +150,13 @@ class EditDetailProfileActivity : AppCompatActivity() {
                 val obj = JSONObject(it)
                 val userObj = obj.getJSONObject("data")
                 val avatarUrl = userObj.getString("avatar_url")
+                originalName = userObj.getString("name")
+
+                if (avatarUrl.contains("ui-avatars.com") || avatarUrl.isNullOrEmpty()) {
+                    binding.btnRemoveImage.visibility = View.GONE
+                } else {
+                    binding.btnRemoveImage.visibility = View.VISIBLE
+                }
 
                 if (!avatarUrl.isNullOrEmpty()) {
                     Picasso.get()
@@ -149,11 +176,18 @@ class EditDetailProfileActivity : AppCompatActivity() {
         q.add(stringRequest)
     }
 
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            android.R.id.home -> {
+                onBackPressedDispatcher.onBackPressed()
+                return true
+            }
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
     override fun onResume() {
         super.onResume()
-        binding.btnBackEditDetail.setOnClickListener {
-            finish()
-        }
         binding.txtEditEmailDetail.doOnTextChanged { text, start, before, count ->
             // cek validasi email
             val email = binding.txtEditEmailDetail.text.toString()
@@ -242,6 +276,7 @@ class EditDetailProfileActivity : AppCompatActivity() {
         }
     }
 
+    @SuppressLint("ThreadConstraint")
     override fun onActivityResult(
         requestCode: Int,
         resultCode: Int,
@@ -249,10 +284,15 @@ class EditDetailProfileActivity : AppCompatActivity() {
         caller: ComponentCaller
     ) {
         super.onActivityResult(requestCode, resultCode, data, caller)
-        if(resultCode == Activity.RESULT_OK){
-            if(requestCode == REQUEST_PICK_IMAGE){
-                selectedImg = data?.data
+        if (resultCode == Activity.RESULT_OK && requestCode == REQUEST_PICK_IMAGE) {
+            selectedImg = data?.data
+            if (selectedImg != null) {
                 binding.imgProfilEdit.setImageURI(selectedImg)
+                binding.btnRemoveImage.visibility = View.VISIBLE
+                val inputStream = contentResolver.openInputStream(selectedImg!!)
+                val bitmap = BitmapFactory.decodeStream(inputStream)
+                base64Image = bitmapToBase64(bitmap)
+                isAvatarUpload = true
             }
         }
     }
