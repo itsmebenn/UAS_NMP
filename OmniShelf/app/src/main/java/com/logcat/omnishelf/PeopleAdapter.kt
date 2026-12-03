@@ -1,5 +1,6 @@
 package com.logcat.omnishelf
 
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.fragment.app.FragmentManager
@@ -32,10 +33,18 @@ class PeopleAdapter(val people: ArrayList<UserProfile>): RecyclerView.Adapter<Pe
             val urlProfile = user.avatar_url
             val builder = Picasso.Builder(holder.itemView.context)
             builder.listener { picasso, uri, exception -> exception.printStackTrace() }
-            Picasso.get().load(urlProfile).into(holder.binding.imgProfile)
+            builder.build().load(urlProfile).into(holder.binding.imgProfile)
 
             txtUsername.text = user.username
             txtName.text = user.name
+
+            constraintLayoutProfile.setOnClickListener {
+                val context = holder.itemView.context
+                val intent = Intent(context, OthersProfileActivity::class.java)
+                intent.putExtra("profile_id", user.id)
+                intent.putExtra("username", user.username)
+                context.startActivity(intent)
+            }
         }
     }
 

@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.android.volley.Request
+import com.android.volley.RequestQueue
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
 import com.google.gson.Gson
@@ -25,21 +26,23 @@ import org.json.JSONObject
  */
 class CommunityFragment : Fragment() {
     private lateinit var binding: FragmentCommunityBinding
+    private lateinit var q: RequestQueue
     private var userId: Int = -1
     private var feeds = ArrayList<Feed>()
+    private var mediaDetails = ArrayList<MediaDetail?>()
 
     fun updateList() {
         val lm = LinearLayoutManager(activity)
         with(binding.feedRecView) {
             layoutManager = lm
             setHasFixedSize(true)
-            adapter = FeedAdapter(feeds, userId, childFragmentManager)
+            adapter = FeedAdapter(feeds, mediaDetails, userId, childFragmentManager)
         }
     }
 
     fun loadFeeds() {
+        Log.d("DEBUG", "LOAD FEEDS")
         // ambil 20 aktivitas terbaru teman
-        var q = Volley.newRequestQueue(activity)
         var url = "http://70.153.25.84/omnishelf/get_feeds.php?user_id=$userId"
         var stringRequest = StringRequest(
             Request.Method.GET,
@@ -61,7 +64,42 @@ class CommunityFragment : Fragment() {
                         binding.txtNoFriends.visibility = View.VISIBLE
                     }
 
-                    updateList()
+                    // arrayOfNulls untuk membuat array sebesar yang dibutuhkan terlebih dahulu
+                    val tempDetails = arrayOfNulls<MediaDetail>(feeds.size)
+                    var selesaiCount = 0
+                    for (i in 0 until feeds.size) {
+                        // get media detail untuk mengambil status shelf
+                        var mediaId = feeds[i].media.id
+                        var url = "http://70.153.25.84/omnishelf/get_media.php?id=$mediaId&show_extended=true&user_id=$userId"
+                        var stringRequest = StringRequest(
+                            Request.Method.GET,
+                            url,
+                            {
+                                Log.d("apiresult", it)
+                                Log.d("apiresult", "Userid = $userId")
+                                val obj = JSONObject(it)
+                                if (obj.getString("status") == "SUCCESS") {
+                                    val data = obj.getJSONArray("data")
+
+                                    val sType = object: TypeToken<List<MediaDetail>>() {}.type
+                                    val mediaDetail = Gson().fromJson(data.toString(), sType) as ArrayList<MediaDetail>
+                                    tempDetails[i] = mediaDetail[0]
+
+                                    selesaiCount++
+                                    // jika semua data sudah lengkap, baru update list ke recycler view
+                                    if (selesaiCount == feeds.size) {
+                                        mediaDetails.clear()
+                                        mediaDetails.addAll(tempDetails)
+                                        updateList()
+                                    }
+                                    Log.d("apiresult", feeds.toString())
+                                }
+                            },
+                            {
+                                Log.e("apiresult", it.message.toString())
+                            })
+                        q.add(stringRequest)
+                    }
                     Log.d("apiresult", feeds.toString())
                 }
             },
@@ -72,7 +110,31 @@ class CommunityFragment : Fragment() {
     }
 
     fun refreshIndividualItem(position: Int) {
-        binding.feedRecView.adapter?.notifyItemChanged(position)
+        // get media detail untuk mengambil status shelf
+        var mediaId = feeds[position].media.id
+        var url = "http://70.153.25.84/omnishelf/get_media.php?id=$mediaId&show_extended=true&user_id=$userId"
+        var stringRequest = StringRequest(
+            Request.Method.GET,
+            url,
+            {
+                Log.d("apiresult", it)
+                Log.d("apiresult", "Userid = $userId")
+                val obj = JSONObject(it)
+                if (obj.getString("status") == "SUCCESS") {
+                    val data = obj.getJSONArray("data")
+
+                    val sType = object: TypeToken<List<MediaDetail>>() {}.type
+                    val mediaDetail = Gson().fromJson(data.toString(), sType) as ArrayList<MediaDetail>
+                    mediaDetails[position] = mediaDetail[0]
+                    Log.d("apiresult", feeds.toString())
+
+                    binding.feedRecView.adapter?.notifyItemChanged(position)
+                }
+            },
+            {
+                Log.e("apiresult", it.message.toString())
+            })
+        q.add(stringRequest)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,7 +148,8 @@ class CommunityFragment : Fragment() {
         val shared: SharedPreferences = context.getSharedPreferences(sharedFile, Context.MODE_PRIVATE)
         userId = shared.getInt("idUserLogin", -1)
 
-        loadFeeds()
+        // queue utk volley
+        q = Volley.newRequestQueue(activity)
     }
 
     override fun onCreateView(
@@ -100,6 +163,8 @@ class CommunityFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        //loadFeeds()
+
         // default sembunyikan txtNoFriends
         binding.txtNoFriends.visibility = View.GONE
 
@@ -111,10 +176,16 @@ class CommunityFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        loadFeeds()
+        if (needRefresh == true) {
+            loadFeeds()
+        }
+        else {
+            needRefresh = true
+        }
     }
 
     companion object {
+        var needRefresh = true // Bernilai true saat pertama kali dibuka
         /**
          * Use this factory method to create a new instance of
          * this fragment using the provided parameters.

@@ -108,6 +108,7 @@ class SearchPeopleActivity : AppCompatActivity() {
         }
 
         binding.btnCancel.setOnClickListener {
+            CommunityFragment.needRefresh = false
             finish()
         }
     }

@@ -18,7 +18,7 @@ import com.logcat.omnishelf.databinding.ItemCollectionRowBinding
 import com.squareup.picasso.Picasso
 import org.json.JSONObject
 
-class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManager: FragmentManager): RecyclerView.Adapter<FeedAdapter.FeedViewHolder>() {
+class FeedAdapter(val feeds: ArrayList<Feed>, val mediaDetails: ArrayList<MediaDetail?>, val userId: Int, val fragmentManager: FragmentManager): RecyclerView.Adapter<FeedAdapter.FeedViewHolder>() {
     class FeedViewHolder(val binding: CardFriendsUpdateBinding)
         :RecyclerView.ViewHolder(binding.root)
 
@@ -41,7 +41,7 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManag
             val urlProfile = feed.user.avatar_url
             val builder = Picasso.Builder(holder.itemView.context)
             builder.listener { picasso, uri, exception -> exception.printStackTrace() }
-            Picasso.get().load(urlProfile).into(holder.binding.imgProfile)
+            builder.build().load(urlProfile).into(holder.binding.imgProfile)
 
             var activityText = feed.user.name
             if (feed.action_type == "wishlist") {
@@ -111,51 +111,33 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManag
                 txtType.text = typeCapitalized
             }
             val urlThumbnail = feed.media.poster_url
-            Picasso.get().load(urlThumbnail).into(holder.binding.imgPoster)
+            builder.build().load(urlThumbnail).into(holder.binding.imgPoster)
             txtTitle.text = feed.media.title
             txtCreator.text = feed.media.creator
 
-            // get media detail untuk mengambil status shelf
-            var q = Volley.newRequestQueue(holder.itemView.context)
-            var mediaId = feed.media.id
-            var url = "http://70.153.25.84/omnishelf/get_media.php?id=$mediaId&show_extended=true&user_id=$userId"
-            var stringRequest = StringRequest(
-                Request.Method.GET,
-                url,
-                {
-                    Log.d("apiresult", it)
-                    Log.d("apiresult", "Userid = $userId")
-                    val obj = JSONObject(it)
-                    if (obj.getString("status") == "SUCCESS") {
-                        val data = obj.getJSONArray("data")
+            mediaDetails[position]?.let {
+                btnAddTo.text = when(it.shelf_status) {
+                    "wishlist" -> "In Wishlist"
+                    "in_progress" -> "In Progress"
+                    "finished" -> "Finished"
+                    else -> "Add to shelf"
+                }
+            }
 
-                        val sType = object: TypeToken<List<MediaDetail>>() {}.type
-                        val mediaDetail = Gson().fromJson(data.toString(), sType) as ArrayList<MediaDetail>
-                        Log.d("apiresult", feeds.toString())
+            btnAddTo.setOnClickListener {
+                mediaDetails[position]?.let {
+                    val detailFragment = StatusDialogFromSocialFragment.newInstance(userId, feed.media.id, it.shelf_status.toString(), position)
+                    detailFragment.show(fragmentManager, "dialog")
+                }
+            }
 
-                        btnAddTo.text = when(mediaDetail[0].shelf_status) {
-                            "wishlist" -> "In Wishlist"
-                            "in_progress" -> "In Progress"
-                            "finished" -> "Finished"
-                            else -> "Add to shelf"
-                        }
-
-                        btnAddTo.setOnClickListener {
-                            val detailFragment = StatusDialogFromSocialFragment.newInstance(userId, feed.media.id, mediaDetail[0].shelf_status.toString(), position)
-                            detailFragment.show(fragmentManager, "dialog")
-                        }
-
-                        btnSaveToCollection.setOnClickListener {
-                            val detailFragment = CollectionDialogFromSocialFragment.newInstance(
-                                mediaDetail[0].collection_ids?: ArrayList<Int>(), userId, feed.media.id, position)
-                            detailFragment.show(fragmentManager, "dialog")
-                        }
-                    }
-                },
-                {
-                    Log.e("apiresult", it.message.toString())
-                })
-            q.add(stringRequest)
+            btnSaveToCollection.setOnClickListener {
+                mediaDetails[position]?.let {
+                    val detailFragment = CollectionDialogFromSocialFragment.newInstance(
+                        it.collection_ids?: ArrayList<Int>(), userId, feed.media.id, position)
+                    detailFragment.show(fragmentManager, "dialog")
+                }
+            }
 
             txtReviewEllipsized.setOnClickListener {
                 // cek apakah review itu panjang dan mengalami ellipsis (...) dgn membandingkan text yang tampil di layout dgn text aslinya
@@ -175,6 +157,14 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManag
                 val intent = Intent(holder.itemView.context, MediaDetailActivity::class.java)
                 intent.putExtra("media_id", feed.media.id)
                 holder.itemView.context.startActivity(intent)
+            }
+
+            linearLayoutProfile.setOnClickListener {
+                val context = holder.itemView.context
+                val intent = Intent(context, OthersProfileActivity::class.java)
+                intent.putExtra("profile_id", feed.user.id)
+                intent.putExtra("username", feed.user.username)
+                context.startActivity(intent)
             }
         }
     }
