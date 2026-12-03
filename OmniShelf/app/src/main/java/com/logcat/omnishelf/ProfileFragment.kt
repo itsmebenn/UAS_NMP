@@ -9,9 +9,13 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TableLayout
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.viewpager2.widget.ViewPager2
 import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
+import com.google.android.material.tabs.TabLayout
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.logcat.omnishelf.databinding.FragmentProfileBinding
@@ -43,6 +47,7 @@ class ProfileFragment : Fragment() {
             param2 = it.getString(ARG_PARAM2)
         }
     }
+
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -92,6 +97,28 @@ class ProfileFragment : Fragment() {
                 Log.d("apiresult", it.message.toString())
             })
         q.add(stringRequest)
+        val fragments = ArrayList<Fragment>()
+        fragments.add(UserReviewFragment())
+        fragments.add(UserCollectionFragment())
+        binding.viewPagerProfile.adapter = ViewPagerAdapterFragment(this, fragments)
+
+        binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+               binding.viewPagerProfile.currentItem = tab!!.position
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab?){ }
+
+            override fun onTabReselected(tab: TabLayout.Tab?) { }
+
+        })
+        binding.viewPagerProfile.registerOnPageChangeCallback(
+            object: ViewPager2.OnPageChangeCallback(){
+                override fun onPageSelected(position: Int) {
+                    super.onPageSelected(position)
+                    binding.tabLayout.selectTab(binding.tabLayout.getTabAt(position))
+                }
+            }
+        )
     }
     override fun onResume() {
         super.onResume()

@@ -34,12 +34,15 @@ class UserReviewFragment : Fragment() {
     private var param2: String? = null
 
     private var reviews = ArrayList<Review>()
+    private lateinit var adapter: ReviewAdapter
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         arguments?.let {
             param1 = it.getString(ARG_PARAM1)
             param2 = it.getString(ARG_PARAM2)
         }
+
     }
 
     override fun onCreateView(
@@ -48,31 +51,47 @@ class UserReviewFragment : Fragment() {
     ): View? {
         binding = FragmentUserReviewBinding.inflate(inflater, container, false)
         return binding.root
-    }
 
-    override fun onResume() {
-        super.onResume()
+    }
+    fun getUserReviews(){
         val context = requireContext()
         val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
         val id = shared.getInt("idUserLogin", -1)
 
         val q = Volley.newRequestQueue(requireContext())
         val url = "http://70.153.25.84/omnishelf/get_reviews.php?id_user=$id"
-        val stringReq = StringRequest(Request.Method.POST, url,
+        val stringReq = StringRequest(Request.Method.GET, url,
             {
                 Log.d("apiresult", it)
                 val obj = JSONObject(it)
                 if(obj.getString("status") == "SUCCESS"){
                     val data = obj.getJSONArray("data")
                     val sType = object: TypeToken<List<Review>>() {}.type
-                    reviews = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
+                    val userReviews = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
+                    for(i in 0 until userReviews.size){
+                        reviews.add(userReviews[i])
+                        adapter.notifyDataSetChanged()
+                    }
                 }
             },{
                 Log.d("apiresult", it.message.toString())
             })
-        binding.recUserReview.layoutManager = LinearLayoutManager(requireContext())
-        binding.recUserReview.adapter = ReviewAdapter(reviews)
+
         q.add(stringReq)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        adapter = ReviewAdapter(reviews)
+        binding.recUserReview.layoutManager = LinearLayoutManager(requireContext())
+        binding.recUserReview.adapter = adapter
+        Log.d("isi reviews", reviews.toString())
+        getUserReviews()
+    }
+    override fun onResume() {
+        super.onResume()
+
 
     }
     companion object {
