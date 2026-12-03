@@ -30,18 +30,20 @@ private const val ARG_PARAM2 = "param2"
  */
 class UserCollectionFragment : Fragment() {
     // TODO: Rename and change types of parameters
-    private var param1: String? = null
-    private var param2: String? = null
+    // EDIT by Andrea (hapus param1, param2) dan ganti ke
+    private var otherUserId: Int = -1
+    // ===
 
     private lateinit var binding : FragmentUserCollectionBinding
     private var userId: Int = -1
     private var collections =  ArrayList<Collection>()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // EDIT by Andrea
         arguments?.let {
-            param1 = it.getString(ARG_PARAM1)
-            param2 = it.getString(ARG_PARAM2)
+            otherUserId = it.getInt("other_user_id")
         }
+        // ===
         val context = requireContext()
         val sharedFile = context.packageName
         val shared: SharedPreferences = context.getSharedPreferences(sharedFile, Context.MODE_PRIVATE)
@@ -72,7 +74,15 @@ class UserCollectionFragment : Fragment() {
 
         // Ambil data wishlist, in progress, finished sebagai default collection
         var q = Volley.newRequestQueue(activity)
-        var urlShelf = "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$userId&viewer_id=$userId"
+        // EDIT by Andrea
+        var urlShelf = ""
+        if (otherUserId != -1) {
+            urlShelf = "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$otherUserId&viewer_id=$userId"
+        }
+        else {
+            urlShelf = "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$userId&viewer_id=$userId"
+        }
+        // ===
         var stringRequest = StringRequest(
             Request.Method.GET,
             urlShelf,
@@ -101,7 +111,16 @@ class UserCollectionFragment : Fragment() {
                     Log.d("apiresult", collections.toString())
 
                     // Ambil data collection user yg sedang login saat ini
-                    var urlCollection = "http://70.153.25.84/omnishelf/get_collection.php?user_id=$userId&viewer_id=$userId"
+                    // Ambil data collection user yg sedang login saat ini
+                    // EDIT by Andrea
+                    var urlCollection = ""
+                    if (otherUserId != -1) {
+                        urlCollection = "http://70.153.25.84/omnishelf/get_collection.php?user_id=$otherUserId&viewer_id=$userId"
+                    }
+                    else {
+                        urlCollection = "http://70.153.25.84/omnishelf/get_collection.php?user_id=$userId&viewer_id=$userId"
+                    }
+                    // ===
                     var stringRequest2 = StringRequest(
                         Request.Method.GET,
                         urlCollection,
@@ -149,12 +168,14 @@ class UserCollectionFragment : Fragment() {
          */
         // TODO: Rename and change types and number of parameters
         @JvmStatic
-        fun newInstance(param1: String, param2: String) =
+        // EDIT by Andrea
+        @JvmStatic
+        fun newInstance(otherUserId: Int) =
             UserCollectionFragment().apply {
                 arguments = Bundle().apply {
-                    putString(ARG_PARAM1, param1)
-                    putString(ARG_PARAM2, param2)
+                    putInt("other_user_id", otherUserId)
                 }
             }
+        // ===
     }
 }

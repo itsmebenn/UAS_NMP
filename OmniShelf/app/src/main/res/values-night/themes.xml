@@ -162,6 +162,27 @@
         <item name="android:fontFamily">@font/poppins_semibold</item>
     </style>
 
+    <!-- Melengkungkan sudut bawah backdrop saja -->
+    <style name="BottomRoundedBackdrop">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">0dp</item>
+        <item name="cornerSizeTopRight">0dp</item>
+        <item name="cornerSizeBottomLeft">48dp</item>
+        <item name="cornerSizeBottomRight">48dp</item>
+    </style>
+
+    <!-- Membuat ImageView berbentuk lingkaran penuh (Avatar Review) -->
+    <style name="CircleAvatar">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- Base Style untuk semua Badge Media -->
+    <style name="MediaBadgeBase" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">12dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
     <!--  SPINNERS (BUTTON LOOK)  -->
     <style name="SpinnerButtonBase" parent="Widget.AppCompat.Spinner">
         <item name="android:textSize">14sp</item>

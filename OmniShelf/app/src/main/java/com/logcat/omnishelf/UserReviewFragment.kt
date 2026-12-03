@@ -30,18 +30,21 @@ private const val ARG_PARAM2 = "param2"
 class UserReviewFragment : Fragment() {
     // TODO: Rename and change types of parameters
     private lateinit var binding: FragmentUserReviewBinding
-    private var param1: String? = null
-    private var param2: String? = null
+
+    // EDIT by Andrea (hapus param1, param2) dan ganti ke
+    private var otherUserId: Int = -1
+    // ===
 
     private var reviews = ArrayList<Review>()
     private lateinit var adapter: ReviewAdapter
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // EDIT by Andrea
         arguments?.let {
-            param1 = it.getString(ARG_PARAM1)
-            param2 = it.getString(ARG_PARAM2)
+            otherUserId = it.getInt("other_user_id")
         }
+        // ===
 
     }
 
@@ -56,7 +59,13 @@ class UserReviewFragment : Fragment() {
     fun getUserReviews(){
         val context = requireContext()
         val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
-        val id = shared.getInt("idUserLogin", -1)
+        // EDIT by Andrea
+        var id = shared.getInt("idUserLogin", -1)
+
+        if (otherUserId != -1) {
+            id = otherUserId
+        }
+        // ===
 
         val q = Volley.newRequestQueue(requireContext())
         val url = "http://70.153.25.84/omnishelf/get_reviews.php?id_user=$id"
@@ -103,14 +112,14 @@ class UserReviewFragment : Fragment() {
          * @param param2 Parameter 2.
          * @return A new instance of fragment UserReviewFragment.
          */
-        // TODO: Rename and change types and number of parameters
+        // EDIT by Andrea
         @JvmStatic
-        fun newInstance(param1: String, param2: String) =
+        fun newInstance(otherUserId: Int) =
             UserReviewFragment().apply {
                 arguments = Bundle().apply {
-                    putString(ARG_PARAM1, param1)
-                    putString(ARG_PARAM2, param2)
+                    putInt("other_user_id", otherUserId)
                 }
             }
+        // ===
     }
 }
