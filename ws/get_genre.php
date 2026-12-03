@@ -36,6 +36,8 @@ try {
     $params = array();
     $types = "";
 
+    $orderDir = ($direction === "descending" || $direction === "desc") ? "DESC" : "ASC";
+
     if ($idMedia !== null && $idMedia > 0) {
         $conditions[] = "EXISTS (SELECT 1 FROM genres_media gm WHERE gm.genre_id = g.id AND gm.media_items_id = ?)";
         $params[] = $idMedia;
