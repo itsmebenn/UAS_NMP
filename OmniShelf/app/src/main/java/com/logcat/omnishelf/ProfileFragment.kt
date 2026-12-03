@@ -49,6 +49,13 @@ class ProfileFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentProfileBinding.inflate(inflater, container, false)
+        showprofile()
+
+        val fragments = arrayListOf<Fragment>(UserReviewFragment(), ShelfFragment())
+       // binding.viewPagerProfile.adapter = ViewPagerAdapter(this,  fragments)
+        return binding.root
+    }
+    fun showprofile(){
         val context = requireContext()
         val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
         val id = shared.getInt("idUserLogin", -1)
@@ -77,7 +84,7 @@ class ProfileFragment : Fragment() {
                 if(userObj.isNull("bio")){
                     binding.txtBio.text = ""
                 }
-              else {
+                else {
                     binding.txtBio.text = userObj.getString("bio")
                 }
             },
@@ -85,14 +92,10 @@ class ProfileFragment : Fragment() {
                 Log.d("apiresult", it.message.toString())
             })
         q.add(stringRequest)
-
-        val fragments = arrayListOf<Fragment>(UserReviewFragment(), ShelfFragment())
-       // binding.viewPagerProfile.adapter = ViewPagerAdapter(this,  fragments)
-        return binding.root
     }
-
     override fun onResume() {
         super.onResume()
+        showprofile()
         val context = requireContext()
         val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
         val id = shared.getInt("idUserLogin", -1)

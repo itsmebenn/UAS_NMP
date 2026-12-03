@@ -58,18 +58,8 @@ class SettingActivity : AppCompatActivity() {
             builder.create().show()
         }
         binding.btnDeleteAccount.setOnClickListener {
-            //konfirmasi sebelum delete
-            val builder = AlertDialog.Builder(this)
-            builder.setTitle("Are you sure you want to delete this account?")
-            builder.setMessage("All of the data will be deleted")
-            builder.setNegativeButton("Cancel"){ dialog, _ ->
-                dialog.dismiss()
-            }
-            builder.setPositiveButton("Delete"){dialog, _ ->
-                val q = Volley.newRequestQueue(this)
-                val url = "http://70.153.25.84/omnishelf/delete_account.php?user_id=$iduser"
-            }
-
+            val intent = Intent(this, DeleteAccountActivity::class.java)
+            startActivity(intent)
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.logcat.omnishelf
 
+import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -55,10 +57,13 @@ class ChangePasswordActivity : AppCompatActivity() {
                         else{
                             Log.d("apiresultfail", obj.getString("message"))
                             if(obj.getString("message") == "New password and confirm password do not match"){
+                                binding.txtRepeatNewPass.error = "New password and confirm password do not match"
+                                binding.txtNewPassword.error = "New password and confirm password do not match"
                                 isNewPassError = true
                                 isRepeatPassError = true
                             }
                             else if(obj.getString("message") == "New password must be different from old password"){
+                                binding.txtNewPassword.error = "New password must be different from old password"
                                 isOldPassError = true
                                 isNewPassError = true
                             }
@@ -79,6 +84,13 @@ class ChangePasswordActivity : AppCompatActivity() {
                     }
                 }
                 q.add(stringRequest)
+
+                val editor: SharedPreferences.Editor = shared.edit()
+                editor.putBoolean("isLoggedIn", false)
+                editor.remove("idUserLogin")
+                editor.apply()
+                val intent = Intent(this, LoginActivity::class.java)
+                startActivity(intent)
             }
             else{
 
@@ -121,6 +133,7 @@ class ChangePasswordActivity : AppCompatActivity() {
             if (text!!.isEmpty()) {
                 binding.txtInpLayoutRepeatNewPass.error = "Please enter new password confirmation"
             } else {
+                isRepeatPassError = false
                 binding.txtInpLayoutRepeatNewPass.error = null
                 binding.txtInpLayoutRepeatNewPass.isErrorEnabled = false
             }
@@ -131,7 +144,6 @@ class ChangePasswordActivity : AppCompatActivity() {
                 binding.txtInputLayoutOldPass.error = "Please enter old password"
             }
             else if (!isOldPassError){
-                isRepeatPassError = false
                 binding.txtInputLayoutOldPass.error = null
                 binding.txtInputLayoutOldPass.isErrorEnabled = false
             }
