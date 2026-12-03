@@ -31,6 +31,7 @@ class ShelfFragment : Fragment() {
     private var collections = ArrayList<Collection>()
     private var topGenre: String = "-"
     private var numFinished: Int = 0
+    private var filterSummary: String = "this_month"
 
     fun updateList() {
         val lm = LinearLayoutManager(activity)
@@ -175,9 +176,11 @@ class ShelfFragment : Fragment() {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?,
                                         position: Int, id: Long) {
                 if (position == 0) {
+                    filterSummary = "this_month"
                     getSummaryData("this_month")
                 }
                 else if (position == 1) {
+                    filterSummary = "this_year"
                     getSummaryData("this_year")
                 }
             }
@@ -198,7 +201,8 @@ class ShelfFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-
+        // refresh data
+        getSummaryData(filterSummary)
         loadCollections()
     }
 

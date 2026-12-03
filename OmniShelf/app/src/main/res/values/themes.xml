@@ -151,6 +151,12 @@
         <item name="android:fontFamily">@font/poppins_semibold</item>
     </style>
 
+    <style name="OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <!-- LabelLarge -->
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+    </style>
+
     <!-- Melengkungkan sudut bawah backdrop saja -->
     <style name="BottomRoundedBackdrop">
         <item name="cornerFamily">rounded</item>
