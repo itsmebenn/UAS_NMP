@@ -32,11 +32,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".OnboardingActivity"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
-        </activity>
-        <activity
             android:name=".LoginActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
@@ -56,14 +51,6 @@
         <activity
             android:name=".ListDisplayWithAppbarActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ListDisplayActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".SearchResultActivity"
-            android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".SettingActivity"
