@@ -43,6 +43,7 @@ Dokumentasi lengkap untuk seluruh endpoint PHP Web Service pada proyek **OmniShe
    - [4.32 Update Visibilitas Shelf User (`update_shelf_visibility.php`)](#432-update-visibilitas-shelf-user-update_shelf_visibilityphp)
    - [4.33 Hapus Akun User (`delete_account.php`)](#433-hapus-akun-user-delete_accountphp)
    - [4.34 Hapus Personal Note (`delete_notes.php`)](#434-hapus-personal-note-delete_notesphp)
+   - [4.35 Cek Status Follow (`check_follow.php`)](#435-cek-status-follow-check_followphp)
 5. [Panduan Integrasi Android (Volley)](#5-panduan-integrasi-android-volley)
 
 ---
@@ -144,6 +145,7 @@ Database seeder menyediakan 6 akun siap pakai (`rakha_dev`, `nadia_reads`, `dima
 | 32 | `update_shelf_visibility.php` | `POST` | Mengubah visibilitas shelf user (`show_wishlist`, `show_in_progress`, `show_finished`/`show_completed`) | `user_id`, *(min. 1)* `show_wishlist`, `show_in_progress`, `show_finished` (`show_completed`) atau `status` + `visibility` |
 | 33 | `delete_account.php` | `POST` | Menghapus akun user beserta seluruh data terkait (cascade) & menyinkronkan ulang rating media yang pernah direview | `user_id` (atau `username`/`email`), *(opsional)* `password` |
 | 34 | `delete_notes.php` | `POST` / `GET` | Menghapus catatan pribadi user | `id` (`note_id`) atau (`user_id` + `media_id`) |
+| 35 | `check_follow.php` | `GET` / `POST` | Mengecek apakah user `me` sudah mengikuti user `other` | `me` (`id_user1`/`follower_id`), `other` (`id_user2`/`following_id`) |
 
 ---
 
@@ -2875,6 +2877,70 @@ curl -X POST "{BASE_URL}/delete_notes.php" \
 |---|---|---|
 | `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
 | `message` | string | Pesan keberhasilan (`"Note deleted"`) |
+
+---
+
+### 4.35 Cek Status Follow (`check_follow.php`)
+
+- **File**: `ws/check_follow.php`
+- **Method**: `GET` atau `POST`
+
+#### Cara Kerja Kode
+1. Memvalidasi parameter wajib `me` (alias `id_user1` / `follower_id` / `user_id`) dan `other` (alias `id_user2` / `following_id` / `target_id` / `other_id`).
+2. Mengecek tabel `followers` (`WHERE id_user1 = ? AND id_user2 = ? LIMIT 1`) apakah `me` sudah mengikuti `other`.
+3. Mengembalikan `"status": "SUCCESS"` dengan `is_following` (`true` / `false`) beserta `followed_at` (atau `null` bila belum mengikuti).
+
+#### Parameter Request (`GET` / `POST`)
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `me` / `id_user1` / `follower_id` / `user_id` | int | Ya | ID user yang dicek (yang mengikuti) |
+| `other` / `id_user2` / `following_id` / `target_id` / `other_id` | int | Ya | ID user target (yang diikuti) |
+
+#### Cara Penggunaan
+```bash
+# Cek apakah user 1 sudah follow user 2
+curl "{BASE_URL}/check_follow.php?me=1&other=2"
+```
+
+#### Output yang Dihasilkan
+- **Sukses (sudah follow)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": {
+      "me": 1,
+      "other": 2,
+      "is_following": true,
+      "followed_at": "2026-11-25 06:39:19"
+    }
+  }
+  ```
+- **Sukses (belum follow)**:
+  ```json
+  {
+    "status": "SUCCESS",
+    "data": {
+      "me": 1,
+      "other": 5,
+      "is_following": false,
+      "followed_at": null
+    }
+  }
+  ```
+- **Error**:
+  ```json
+  { "status": "ERROR", "message": "me and other are required" }
+  ```
+
+#### Struktur Variabel Output (Sukses)
+| Variabel | Tipe | Keterangan |
+|---|---|---|
+| `status` | string | Status eksekusi (`"SUCCESS"` atau `"ERROR"`) |
+| `data` | object | Status relasi follow antara `me` dan `other` |
+| `data.me` | int | ID user `me` (`id_user1`) |
+| `data.other` | int | ID user `other` (`id_user2`) |
+| `data.is_following` | boolean | `true` jika `me` sudah mengikuti `other`, `false` jika belum |
+| `data.followed_at` | string \| null | Waktu mulai follow (`null` jika belum follow) |
 
 ---
 
