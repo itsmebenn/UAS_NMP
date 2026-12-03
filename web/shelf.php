@@ -1,224 +1,239 @@
 <?php
-declare(strict_types=1);
+require_once __DIR__ . '/includes/layout.php';
+require_once __DIR__ . '/includes/user_service.php';
 
-require_once __DIR__ . '/includes/helpers.php';
+$user = requireLogin();
 
-$pdo = requireDB();
-ensureRatingsSynced($pdo);
-$user = requireLogin($pdo);
-$userId = (int) $user['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $db) {
+    if (!verifyCsrf()) {
+        setFlash('error', 'Token keamanan tidak valid.');
+        redirect('shelf.php');
+    }
 
-$statusFilter = trim((string) ($_GET['status'] ?? ''));
-if (!in_array($statusFilter, ['wishlist', 'in_progress', 'completed'], true)) {
-    $statusFilter = '';
-}
-$typeFilter = trim((string) ($_GET['type'] ?? ''));
-if (!in_array($typeFilter, ['movie', 'book', 'music', 'game'], true)) {
-    $typeFilter = '';
-}
+    $action = (string) ($_POST['action'] ?? '');
+    if ($action === 'toggle_visibility') {
+        $st = (string) ($_POST['status'] ?? '');
+        $nextVal = ((string) ($_POST['next_public'] ?? '0') === '1');
+        $w = ($st === 'wishlist') ? $nextVal : null;
+        $p = ($st === 'in_progress') ? $nextVal : null;
+        $c = ($st === 'finished') ? $nextVal : null;
+        $res = updateShelfVisibility($db, $user['id'], $w, $p, $c);
+        setFlash($res['ok'] ? 'success' : 'error', $res['ok'] ? $res['message'] : $res['error']);
+    } elseif ($action === 'update_shelf_status') {
+        $res = setShelfStatus($db, $user['id'], (int) ($_POST['media_id'] ?? 0), (string) ($_POST['status'] ?? ''));
+        setFlash($res['ok'] ? 'success' : 'error', $res['ok'] ? $res['message'] : $res['error']);
+    } elseif ($action === 'remove_shelf') {
+        $res = removeShelfItem($db, $user['id'], (int) ($_POST['media_id'] ?? 0));
+        setFlash($res['ok'] ? 'success' : 'error', $res['ok'] ? $res['message'] : $res['error']);
+    } elseif ($action === 'create_collection') {
+        $res = createCollection($db, $user['id'], (string) ($_POST['name'] ?? ''), (string) ($_POST['description'] ?? ''), (string) ($_POST['visibility'] ?? 'private'));
+        setFlash($res['ok'] ? 'success' : 'error', $res['ok'] ? $res['message'] : $res['error']);
+    }
 
-// Ringkasan jumlah berdasarkan status
-$statusStmt = $pdo->prepare('SELECT status, COUNT(*) AS cnt FROM shelf WHERE id_user = ? GROUP BY status');
-$statusStmt->execute([$userId]);
-$statusCounts = ['wishlist' => 0, 'in_progress' => 0, 'completed' => 0];
-foreach ($statusStmt->fetchAll() as $row) {
-    $statusCounts[$row['status']] = (int) $row['cnt'];
-}
-$totalShelf = array_sum($statusCounts);
-
-// Ringkasan berdasarkan tipe
-$typeStmt = $pdo->prepare(
-    'SELECT m.type, COUNT(*) AS cnt
-     FROM shelf s
-     JOIN media_items m ON m.id = s.id_media
-     WHERE s.id_user = ?
-     GROUP BY m.type'
-);
-$typeStmt->execute([$userId]);
-$typeCounts = ['movie' => 0, 'book' => 0, 'music' => 0, 'game' => 0];
-foreach ($typeStmt->fetchAll() as $row) {
-    $typeCounts[$row['type']] = (int) $row['cnt'];
+    redirect('shelf.php' . (!empty($_POST['return_tab']) ? '?tab=' . urlencode((string) $_POST['return_tab']) : ''));
 }
 
-// Ambil isi rak sesuai filter
-$where = ['s.id_user = ?'];
-$params = [$userId];
-if ($statusFilter !== '') {
-    $where[] = 's.status = ?';
-    $params[] = $statusFilter;
-}
-if ($typeFilter !== '') {
-    $where[] = 'm.type = ?';
-    $params[] = $typeFilter;
-}
+$tab = strtolower(trim((string) ($_GET['tab'] ?? 'shelf')));
+$search = trim((string) ($_GET['search'] ?? ''));
+$typeFilter = strtolower(trim((string) ($_GET['type'] ?? '')));
+$sortBy = strtolower(trim((string) ($_GET['sort_by'] ?? 'added_at')));
 
-$sql = 'SELECT s.id_media, s.status, s.created_at, s.completed_at,
-               m.title, m.type, m.creator, m.release_year, m.cover_url,
-               COALESCE(r.avg_r, m.avg_rating) AS live_avg_rating,
-               COALESCE(r.cnt_r, m.rating_count) AS live_rating_count,
-               ur.rating AS my_rating
-        FROM shelf s
-        JOIN media_items m ON m.id = s.id_media
-        LEFT JOIN (
-            SELECT id_media, ROUND(AVG(rating), 2) AS avg_r, COUNT(*) AS cnt_r
-            FROM reviews GROUP BY id_media
-        ) r ON r.id_media = m.id
-        LEFT JOIN reviews ur ON ur.id_media = m.id AND ur.id_user = s.id_user
-        WHERE ' . implode(' AND ', $where) . '
-        ORDER BY FIELD(s.status, "in_progress", "wishlist", "completed"), s.completed_at DESC, s.created_at DESC';
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$items = $stmt->fetchAll();
+$shelfGroups = $db ? getUserShelf($db, $koneksi, $user['id'], $user['id'], $search, $typeFilter, $sortBy) : array();
+$collections = $db ? getUserCollections($db, $koneksi, $user['id'], $user['id'], 'updated_at') : array();
 
-$genresMap = getGenresForMediaIds($pdo, array_column($items, 'id_media'));
-
-function shelfUrl(array $overrides = []): string
-{
-    $merged = array_merge([
-        'status' => $_GET['status'] ?? '',
-        'type'   => $_GET['type'] ?? '',
-    ], $overrides);
-    $clean = array_filter($merged, fn($v) => $v !== '' && $v !== null);
-    return 'shelf.php' . (!empty($clean) ? '?' . http_build_query($clean) : '');
-}
-
-$pageTitle = 'Rak Saya';
-$activeNav = 'shelf';
-include __DIR__ . '/includes/header.php';
+renderHeader('Rak & Koleksi Saya', 'shelf', false);
 ?>
 
-<section class="page-header">
-    <div class="container">
-        <div class="page-header-row">
-            <div>
-                <h1>📚 Rak Pribadi <?= e($user['name']) ?></h1>
-                <p class="muted">Pantau daftar Wishlist, yang sedang dinikmati, dan koleksi yang sudah kamu selesaikan.</p>
-            </div>
-            <a href="explore.php" class="btn btn-primary">+ Cari Media Lainnya</a>
-        </div>
+<div class="page-header">
+    <div>
+        <h1>Rak &amp; Koleksi Pribadi</h1>
+        <p>Atur daftar tontonan, bacaan, game, visibilitas rak, serta koleksi kustom Anda.</p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn-outline btn-sm" href="<?= e(appUrl('browse.php')) ?>">Cari Media Baru</a>
+        <button type="button" class="btn btn-primary btn-sm" data-open-modal="modalCreateCollection">+ Buat Koleksi Baru</button>
+    </div>
+</div>
 
-        <div class="stat-cards-grid">
-            <a href="<?= e(shelfUrl(['status' => ''])) ?>" class="stat-card <?= $statusFilter === '' ? 'active' : '' ?>">
-                <span class="stat-card-icon">📦</span>
-                <div>
-                    <strong><?= $totalShelf ?></strong>
-                    <span>Total di Rak</span>
-                </div>
-            </a>
-            <a href="<?= e(shelfUrl(['status' => 'wishlist'])) ?>" class="stat-card <?= $statusFilter === 'wishlist' ? 'active' : '' ?>">
-                <span class="stat-card-icon">🔖</span>
-                <div>
-                    <strong><?= $statusCounts['wishlist'] ?></strong>
-                    <span>Wishlist</span>
-                </div>
-            </a>
-            <a href="<?= e(shelfUrl(['status' => 'in_progress'])) ?>" class="stat-card <?= $statusFilter === 'in_progress' ? 'active' : '' ?>">
-                <span class="stat-card-icon">⏳</span>
-                <div>
-                    <strong><?= $statusCounts['in_progress'] ?></strong>
-                    <span>Sedang Dinikmati</span>
-                </div>
-            </a>
-            <a href="<?= e(shelfUrl(['status' => 'completed'])) ?>" class="stat-card <?= $statusFilter === 'completed' ? 'active' : '' ?>">
-                <span class="stat-card-icon">✅</span>
-                <div>
-                    <strong><?= $statusCounts['completed'] ?></strong>
-                    <span>Selesai</span>
-                </div>
-            </a>
-        </div>
+<div class="tabs-bar" role="tablist">
+    <a class="tab-link <?= $tab !== 'collections' ? 'is-active' : '' ?>" href="<?= e(appUrl('shelf.php?tab=shelf')) ?>">Rak Media</a>
+    <a class="tab-link <?= $tab === 'collections' ? 'is-active' : '' ?>" href="<?= e(appUrl('shelf.php?tab=collections')) ?>">Koleksi Saya (<?= count($collections) ?>)</a>
+</div>
 
-        <!-- Filter Tipe Media -->
-        <div class="pill-tabs" style="margin-top:1rem;">
-            <a href="<?= e(shelfUrl(['type' => ''])) ?>" class="pill-tab <?= $typeFilter === '' ? 'active' : '' ?>">Semua Tipe (<?= $totalShelf ?>)</a>
-            <?php foreach (['movie', 'book', 'music', 'game'] as $t): ?>
-                <?php $tm = mediaTypeMeta($t); ?>
-                <a href="<?= e(shelfUrl(['type' => $t])) ?>" class="pill-tab <?= $typeFilter === $t ? 'active' : '' ?>">
-                    <?= $tm['icon'] ?> <?= e($tm['label']) ?> (<?= $typeCounts[$t] ?>)
-                </a>
+<?php if ($tab === 'collections'): ?>
+    <?php if (count($collections) > 0): ?>
+        <div class="editorial-grid">
+            <?php foreach ($collections as $col):
+                $img = $col['resolved_banner_url'] ?: $col['resolved_poster_url'];
+            ?>
+                <article class="editorial-card">
+                    <a class="editorial-banner" href="<?= e(appUrl('collection.php?id=' . $col['id'])) ?>">
+                        <?php if ($img): ?>
+                            <img src="<?= e($img) ?>" alt="Sampul <?= e($col['name']) ?>" loading="lazy">
+                        <?php else: ?>
+                            <div class="poster-fallback"><?= e($col['name']) ?></div>
+                        <?php endif; ?>
+                    </a>
+                    <div class="editorial-body">
+                        <div class="media-card-meta">
+                            <span class="badge badge-<?= e($col['visibility']) ?>"><?= e($col['visibility']) ?></span>
+                            <span><?= (int) $col['item_count'] ?> item</span>
+                        </div>
+                        <a class="media-card-title" href="<?= e(appUrl('collection.php?id=' . $col['id'])) ?>"><?= e($col['name']) ?></a>
+                        <?php if (!empty($col['description'])): ?>
+                            <p class="text-sm text-muted"><?= e(mb_strimwidth($col['description'], 0, 100, '...')) ?></p>
+                        <?php endif; ?>
+                        <div class="text-xs text-muted mt-1">Diperbarui <?= e(formatRelativeTime($col['updated_at'])) ?></div>
+                    </div>
+                </article>
             <?php endforeach; ?>
         </div>
-    </div>
-</section>
-
-<section class="section">
-    <div class="container">
-        <?php if (empty($items)): ?>
-            <div class="empty-state">
-                <div class="empty-icon">🗂️</div>
-                <h3>Rak ini masih kosong</h3>
-                <p class="muted">Jelajahi katalog OmniShelf dan tambahkan film, buku, musik, atau game ke rakmu.</p>
-                <a href="explore.php" class="btn btn-primary">Jelajahi Katalog</a>
+    <?php else: ?>
+        <div class="empty-state">
+            <h3>Belum ada koleksi kustom</h3>
+            <p>Buat koleksi untuk mengelompokkan media lintas kategori sesuai tema pilihan Anda.</p>
+            <button type="button" class="btn btn-primary btn-sm" data-open-modal="modalCreateCollection">Buat Koleksi Pertama</button>
+        </div>
+    <?php endif; ?>
+<?php else: ?>
+    <form method="get" action="<?= e(appUrl('shelf.php')) ?>" class="panel-soft mb-3">
+        <input type="hidden" name="tab" value="shelf">
+        <div class="form-row-3">
+            <div class="form-group">
+                <label class="form-label" for="sSearch">Cari di Rak Saya</label>
+                <input class="input" type="search" id="sSearch" name="search" value="<?= e($search) ?>" placeholder="Judul atau kreator">
             </div>
-        <?php else: ?>
-            <div class="shelf-list">
-                <?php foreach ($items as $item): ?>
-                    <?php
-                    $tm = mediaTypeMeta($item['type']);
-                    $sm = shelfStatusMeta($item['status']);
-                    $fb = fallbackCoverDataUri($item['type'], $item['title']);
-                    $itemGenres = $genresMap[(int) $item['id_media']] ?? [];
-                    ?>
-                    <article class="shelf-row card">
-                        <a href="media.php?id=<?= (int) $item['id_media'] ?>" class="shelf-row-thumb">
-                            <img src="<?= e($item['cover_url']) ?>" alt="<?= e($item['title']) ?>" data-fallback="<?= e($fb) ?>" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.fallback;}">
-                        </a>
-                        <div class="shelf-row-info">
-                            <div class="shelf-row-top">
-                                <span class="type-pill sm <?= e($tm['badge_class']) ?>"><?= $tm['icon'] ?> <?= e($tm['label']) ?></span>
-                                <span class="status-badge <?= e($sm['badge_class']) ?>"><?= $sm['icon'] ?> <?= e($sm['label']) ?></span>
-                                <span class="muted small"><?= (int) $item['release_year'] ?></span>
-                            </div>
-                            <h3><a href="media.php?id=<?= (int) $item['id_media'] ?>"><?= e($item['title']) ?></a></h3>
-                            <p class="muted small"><?= e($item['creator']) ?></p>
+            <div class="form-group">
+                <label class="form-label" for="sType">Kategori</label>
+                <select class="select" id="sType" name="type">
+                    <option value="">Semua Kategori</option>
+                    <?php foreach (array('movie' => 'Film', 'book' => 'Buku', 'music' => 'Musik', 'game' => 'Game') as $tk => $tl): ?>
+                        <option value="<?= e($tk) ?>" <?= $typeFilter === $tk ? 'selected' : '' ?>><?= e($tl) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="sSort">Urutkan</label>
+                <div class="btn-row">
+                    <select class="select" id="sSort" name="sort_by" style="flex:1;">
+                        <option value="added_at" <?= $sortBy === 'added_at' ? 'selected' : '' ?>>Terakhir Ditambahkan</option>
+                        <option value="title" <?= $sortBy === 'title' ? 'selected' : '' ?>>Judul (A-Z)</option>
+                        <option value="year" <?= $sortBy === 'year' ? 'selected' : '' ?>>Tahun Rilis</option>
+                        <option value="avg_rating" <?= $sortBy === 'avg_rating' ? 'selected' : '' ?>>Rating Tertinggi</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                </div>
+            </div>
+        </div>
+    </form>
 
-                            <?php if (!empty($itemGenres)): ?>
-                                <div class="genre-tags compact" style="margin-top:0.4rem;">
-                                    <?php foreach (array_slice($itemGenres, 0, 4) as $g): ?>
-                                        <a href="explore.php?genre=<?= (int) $g['id'] ?>" class="genre-tag"><?= e($g['name']) ?></a>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php endif; ?>
+    <?php foreach ($shelfGroups as $stKey => $group):
+        $isPub = ($group['visibility'] === 'public');
+    ?>
+        <section class="section-block" style="margin-top:1.75rem;">
+            <div class="section-head">
+                <div class="btn-row">
+                    <h2><?= e($group['label']) ?> (<?= (int) $group['item_count'] ?>)</h2>
+                    <span class="badge badge-<?= $isPub ? 'public' : 'private' ?>">
+                        <?= $isPub ? 'Publik' : 'Privat' ?>
+                    </span>
+                </div>
+                <form method="post" action="<?= e(appUrl('shelf.php')) ?>">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="action" value="toggle_visibility">
+                    <input type="hidden" name="status" value="<?= e($stKey) ?>">
+                    <input type="hidden" name="next_public" value="<?= $isPub ? '0' : '1' ?>">
+                    <input type="hidden" name="return_tab" value="shelf">
+                    <button type="submit" class="btn btn-outline btn-sm">
+                        <?= $isPub ? 'Ubah ke Privat' : 'Ubah ke Publik' ?>
+                    </button>
+                </form>
+            </div>
 
-                            <div class="shelf-row-meta">
-                                <span>Rating Global: <?= renderStars((float) $item['live_avg_rating'], true) ?></span>
-                                <?php if ($item['my_rating']): ?>
-                                    <span>· Rating Kamu: <strong><?= (int) $item['my_rating'] ?>/5 ★</strong></span>
+            <?php if (count($group['items']) > 0): ?>
+                <div class="media-grid">
+                    <?php foreach ($group['items'] as $item): ?>
+                        <article class="media-card">
+                            <a class="media-poster-link" href="<?= e(appUrl('media.php?id=' . $item['id'])) ?>">
+                                <?php if (!empty($item['resolved_poster_url'])): ?>
+                                    <img src="<?= e($item['resolved_poster_url']) ?>" alt="Poster <?= e($item['title']) ?>" loading="lazy">
                                 <?php else: ?>
-                                    <span>· <a href="media.php?id=<?= (int) $item['id_media'] ?>">Tulis ulasan</a></span>
+                                    <div class="poster-fallback"><?= e($item['title']) ?></div>
                                 <?php endif; ?>
-                                <?php if (!empty($item['completed_at'])): ?>
-                                    <span>· Selesai: <?= formatDateIndo($item['completed_at']) ?></span>
-                                <?php endif; ?>
+                            </a>
+                            <div class="media-card-body">
+                                <div class="media-card-meta">
+                                    <span class="badge badge-<?= e($item['type']) ?>"><?= e(mediaTypeLabel($item['type'])) ?></span>
+                                    <span><?= (int) $item['release_year'] ?></span>
+                                </div>
+                                <a class="media-card-title" href="<?= e(appUrl('media.php?id=' . $item['id'])) ?>"><?= e($item['title']) ?></a>
+                                <form method="post" action="<?= e(appUrl('shelf.php')) ?>" class="mt-1">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="update_shelf_status">
+                                    <input type="hidden" name="media_id" value="<?= (int) $item['id'] ?>">
+                                    <input type="hidden" name="return_tab" value="shelf">
+                                    <label class="sr-only" for="st_<?= $stKey ?>_<?= (int) $item['id'] ?>">Ubah status rak</label>
+                                    <select class="select" id="st_<?= $stKey ?>_<?= (int) $item['id'] ?>" name="status" onchange="this.form.submit()" style="min-height:38px; font-size:0.82rem;">
+                                        <option value="wishlist" <?= $stKey === 'wishlist' ? 'selected' : '' ?>>Wishlist</option>
+                                        <option value="in_progress" <?= $stKey === 'in_progress' ? 'selected' : '' ?>>Sedang Dinikmati</option>
+                                        <option value="finished" <?= $stKey === 'finished' ? 'selected' : '' ?>>Selesai</option>
+                                    </select>
+                                </form>
+                                <form method="post" action="<?= e(appUrl('shelf.php')) ?>" data-confirm="Hapus <?= e($item['title']) ?> dari rak?">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="remove_shelf">
+                                    <input type="hidden" name="media_id" value="<?= (int) $item['id'] ?>">
+                                    <input type="hidden" name="return_tab" value="shelf">
+                                    <button type="submit" class="btn btn-ghost btn-sm btn-block" style="color:var(--error);">Hapus</button>
+                                </form>
                             </div>
-                        </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="empty-state">
+                    <h3>Belum ada media di <?= e($group['label']) ?></h3>
+                    <p>Buka halaman katalog untuk menambahkan media ke rak ini.</p>
+                    <a class="btn btn-tonal btn-sm" href="<?= e(appUrl('browse.php')) ?>">Jelajahi Katalog</a>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endforeach; ?>
+<?php endif; ?>
 
-                        <div class="shelf-row-actions">
-                            <form action="actions.php" method="post" class="inline-status-form">
-                                <?= csrfField() ?>
-                                <input type="hidden" name="action" value="shelf_save">
-                                <input type="hidden" name="id_media" value="<?= (int) $item['id_media'] ?>">
-                                <input type="hidden" name="redirect" value="<?= e(shelfUrl()) ?>">
-                                <select name="status" class="input-select sm" onchange="this.form.submit()" aria-label="Ubah Status">
-                                    <option value="wishlist" <?= $item['status'] === 'wishlist' ? 'selected' : '' ?>>🔖 Wishlist</option>
-                                    <option value="in_progress" <?= $item['status'] === 'in_progress' ? 'selected' : '' ?>>⏳ Sedang Dinikmati</option>
-                                    <option value="completed" <?= $item['status'] === 'completed' ? 'selected' : '' ?>>✅ Selesai</option>
-                                </select>
-                            </form>
-
-                            <form action="actions.php" method="post">
-                                <?= csrfField() ?>
-                                <input type="hidden" name="action" value="shelf_remove">
-                                <input type="hidden" name="id_media" value="<?= (int) $item['id_media'] ?>">
-                                <input type="hidden" name="redirect" value="<?= e(shelfUrl()) ?>">
-                                <button type="submit" class="btn btn-danger-ghost btn-sm" onclick="return confirm('Hapus <?= e($item['title']) ?> dari rak kamu?')">Hapus</button>
-                            </form>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
+<div class="modal-overlay" id="modalCreateCollection" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalCreateColTitle">
+        <div class="modal-head">
+            <h3 id="modalCreateColTitle">Buat Koleksi Baru</h3>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal>Tutup</button>
+        </div>
+        <form method="post" action="<?= e(appUrl('shelf.php')) ?>">
+            <?= csrfField() ?>
+            <input type="hidden" name="action" value="create_collection">
+            <input type="hidden" name="return_tab" value="collections">
+            <div class="form-group">
+                <label class="form-label" for="colName">Nama Koleksi</label>
+                <input class="input" type="text" id="colName" name="name" maxlength="100" required placeholder="Misal: RPG Cerita Terbaik">
             </div>
-        <?php endif; ?>
+            <div class="form-group">
+                <label class="form-label" for="colDesc">Deskripsi (Opsional)</label>
+                <textarea class="textarea" id="colDesc" name="description" rows="3" placeholder="Tema atau catatan singkat koleksi"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="colVis">Visibilitas</label>
+                <select class="select" id="colVis" name="visibility">
+                    <option value="private">Privat (Hanya saya)</option>
+                    <option value="public">Publik (Dapat dilihat orang lain)</option>
+                </select>
+            </div>
+            <div class="btn-row mt-2">
+                <button type="submit" class="btn btn-primary">Simpan Koleksi</button>
+                <button type="button" class="btn btn-outline" data-close-modal>Batal</button>
+            </div>
+        </form>
     </div>
-</section>
+</div>
 
-<?php include __DIR__ . '/includes/footer.php'; ?>
+<?php
+renderFooter();
+$koneksi->close();

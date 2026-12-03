@@ -1,326 +1,260 @@
 <?php
-declare(strict_types=1);
+require_once __DIR__ . '/includes/layout.php';
+require_once __DIR__ . '/includes/media_service.php';
 
-require_once __DIR__ . '/includes/helpers.php';
+$user = requireLogin();
 
-$pdo = requireDB();
-ensureRatingsSynced($pdo);
-$user = currentUser($pdo);
+$bannerMedia = array();
+$newReleases = array();
+$trendingMedia = array();
+$topRatedMedia = array();
+$upcomingMedia = array();
+$curatedLists = array();
 
-// 1. Statistik global
-$stats = [
-    'total_media'   => (int) $pdo->query('SELECT COUNT(*) FROM media_items')->fetchColumn(),
-    'total_users'   => (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
-    'total_reviews' => (int) $pdo->query('SELECT COUNT(*) FROM reviews')->fetchColumn(),
-    'total_shelf'   => (int) $pdo->query('SELECT COUNT(*) FROM shelf')->fetchColumn(),
-    'total_genres'  => (int) $pdo->query('SELECT COUNT(*) FROM genres')->fetchColumn(),
-];
-
-$typeCountsRaw = $pdo->query('SELECT type, COUNT(*) AS cnt FROM media_items GROUP BY type')->fetchAll();
-$typeCounts = ['movie' => 0, 'book' => 0, 'music' => 0, 'game' => 0];
-foreach ($typeCountsRaw as $row) {
-    $typeCounts[$row['type']] = (int) $row['cnt'];
-}
-
-// 2. Spotlight Hero: 1 item unggulan dengan rating tinggi & ulasan terbanyak
-$spotlight = $pdo->query(
-    'SELECT m.*,
-            COALESCE(r.avg_r, m.avg_rating) AS live_avg_rating,
-            COALESCE(r.cnt_r, m.rating_count) AS live_rating_count
-     FROM media_items m
-     LEFT JOIN (
-         SELECT id_media, ROUND(AVG(rating), 2) AS avg_r, COUNT(*) AS cnt_r
-         FROM reviews GROUP BY id_media
-     ) r ON r.id_media = m.id
-     ORDER BY live_rating_count DESC, live_avg_rating DESC, m.release_year DESC
-     LIMIT 1'
-)->fetch();
-
-// 3. Top Rated (filter sesuai preferensi user jika login dan ada yg dimatikan, atau tampilkan semua)
-$prefFilterNote = null;
-$topWhere = '';
-$topParams = [];
-if ($user) {
-    $enabledTypes = enabledTypesFromPreferences($user['preferences_decoded']);
-    if (!empty($enabledTypes) && count($enabledTypes) < 4) {
-        $in = implode(',', array_fill(0, count($enabledTypes), '?'));
-        $topWhere = "WHERE m.type IN ($in)";
-        $topParams = $enabledTypes;
-        $labels = array_map(fn($t) => mediaTypeMeta($t)['label'], $enabledTypes);
-        $prefFilterNote = 'Disesuaikan dengan preferensi kamu: ' . implode(', ', $labels);
+if ($db) {
+    $bannerMedia = queryMedia($db, $koneksi, array('special' => 'trending', 'limit' => 5))['items'];
+    if (count($bannerMedia) === 0) {
+        $bannerMedia = queryMedia($db, $koneksi, array('sort_by' => 'year', 'direction' => 'desc', 'limit' => 5))['items'];
     }
+    $newReleases = queryMedia($db, $koneksi, array('future' => false, 'sort_by' => 'year', 'direction' => 'desc', 'limit' => 5))['items'];
+    $trendingMedia = queryMedia($db, $koneksi, array('special' => 'trending', 'limit' => 5))['items'];
+    $topRatedMedia = queryMedia($db, $koneksi, array('special' => 'top_rated', 'limit' => 6))['items'];
+    $upcomingMedia = queryMedia($db, $koneksi, array('future' => true, 'sort_by' => 'year', 'direction' => 'asc', 'limit' => 5))['items'];
+    $curatedLists = getCuratedLists($db, $koneksi, null, 6);
 }
 
-$topStmt = $pdo->prepare(
-    "SELECT m.*,
-            COALESCE(r.avg_r, m.avg_rating) AS live_avg_rating,
-            COALESCE(r.cnt_r, m.rating_count) AS live_rating_count
-     FROM media_items m
-     LEFT JOIN (
-         SELECT id_media, ROUND(AVG(rating), 2) AS avg_r, COUNT(*) AS cnt_r
-         FROM reviews GROUP BY id_media
-     ) r ON r.id_media = m.id
-     $topWhere
-     ORDER BY live_avg_rating DESC, live_rating_count DESC, m.release_year DESC
-     LIMIT 8"
-);
-$topStmt->execute($topParams);
-$topMedia = $topStmt->fetchAll();
-
-// 4. Rilisan Terbaru (2025–2026+)
-$latestMedia = $pdo->query(
-    'SELECT m.*,
-            COALESCE(r.avg_r, m.avg_rating) AS live_avg_rating,
-            COALESCE(r.cnt_r, m.rating_count) AS live_rating_count
-     FROM media_items m
-     LEFT JOIN (
-         SELECT id_media, ROUND(AVG(rating), 2) AS avg_r, COUNT(*) AS cnt_r
-         FROM reviews GROUP BY id_media
-     ) r ON r.id_media = m.id
-     ORDER BY m.release_year DESC, live_avg_rating DESC, m.id DESC
-     LIMIT 8'
-)->fetchAll();
-
-// Kumpulkan ID media untuk fetch genre & status shelf sekaligus (anti N+1)
-$allIds = array_merge(
-    $spotlight ? [(int) $spotlight['id']] : [],
-    array_column($topMedia, 'id'),
-    array_column($latestMedia, 'id')
-);
-$genresMap = getGenresForMediaIds($pdo, $allIds);
-$shelfMap = $user ? getUserShelfMap($pdo, (int) $user['id'], $allIds) : [];
-
-// 5. Genre Populer (Top 16 genre dengan jumlah media terbanyak)
-$popularGenres = $pdo->query(
-    'SELECT g.id, g.name, COUNT(gm.media_items_id) AS total_media
-     FROM genres g
-     LEFT JOIN genres_media gm ON gm.genre_id = g.id
-     GROUP BY g.id, g.name
-     ORDER BY total_media DESC, g.name ASC
-     LIMIT 16'
-)->fetchAll();
-
-// 6. Ulasan Komunitas Terbaru
-$recentReviews = $pdo->query(
-    'SELECT rv.id, rv.rating, rv.comment, rv.updated_at,
-            u.id AS user_id, u.username, u.name AS user_name, u.avatar_url,
-            m.id AS media_id, m.title AS media_title, m.type AS media_type, m.cover_url AS media_cover, m.release_year
-     FROM reviews rv
-     JOIN users u ON u.id = rv.id_user
-     JOIN media_items m ON m.id = rv.id_media
-     ORDER BY rv.updated_at DESC, rv.id DESC
-     LIMIT 6'
-)->fetchAll();
-
-$pageTitle = 'Beranda';
-$activeNav = 'home';
-include __DIR__ . '/includes/header.php';
-?>
-
-<section class="hero">
-    <div class="container hero-grid">
-        <div class="hero-copy">
-            <span class="eyebrow">✨ Rak Media Terpadu · Film, Buku, Musik & Game</span>
-            <h1>Kelola semua karya favoritmu di <span class="gradient-text">OmniShelf</span></h1>
-            <p class="hero-lead">
-                Jelajahi <strong><?= $stats['total_media'] ?></strong> koleksi kurasi lintas media, susun rak pribadimu dari Wishlist hingga Selesai, tulis ulasan, dan ikuti selera teman-temanmu.
-            </p>
-            <div class="hero-actions">
-                <a href="explore.php" class="btn btn-primary btn-lg">Jelajahi Katalog</a>
-                <?php if ($user): ?>
-                    <a href="shelf.php" class="btn btn-outline btn-lg">Buka Rak Saya</a>
-                <?php else: ?>
-                    <a href="register.php" class="btn btn-outline btn-lg">Buat Akun Gratis</a>
+function renderMediaCard(array $item): void
+{
+    $url = appUrl('media.php?id=' . $item['id']);
+    $type = strtolower($item['type']);
+    ?>
+    <article class="media-card">
+        <a class="media-poster-link" href="<?= e($url) ?>">
+            <?php if (!empty($item['resolved_poster_url'])): ?>
+                <img src="<?= e($item['resolved_poster_url']) ?>" alt="Poster <?= e($item['title']) ?>" loading="lazy">
+            <?php else: ?>
+                <div class="poster-fallback"><?= e($item['title']) ?></div>
+            <?php endif; ?>
+        </a>
+        <div class="media-card-body">
+            <div class="media-card-meta">
+                <span class="badge badge-<?= e($type) ?>"><?= e(mediaTypeLabel($type)) ?></span>
+                <span><?= (int) $item['release_year'] ?></span>
+            </div>
+            <a class="media-card-title" href="<?= e($url) ?>"><?= e($item['title']) ?></a>
+            <div class="media-card-meta">
+                <span class="text-xs"><?= e($item['creator']) ?></span>
+                <?php if ((float) $item['avg_rating'] > 0): ?>
+                    <span class="rating-pill" title="Rata-rata rating"><?= number_format((float) $item['avg_rating'], 1) ?> / 5</span>
                 <?php endif; ?>
             </div>
-
-            <div class="stats-strip">
-                <div class="stat-mini">
-                    <strong><?= $stats['total_media'] ?></strong>
-                    <span>Total Media</span>
-                </div>
-                <div class="stat-mini">
-                    <strong><?= $stats['total_reviews'] ?></strong>
-                    <span>Ulasan</span>
-                </div>
-                <div class="stat-mini">
-                    <strong><?= $stats['total_shelf'] ?></strong>
-                    <span>Item di Rak</span>
-                </div>
-                <div class="stat-mini">
-                    <strong><?= $stats['total_users'] ?></strong>
-                    <span>Anggota</span>
-                </div>
-            </div>
         </div>
+    </article>
+    <?php
+}
 
-        <?php if ($spotlight): ?>
-            <?php
-            $spMeta = mediaTypeMeta($spotlight['type']);
-            $spGenres = $genresMap[(int) $spotlight['id']] ?? [];
-            $spFallback = fallbackCoverDataUri($spotlight['type'], $spotlight['title']);
+renderHeader('Beranda', 'explore', false);
+?>
+
+<section class="explore-hero" aria-label="Sorotan katalog">
+    <div class="banner-carousel" data-carousel tabindex="0" aria-roledescription="carousel" aria-label="Media sorotan">
+        <?php if (count($bannerMedia) > 0): ?>
+            <?php foreach ($bannerMedia as $idx => $bm):
+                $heroImg = $bm['resolved_banner_url'] ?: $bm['resolved_poster_url'];
             ?>
-            <div class="spotlight-card">
-                <div class="spotlight-label">🔥 Sorotan Komunitas</div>
-                <div class="spotlight-inner">
-                    <a href="media.php?id=<?= (int) $spotlight['id'] ?>" class="spotlight-poster">
-                        <img
-                            src="<?= e($spotlight['cover_url']) ?>"
-                            alt="<?= e($spotlight['title']) ?>"
-                            data-fallback="<?= e($spFallback) ?>"
-                            onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.fallback;}"
-                        >
-                    </a>
-                    <div class="spotlight-info">
-                        <span class="type-pill <?= e($spMeta['badge_class']) ?>">
-                            <?= $spMeta['icon'] ?> <?= e($spMeta['label']) ?> · <?= (int) $spotlight['release_year'] ?>
-                        </span>
-                        <h2><a href="media.php?id=<?= (int) $spotlight['id'] ?>"><?= e($spotlight['title']) ?></a></h2>
-                        <p class="muted"><?= e($spMeta['creator_lbl']) ?>: <?= e($spotlight['creator']) ?></p>
-                        <div class="spotlight-rating">
-                            <?= renderStars((float) $spotlight['live_avg_rating'], true) ?>
-                            <span class="muted">(<?= (int) $spotlight['live_rating_count'] ?> ulasan)</span>
+                <div class="banner-slide <?= $idx === 0 ? 'is-active' : '' ?>">
+                    <?php if ($heroImg): ?>
+                        <img src="<?= e($heroImg) ?>" alt="Banner <?= e($bm['title']) ?>">
+                    <?php endif; ?>
+                    <div class="banner-scrim">
+                        <div>
+                            <span class="badge badge-<?= e($bm['type']) ?>"><?= e(mediaTypeLabel($bm['type'])) ?></span>
+                            <span class="badge badge-accent"><?= (int) $bm['release_year'] ?></span>
                         </div>
-                        <p class="spotlight-desc"><?= e(mb_strimwidth((string) $spotlight['description'], 0, 170, '...')) ?></p>
-                        <div class="genre-tags compact">
-                            <?php foreach (array_slice($spGenres, 0, 4) as $g): ?>
-                                <a href="explore.php?genre=<?= (int) $g['id'] ?>" class="genre-tag"><?= e($g['name']) ?></a>
-                            <?php endforeach; ?>
+                        <h2><?= e($bm['title']) ?></h2>
+                        <?php if (!empty($bm['description'])): ?>
+                            <p><?= e(mb_strimwidth($bm['description'], 0, 150, '...')) ?></p>
+                        <?php endif; ?>
+                        <div class="btn-row mt-1">
+                            <a class="btn btn-primary btn-sm" href="<?= e(appUrl('media.php?id=' . $bm['id'])) ?>">Buka Detail Media</a>
+                            <a class="btn btn-outline btn-sm" href="<?= e(appUrl('browse.php?special=trending')) ?>">Lihat Semua Trending</a>
                         </div>
-                        <a href="media.php?id=<?= (int) $spotlight['id'] ?>" class="btn btn-primary btn-sm" style="margin-top:0.85rem;">Lihat Detail &rarr;</a>
                     </div>
                 </div>
+            <?php endforeach; ?>
+            <?php if (count($bannerMedia) > 1): ?>
+                <div class="banner-controls">
+                    <button type="button" class="banner-nav-btn" data-carousel-prev aria-label="Sorotan sebelumnya">&lt;</button>
+                    <button type="button" class="banner-nav-btn" data-carousel-next aria-label="Sorotan berikutnya">&gt;</button>
+                </div>
+            <?php endif; ?>
+        <?php else: ?>
+            <div class="empty-state" style="margin:1.5rem;">
+                <h3>Katalog Media Masih Kosong</h3>
+                <p>Tambahkan media pertama melalui Panel Admin agar sorotan tampil di sini.</p>
+                <a class="btn btn-primary btn-sm" href="<?= e(appUrl('admin/media.php?action=new')) ?>">Tambah Media Pertama</a>
             </div>
         <?php endif; ?>
     </div>
-</section>
 
-<!-- Kategori Media -->
-<section class="section">
-    <div class="container">
-        <div class="category-grid">
-            <?php foreach (['movie', 'book', 'music', 'game'] as $t): ?>
-                <?php $m = mediaTypeMeta($t); ?>
-                <a href="explore.php?type=<?= $t ?>" class="category-card cat-<?= $t ?>">
-                    <span class="cat-icon"><?= $m['icon'] ?></span>
-                    <div>
-                        <h3><?= e($m['label']) ?></h3>
-                        <p><?= $typeCounts[$t] ?> koleksi tersedia</p>
-                    </div>
-                    <span class="cat-arrow">&rarr;</span>
-                </a>
-            <?php endforeach; ?>
+    <aside class="panel explore-side-panel">
+        <div>
+            <h1>Halo, <?= e($user['name']) ?></h1>
+            <p class="text-muted text-sm mt-1">Cari katalog lintas media, catat progres rak pribadi, atau kelola data langsung dari konsol admin.</p>
         </div>
-    </div>
-</section>
 
-<!-- Top Rated -->
-<section class="section">
-    <div class="container">
-        <div class="section-head">
-            <div>
-                <h2>⭐ Rating Tertinggi</h2>
-                <?php if ($prefFilterNote): ?>
-                    <p class="muted"><?= e($prefFilterNote) ?> · <a href="profile.php?id=<?= (int) $user['id'] ?>&tab=settings">Ubah preferensi</a></p>
-                <?php else: ?>
-                    <p class="muted">Karya dengan skor terbaik berdasarkan ulasan komunitas OmniShelf</p>
-                <?php endif; ?>
+        <form method="get" action="<?= e(appUrl('browse.php')) ?>">
+            <label class="sr-only" for="homeSearch">Cari media</label>
+            <div class="btn-row">
+                <input class="input" type="search" id="homeSearch" name="search" placeholder="Cari judul atau kreator..." style="flex:1;">
+                <button type="submit" class="btn btn-primary">Cari</button>
             </div>
-            <a href="explore.php?sort=rating" class="btn btn-ghost btn-sm">Lihat Semua &rarr;</a>
+        </form>
+
+        <div class="category-links-grid" aria-label="Jelajahi berdasarkan kategori">
+            <a class="category-tile" href="<?= e(appUrl('browse.php?type[]=movie')) ?>">
+                <span class="badge badge-movie">Film</span>
+                <strong>Tontonan</strong>
+            </a>
+            <a class="category-tile" href="<?= e(appUrl('browse.php?type[]=book')) ?>">
+                <span class="badge badge-book">Buku</span>
+                <strong>Bacaan</strong>
+            </a>
+            <a class="category-tile" href="<?= e(appUrl('browse.php?type[]=music')) ?>">
+                <span class="badge badge-music">Musik</span>
+                <strong>Album &amp; Lagu</strong>
+            </a>
+            <a class="category-tile" href="<?= e(appUrl('browse.php?type[]=game')) ?>">
+                <span class="badge badge-game">Game</span>
+                <strong>Permainan</strong>
+            </a>
         </div>
 
+        <div class="btn-row">
+            <a class="btn btn-tonal btn-sm" href="<?= e(appUrl('admin/media.php?action=new')) ?>">Tambah Media Baru</a>
+            <a class="btn btn-outline btn-sm" href="<?= e(appUrl('admin/index.php')) ?>">Buka Panel Admin</a>
+        </div>
+    </aside>
+</section>
+
+<section class="section-block">
+    <div class="section-head">
+        <h2>Rilisan Terbaru</h2>
+        <a class="section-link" href="<?= e(appUrl('browse.php?future=false&sort_by=year&direction=desc')) ?>">Lihat katalog rilisan terbaru</a>
+    </div>
+    <?php if (count($newReleases) > 0): ?>
         <div class="media-grid">
-            <?php foreach ($topMedia as $item): ?>
-                <?= renderMediaCard($item, $genresMap[(int) $item['id']] ?? [], $shelfMap[(int) $item['id']] ?? null) ?>
-            <?php endforeach; ?>
+            <?php foreach ($newReleases as $item) renderMediaCard($item); ?>
         </div>
-    </div>
+    <?php else: ?>
+        <div class="empty-state">
+            <h3>Belum ada rilisan terbaru</h3>
+            <p>Belum ditemukan media dengan tahun rilis hingga tahun ini di database.</p>
+        </div>
+    <?php endif; ?>
 </section>
 
-<!-- Rilisan Terbaru -->
-<section class="section">
-    <div class="container">
-        <div class="section-head">
-            <div>
-                <h2>🚀 Rilisan Terbaru (2025–2026)</h2>
-                <p class="muted">Film, buku, lagu hits, dan game terbaru di katalog OmniShelf</p>
-            </div>
-            <a href="explore.php?sort=newest" class="btn btn-ghost btn-sm">Lihat Semua &rarr;</a>
-        </div>
-
+<section class="section-block">
+    <div class="section-head">
+        <h2>Paling Banyak Disimpan (Trending)</h2>
+        <a class="section-link" href="<?= e(appUrl('browse.php?special=trending')) ?>">Lihat seluruh daftar trending</a>
+    </div>
+    <?php if (count($trendingMedia) > 0): ?>
         <div class="media-grid">
-            <?php foreach ($latestMedia as $item): ?>
-                <?= renderMediaCard($item, $genresMap[(int) $item['id']] ?? [], $shelfMap[(int) $item['id']] ?? null) ?>
-            <?php endforeach; ?>
+            <?php foreach ($trendingMedia as $item) renderMediaCard($item); ?>
         </div>
-    </div>
+    <?php else: ?>
+        <div class="empty-state">
+            <h3>Belum ada media di daftar trending</h3>
+            <p>Media akan muncul di sini setelah pengguna menyimpannya ke Wishlist atau koleksi.</p>
+        </div>
+    <?php endif; ?>
 </section>
 
-<!-- Jelajahi Genre -->
-<section class="section">
-    <div class="container">
-        <div class="section-head">
-            <div>
-                <h2>🏷️ Jelajahi Berdasarkan Genre</h2>
-                <p class="muted">Tersedia <?= $stats['total_genres'] ?> genre lintas kategori media</p>
-            </div>
-            <a href="explore.php" class="btn btn-ghost btn-sm">Semua Genre &rarr;</a>
-        </div>
-        <div class="genre-cloud">
-            <?php foreach ($popularGenres as $g): ?>
-                <a href="explore.php?genre=<?= (int) $g['id'] ?>" class="genre-chip">
-                    <span><?= e($g['name']) ?></span>
-                    <small><?= (int) $g['total_media'] ?></small>
-                </a>
-            <?php endforeach; ?>
-        </div>
+<section class="section-block">
+    <div class="section-head">
+        <h2>Rating Tertinggi Komunitas</h2>
+        <a class="section-link" href="<?= e(appUrl('browse.php?special=top_rated')) ?>">Lihat semua rating tertinggi</a>
     </div>
-</section>
-
-<!-- Ulasan Komunitas Terbaru -->
-<section class="section">
-    <div class="container">
-        <div class="section-head">
-            <div>
-                <h2>💬 Ulasan Komunitas Terbaru</h2>
-                <p class="muted">Pendapat jujur dari para anggota OmniShelf</p>
-            </div>
-            <a href="community.php" class="btn btn-ghost btn-sm">Buka Feed Komunitas &rarr;</a>
-        </div>
-
-        <div class="reviews-grid">
-            <?php foreach ($recentReviews as $rv): ?>
-                <?php
-                $tm = mediaTypeMeta($rv['media_type']);
-                $fb = fallbackCoverDataUri($rv['media_type'], $rv['media_title']);
-                ?>
-                <article class="review-showcase-card">
-                    <div class="review-showcase-head">
-                        <a href="profile.php?id=<?= (int) $rv['user_id'] ?>" class="reviewer-link">
-                            <img src="<?= e(userAvatarUrl(['name' => $rv['user_name'], 'avatar_url' => $rv['avatar_url']])) ?>" alt="<?= e($rv['user_name']) ?>">
-                            <div>
-                                <strong><?= e($rv['user_name']) ?></strong>
-                                <span>@<?= e($rv['username']) ?></span>
-                            </div>
-                        </a>
-                        <?= renderStars((float) $rv['rating'], false) ?>
-                    </div>
-                    <a href="media.php?id=<?= (int) $rv['media_id'] ?>" class="review-media-mini">
-                        <img src="<?= e($rv['media_cover']) ?>" alt="<?= e($rv['media_title']) ?>" data-fallback="<?= e($fb) ?>" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.fallback;}">
-                        <div>
-                            <span class="type-pill sm <?= e($tm['badge_class']) ?>"><?= $tm['icon'] ?> <?= e($tm['label']) ?></span>
-                            <h4><?= e($rv['media_title']) ?> <small>(<?= (int) $rv['release_year'] ?>)</small></h4>
+    <?php if (count($topRatedMedia) > 0): ?>
+        <div class="ranked-list">
+            <?php foreach ($topRatedMedia as $idx => $item): ?>
+                <article class="ranked-item">
+                    <div class="ranked-num"><?= $idx + 1 ?></div>
+                    <?php if (!empty($item['resolved_poster_url'])): ?>
+                        <img class="ranked-thumb" src="<?= e($item['resolved_poster_url']) ?>" alt="Poster <?= e($item['title']) ?>" loading="lazy">
+                    <?php else: ?>
+                        <div class="ranked-thumb poster-fallback text-xs"><?= e(mb_substr($item['title'], 0, 2)) ?></div>
+                    <?php endif; ?>
+                    <div class="ranked-info">
+                        <div class="btn-row" style="gap:0.4rem;">
+                            <span class="badge badge-<?= e($item['type']) ?>"><?= e(mediaTypeLabel($item['type'])) ?></span>
+                            <span class="text-xs text-muted"><?= (int) $item['release_year'] ?></span>
                         </div>
-                    </a>
-                    <p class="review-quote">“<?= e($rv['comment'] ?: 'Memberikan rating tanpa komentar.') ?>”</p>
-                    <div class="review-showcase-foot">
-                        <span class="muted"><?= formatDateIndo($rv['updated_at'], true) ?></span>
-                        <a href="media.php?id=<?= (int) $rv['media_id'] ?>">Baca selengkapnya &rarr;</a>
+                        <a class="media-card-title mt-1" href="<?= e(appUrl('media.php?id=' . $item['id'])) ?>"><?= e($item['title']) ?></a>
+                        <div class="text-xs text-muted"><?= e($item['creator']) ?></div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="rating-pill"><?= number_format((float) $item['avg_rating'], 2) ?> / 5</div>
+                        <div class="text-xs text-muted mt-1"><?= (int) $item['rating_count'] ?> ulasan</div>
                     </div>
                 </article>
             <?php endforeach; ?>
         </div>
-    </div>
+    <?php else: ?>
+        <div class="empty-state">
+            <h3>Belum ada ulasan bintang</h3>
+            <p>Buka salah satu detail media dan berikan rating pertama agar peringkat muncul di sini.</p>
+        </div>
+    <?php endif; ?>
 </section>
 
-<?php include __DIR__ . '/includes/footer.php'; ?>
+<?php if (count($curatedLists) > 0): ?>
+<section class="section-block">
+    <div class="section-head">
+        <h2>Daftar Kurasi Editorial</h2>
+        <a class="section-link" href="<?= e(appUrl('curated.php')) ?>">Lihat semua daftar kurasi</a>
+    </div>
+    <div class="editorial-grid">
+        <?php foreach ($curatedLists as $cl):
+            $clImg = $cl['resolved_banner_url'] ?: $cl['resolved_poster_url'];
+        ?>
+            <article class="editorial-card">
+                <a href="<?= e(appUrl('curated.php?id=' . $cl['id'])) ?>" class="editorial-banner">
+                    <?php if ($clImg): ?>
+                        <img src="<?= e($clImg) ?>" alt="Sampul <?= e($cl['title']) ?>" loading="lazy">
+                    <?php else: ?>
+                        <div class="poster-fallback"><?= e($cl['title']) ?></div>
+                    <?php endif; ?>
+                </a>
+                <div class="editorial-body">
+                    <div class="media-card-meta">
+                        <span class="badge badge-<?= e($cl['media_type']) ?>"><?= e(mediaTypeLabel($cl['media_type'])) ?></span>
+                        <span><?= (int) $cl['item_count'] ?> media</span>
+                    </div>
+                    <a class="media-card-title" href="<?= e(appUrl('curated.php?id=' . $cl['id'])) ?>"><?= e($cl['title']) ?></a>
+                    <?php if (!empty($cl['description'])): ?>
+                        <p class="text-sm text-muted"><?= e(mb_strimwidth($cl['description'], 0, 110, '...')) ?></p>
+                    <?php endif; ?>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
+
+<?php if (count($upcomingMedia) > 0): ?>
+<section class="section-block">
+    <div class="section-head">
+        <h2>Akan Datang (Belum Rilis)</h2>
+        <a class="section-link" href="<?= e(appUrl('browse.php?future=true&sort_by=year&direction=asc')) ?>">Lihat seluruh jadwal mendatang</a>
+    </div>
+    <div class="media-grid">
+        <?php foreach ($upcomingMedia as $item) renderMediaCard($item); ?>
+    </div>
+</section>
+<?php endif; ?>
+
+<?php
+renderFooter();
+$koneksi->close();
