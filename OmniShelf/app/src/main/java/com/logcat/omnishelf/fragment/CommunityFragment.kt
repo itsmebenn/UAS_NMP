@@ -37,7 +37,7 @@ class CommunityFragment : Fragment() {
         val lm = LinearLayoutManager(activity)
         with(binding.feedRecView) {
             layoutManager = lm
-            setHasFixedSize(true)
+            //setHasFixedSize(true)
             adapter = FeedAdapter(feeds, userId, childFragmentManager)
         }
     }

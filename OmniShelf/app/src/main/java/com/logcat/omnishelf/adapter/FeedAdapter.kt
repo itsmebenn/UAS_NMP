@@ -1,6 +1,7 @@
 package com.logcat.omnishelf.adapter
 
 import android.content.Intent
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -34,11 +35,13 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManag
     ) {
         val feed = feeds[position]
 
+        Log.d("DEBUG_REV", "Bind posisi: $position | url: ${feed.user.avatar_url}")
+
         with (holder.binding) {
             val urlProfile = feed.user.avatar_url
-            val builder = Picasso.Builder(holder.itemView.context)
-            builder.listener { picasso, uri, exception -> exception.printStackTrace() }
-            builder.build().load(urlProfile).into(holder.binding.imgProfile)
+//            val builder = Picasso.Builder(holder.itemView.context)
+//            builder.listener { picasso, uri, exception -> exception.printStackTrace() }
+            Picasso.get().load(urlProfile).into(holder.binding.imgProfile)
 
             var activityText = feed.user.name
             if (feed.action_type == "wishlist") {
@@ -128,7 +131,7 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManag
             }
 
             val urlThumbnail = feed.media.poster_url
-            builder.build().load(urlThumbnail).into(holder.binding.imgPoster)
+            Picasso.get().load(urlThumbnail).into(holder.binding.imgPoster)
             txtTitle.text = feed.media.title
             txtCreator.text = feed.media.creator
 
