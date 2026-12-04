@@ -67,6 +67,8 @@ class FragmentSearchResult : Fragment() {
         initialStart: Int = 2000,
         initialEnd: Int = maxYear
     ) {
+        if (minYear >= maxYear) return
+
         // 1. Pastikan posisi awal selalu berada di dalam rentang [minYear, maxYear]
         val safeStart = initialStart.coerceIn(minYear, maxYear)
         val safeEnd = initialEnd.coerceIn(safeStart, maxYear)
@@ -90,6 +92,7 @@ class FragmentSearchResult : Fragment() {
         val stringRequest = StringRequest(
             Request.Method.GET, url,
             {
+                if (!isAdded) return@StringRequest
                 val obj = JSONObject(it)
                 if (obj.getString("status") == "SUCCESS") {
                     //berhasil
@@ -450,12 +453,25 @@ class FragmentSearchResult : Fragment() {
             binding.checkBoxMusic.isChecked = false
             selectedGenres.clear()
             updateGenreUI()
-            setupYearSlider(tahunMin, tahunMax, tahunMin, tahunMax)
+            if (tahunMin < tahunMax) {
+                selectedMinYear = tahunMin
+                selectedMaxYear = tahunMax
+                setupYearSlider(tahunMin, tahunMax, tahunMin, tahunMax)
+            } else {
+                selectedMinYear = 0
+                selectedMaxYear = 0
+            }
         }
 
         binding.btnApply.setOnClickListener {
-            selectedMinYear = binding.sliderYear.values[0].toInt()
-            selectedMaxYear = binding.sliderYear.values[1].toInt()
+            val sliderValues = binding.sliderYear.values
+            if (sliderValues.size >= 2) {
+                selectedMinYear = sliderValues[0].toInt()
+                selectedMaxYear = sliderValues[1].toInt()
+            } else if (tahunMin > 0 && tahunMax > 0) {
+                selectedMinYear = tahunMin
+                selectedMaxYear = tahunMax
+            }
             getAPI()
             binding.cardLayoutFilter.visibility = View.GONE
             (binding.btnFilter as MaterialButton).setIconResource(R.drawable.filter) // ganti nama ikon filtermu
