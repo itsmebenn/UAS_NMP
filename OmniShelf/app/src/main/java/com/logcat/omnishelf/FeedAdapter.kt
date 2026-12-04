@@ -18,7 +18,7 @@ import com.logcat.omnishelf.databinding.ItemCollectionRowBinding
 import com.squareup.picasso.Picasso
 import org.json.JSONObject
 
-class FeedAdapter(val feeds: ArrayList<Feed>, val mediaDetails: ArrayList<MediaDetail?>, val userId: Int, val fragmentManager: FragmentManager): RecyclerView.Adapter<FeedAdapter.FeedViewHolder>() {
+class FeedAdapter(val feeds: ArrayList<Feed>, val userId: Int, val fragmentManager: FragmentManager): RecyclerView.Adapter<FeedAdapter.FeedViewHolder>() {
     class FeedViewHolder(val binding: CardFriendsUpdateBinding)
         :RecyclerView.ViewHolder(binding.root)
 
@@ -135,28 +135,22 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val mediaDetails: ArrayList<MediaD
             txtTitle.text = feed.media.title
             txtCreator.text = feed.media.creator
 
-            mediaDetails[position]?.let {
-                btnAddTo.text = when(it.shelf_status) {
-                    "wishlist" -> "In Wishlist"
-                    "in_progress" -> "In Progress"
-                    "finished" -> "Finished"
-                    else -> "Add to shelf"
-                }
+            btnAddTo.text = when(feed.my_shelf_status) {
+                "wishlist" -> "In Wishlist"
+                "in_progress" -> "In Progress"
+                "finished" -> "Finished"
+                else -> "Add to shelf"
             }
 
             btnAddTo.setOnClickListener {
-                mediaDetails[position]?.let {
-                    val detailFragment = StatusDialogFromSocialFragment.newInstance(userId, feed.media.id, it.shelf_status.toString(), position)
-                    detailFragment.show(fragmentManager, "dialog")
-                }
+                val detailFragment = StatusDialogFromSocialFragment.newInstance(userId, feed.media.id, feed.my_shelf_status.toString(), position)
+                detailFragment.show(fragmentManager, "dialog")
             }
 
             btnSaveToCollection.setOnClickListener {
-                mediaDetails[position]?.let {
-                    val detailFragment = CollectionDialogFromSocialFragment.newInstance(
-                        it.collection_ids?: ArrayList<Int>(), userId, feed.media.id, position)
-                    detailFragment.show(fragmentManager, "dialog")
-                }
+                val detailFragment = CollectionDialogFromSocialFragment.newInstance(
+                    feed.my_collection_id?: ArrayList<Int>(), userId, feed.media.id, position)
+                detailFragment.show(fragmentManager, "dialog")
             }
 
             txtReviewEllipsized.setOnClickListener {

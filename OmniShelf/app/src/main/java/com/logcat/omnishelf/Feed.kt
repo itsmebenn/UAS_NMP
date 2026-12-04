@@ -7,5 +7,6 @@ data class Feed(
     val user: UserProfile,
     val media: MediaItem,
     val review: Review? = null,
-    val my_shelf_status: String? = null
+    var my_shelf_status: String? = null,
+    var my_collection_id: ArrayList<Int>? = null
 )

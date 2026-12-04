@@ -86,11 +86,12 @@ class ProfileFragment : Fragment() {
                 binding.txtUsername.text = userObj.getString("username")
                 binding.txtFollower.text = userObj.getInt("followers_count").toString()
                 binding.txtFollowing.text = userObj.getInt("following_count").toString()
-                if(userObj.isNull("bio")){
-                    binding.txtBio.text = ""
-                }
-                else {
-                    binding.txtBio.text = userObj.getString("bio")
+                val bioStr = if (!userObj.isNull("bio")) userObj.optString("bio", "").trim() else ""
+                if (bioStr.isNotBlank() && bioStr != "null") {
+                    binding.txtBio.visibility = View.VISIBLE
+                    binding.txtBio.text = bioStr
+                } else {
+                    binding.txtBio.visibility = View.GONE
                 }
             },
             {

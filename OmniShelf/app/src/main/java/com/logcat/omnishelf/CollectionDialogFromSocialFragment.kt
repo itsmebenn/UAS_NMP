@@ -146,9 +146,15 @@ class CollectionDialogFromSocialFragment : DialogFragment() {
                     Log.d("apiresult", it)
                     val obj = JSONObject(it)
                     if (obj.getString("status") == "SUCCESS") {
+                        val data = obj.getJSONObject("data")
                         Toast.makeText(context, "Collection updated", Toast.LENGTH_SHORT).show()
+                        var collectionIds = data.getJSONArray("collection_ids")
+                        var arrListCollectionIds = ArrayList<Int>()
+                        for (i in 0 until collectionIds.length()) {
+                            arrListCollectionIds.add(collectionIds[i].toString().toInt())
+                        }
                         when (val parent = parentFragment) {
-                            is CommunityFragment -> parent.refreshIndividualItem(recPosition)
+                            is CommunityFragment -> parent.refreshIndividualItemForCollection(recPosition, arrListCollectionIds)
 //                            is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                         }
                         dismiss()

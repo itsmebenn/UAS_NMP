@@ -85,7 +85,7 @@ class StatusDialogFromSocialFragment : DialogFragment() {
                             Log.d("apiresult", "success: " + obj.toString())
                             Toast.makeText(context, "Status updated successfully", Toast.LENGTH_SHORT).show()
                             when (val parent = parentFragment) {
-                                is CommunityFragment -> parent.refreshIndividualItem(recPosition)
+                                is CommunityFragment -> parent.refreshIndividualItem(recPosition, selectedStatus)
 //                                is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                             }
                             dismiss()
@@ -119,7 +119,7 @@ class StatusDialogFromSocialFragment : DialogFragment() {
                             Log.d("apiresult", "success: " + obj.toString())
                             Toast.makeText(context, "Status added successfully", Toast.LENGTH_SHORT).show()
                             when (val parent = parentFragment) {
-                                is CommunityFragment -> parent.refreshIndividualItem(recPosition)
+                                is CommunityFragment -> parent.refreshIndividualItem(recPosition, selectedStatus)
 //                                is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                             }
                             dismiss()
@@ -163,7 +163,7 @@ class StatusDialogFromSocialFragment : DialogFragment() {
                         Log.d("apiresult", "success: " + obj.toString())
                         Toast.makeText(context, "Status removed successfully", Toast.LENGTH_SHORT).show()
                         when (val parent = parentFragment) {
-                            is CommunityFragment -> parent.refreshIndividualItem(recPosition)
+                            is CommunityFragment -> parent.refreshIndividualItem(recPosition, selectedStatus)
 //                            is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                         }
                         dismiss()

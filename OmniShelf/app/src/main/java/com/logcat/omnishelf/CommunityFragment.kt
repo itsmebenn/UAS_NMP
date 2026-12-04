@@ -29,14 +29,13 @@ class CommunityFragment : Fragment() {
     private lateinit var q: RequestQueue
     private var userId: Int = -1
     private var feeds = ArrayList<Feed>()
-    private var mediaDetails = ArrayList<MediaDetail?>()
 
     fun updateList() {
         val lm = LinearLayoutManager(activity)
         with(binding.feedRecView) {
             layoutManager = lm
             setHasFixedSize(true)
-            adapter = FeedAdapter(feeds, mediaDetails, userId, childFragmentManager)
+            adapter = FeedAdapter(feeds, userId, childFragmentManager)
         }
     }
 
@@ -63,44 +62,13 @@ class CommunityFragment : Fragment() {
                     else {
                         binding.txtNoFriends.visibility = View.VISIBLE
                     }
-
-                    // arrayOfNulls untuk membuat array sebesar yang dibutuhkan terlebih dahulu
-                    val tempDetails = arrayOfNulls<MediaDetail>(feeds.size)
-                    var selesaiCount = 0
-                    for (i in 0 until feeds.size) {
-                        // get media detail untuk mengambil status shelf
-                        var mediaId = feeds[i].media.id
-                        var url = "http://70.153.25.84/omnishelf/get_media.php?id=$mediaId&show_extended=true&user_id=$userId"
-                        var stringRequest = StringRequest(
-                            Request.Method.GET,
-                            url,
-                            {
-                                Log.d("apiresult", it)
-                                Log.d("apiresult", "Userid = $userId")
-                                val obj = JSONObject(it)
-                                if (obj.getString("status") == "SUCCESS") {
-                                    val data = obj.getJSONArray("data")
-
-                                    val sType = object: TypeToken<List<MediaDetail>>() {}.type
-                                    val mediaDetail = Gson().fromJson(data.toString(), sType) as ArrayList<MediaDetail>
-                                    tempDetails[i] = mediaDetail[0]
-
-                                    selesaiCount++
-                                    // jika semua data sudah lengkap, baru update list ke recycler view
-                                    if (selesaiCount == feeds.size) {
-                                        mediaDetails.clear()
-                                        mediaDetails.addAll(tempDetails)
-                                        updateList()
-                                    }
-                                    Log.d("apiresult", feeds.toString())
-                                }
-                            },
-                            {
-                                Log.e("apiresult", it.message.toString())
-                            })
-                        q.add(stringRequest)
-                    }
+                    updateList()
                     Log.d("apiresult", feeds.toString())
+                }
+                else {
+                    if (obj.getString("message") == "No data found") {
+                        binding.txtNoFriends.visibility = View.VISIBLE
+                    }
                 }
             },
             {
@@ -109,32 +77,14 @@ class CommunityFragment : Fragment() {
         q.add(stringRequest)
     }
 
-    fun refreshIndividualItem(position: Int) {
-        // get media detail untuk mengambil status shelf
-        var mediaId = feeds[position].media.id
-        var url = "http://70.153.25.84/omnishelf/get_media.php?id=$mediaId&show_extended=true&user_id=$userId"
-        var stringRequest = StringRequest(
-            Request.Method.GET,
-            url,
-            {
-                Log.d("apiresult", it)
-                Log.d("apiresult", "Userid = $userId")
-                val obj = JSONObject(it)
-                if (obj.getString("status") == "SUCCESS") {
-                    val data = obj.getJSONArray("data")
+    fun refreshIndividualItem(position: Int, newShelfStatus: String) {
+        feeds[position].my_shelf_status = newShelfStatus
+        binding.feedRecView.adapter?.notifyItemChanged(position)
+    }
 
-                    val sType = object: TypeToken<List<MediaDetail>>() {}.type
-                    val mediaDetail = Gson().fromJson(data.toString(), sType) as ArrayList<MediaDetail>
-                    mediaDetails[position] = mediaDetail[0]
-                    Log.d("apiresult", feeds.toString())
-
-                    binding.feedRecView.adapter?.notifyItemChanged(position)
-                }
-            },
-            {
-                Log.e("apiresult", it.message.toString())
-            })
-        q.add(stringRequest)
+    fun refreshIndividualItemForCollection(position: Int, collectionIds: ArrayList<Int>?) {
+        feeds[position].my_collection_id = collectionIds
+        binding.feedRecView.adapter?.notifyItemChanged(position)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

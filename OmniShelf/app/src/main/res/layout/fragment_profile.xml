@@ -74,7 +74,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
-                        android:text="123"
+                        android:text="-"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -102,7 +102,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
-                        android:text="67"
+                        android:text="-"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -130,6 +130,7 @@
         android:layout_marginTop="12dp"
         android:paddingHorizontal="20dp"
         android:text="Ini Bio, saya adalah seorang manusia suka buku dan film genre misteri"
+        android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/linearLayout6" />

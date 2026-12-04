@@ -23,6 +23,7 @@ import org.json.JSONObject
 
 class CollectionDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivityCollectionDetailBinding
+    private var otherUserId: Int = -1
     private var userId: Int = -1
     private var collectionId: Int = -1
     private var status: String = ""
@@ -43,8 +44,15 @@ class CollectionDetailActivity : AppCompatActivity() {
             binding.txtCollectionDescription.visibility = View.GONE
 
             // isi data saat ini
-            var url =
-                "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$userId&viewer_id=$userId&status=$status&show_extended=true"
+            var url = ""
+            if (otherUserId != -1) {
+                url =
+                    "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$otherUserId&viewer_id=$userId&status=$status&show_extended=true"
+            }
+            else {
+                url =
+                    "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$userId&viewer_id=$userId&status=$status&show_extended=true"
+            }
             var stringRequest = StringRequest(
                 Request.Method.GET,
                 url,
@@ -90,8 +98,15 @@ class CollectionDetailActivity : AppCompatActivity() {
         }
         else if (status == "-") {
             // isi data saat ini
-            var url =
-                "http://70.153.25.84/omnishelf/get_collection.php?id=$collectionId&user_id=$userId&viewer_id=$userId&show_extended=true"
+            var url = ""
+            if (otherUserId != -1) {
+                url =
+                    "http://70.153.25.84/omnishelf/get_collection.php?id=$collectionId&user_id=$otherUserId&viewer_id=$userId&show_extended=true"
+            }
+            else {
+                url =
+                    "http://70.153.25.84/omnishelf/get_collection.php?id=$collectionId&user_id=$userId&viewer_id=$userId&show_extended=true"
+            }
             var stringRequest = StringRequest(
                 Request.Method.GET,
                 url,
@@ -133,8 +148,15 @@ class CollectionDetailActivity : AppCompatActivity() {
     fun getFilteredMediaItem() {
         var q = Volley.newRequestQueue(this)
         if (status == "wishlist" || status == "in_progress" || status == "finished") {
-            var url =
-                "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$userId&viewer_id=$userId&status=$status&show_extended=true&sort_by=$sortByType&direction=$sortDirection"
+            var url = ""
+            if (otherUserId != -1) {
+                url =
+                    "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$otherUserId&viewer_id=$userId&status=$status&show_extended=true&sort_by=$sortByType&direction=$sortDirection"
+            }
+            else {
+                url =
+                    "http://70.153.25.84/omnishelf/get_shelf.php?user_id=$userId&viewer_id=$userId&status=$status&show_extended=true&sort_by=$sortByType&direction=$sortDirection"
+            }
             if (types.size > 0) {
                 url += "&type="
                 for (i in 0 until types.size) {
@@ -179,8 +201,15 @@ class CollectionDetailActivity : AppCompatActivity() {
             q.add(stringRequest)
         }
         else if (status == "-") {
-            var url =
-                "http://70.153.25.84/omnishelf/get_collection.php?id=$collectionId&user_id=$userId&viewer_id=$userId&show_extended=true&sort_by=$sortByType&direction=$sortDirection"
+            var url = ""
+            if (otherUserId != -1) {
+                url =
+                    "http://70.153.25.84/omnishelf/get_collection.php?id=$collectionId&user_id=$otherUserId&viewer_id=$userId&show_extended=true&sort_by=$sortByType&direction=$sortDirection"
+            }
+            else {
+                url =
+                    "http://70.153.25.84/omnishelf/get_collection.php?id=$collectionId&user_id=$userId&viewer_id=$userId&show_extended=true&sort_by=$sortByType&direction=$sortDirection"
+            }
             Log.d("apiurl", url)
             if (types.size > 0) {
                 url += "&type="
@@ -380,6 +409,7 @@ class CollectionDetailActivity : AppCompatActivity() {
         // ambil intent extra
         collectionId = intent.getIntExtra("collection_id", -1)
         status = intent.getStringExtra("status") ?: ""
+        otherUserId = intent.getIntExtra("other_user_id", -1)
 
         // ambil data collection tsb
         loadCompleteCollectionDetail()
@@ -631,6 +661,10 @@ class CollectionDetailActivity : AppCompatActivity() {
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.collection_detail_toolbar_menu, menu)
         if (status == "wishlist" || status == "in_progress" || status == "finished") {
+            menu?.findItem(R.id.itemDelete)?.isVisible = false
+        }
+        if (otherUserId != -1) {
+            menu?.findItem(R.id.itemEdit)?.isVisible = false
             menu?.findItem(R.id.itemDelete)?.isVisible = false
         }
         return true

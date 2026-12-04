@@ -130,7 +130,16 @@ try {
 
     $array = array();
     if ($result->num_rows > 0) {
+        $stmtCollections = $c->prepare(
+            "SELECT ci.collection_id
+             FROM collection_items AS ci
+             JOIN collections AS col ON ci.collection_id = col.id
+             WHERE ci.media_id = ? AND col.user_id = ?
+             ORDER BY ci.collection_id ASC"
+        );
+
         while ($row = $result->fetch_assoc()) {
+            $mediaId = (int) $row["media_id"];
             $reviewObj = null;
             if ($row["action_type"] === "review" && $row["review_id"] !== null) {
                 $reviewObj = array(
@@ -139,6 +148,16 @@ try {
                     "comment" => $row["comment"]
                 );
             }
+
+            // my_collection_id milik user_id (null jika tidak ada)
+            $stmtCollections->bind_param("ii", $mediaId, $userId);
+            $stmtCollections->execute();
+            $resCol = $stmtCollections->get_result();
+            $colIds = array();
+            while ($colRow = $resCol->fetch_assoc()) {
+                $colIds[] = (int) $colRow["collection_id"];
+            }
+            $myCollectionId = count($colIds) > 0 ? $colIds : null;
 
             $array[] = array(
                 "id" => (int) $row["id"],
@@ -151,7 +170,7 @@ try {
                     "avatar_url" => $koneksi->resolveAvatarUrl($row["avatar_url"], $row["user_name"])
                 ),
                 "media" => array(
-                    "id" => (int) $row["media_id"],
+                    "id" => $mediaId,
                     "title" => $row["media_title"],
                     "type" => $row["media_type"],
                     "creator" => $row["media_creator"],
@@ -160,7 +179,8 @@ try {
                     "banner_url" => $koneksi->resolveAssetUrl($row["media_banner_url"], "assets/banner")
                 ),
                 "review" => $reviewObj,
-                "my_shelf_status" => $row["my_shelf_status"]
+                "my_shelf_status" => $row["my_shelf_status"],
+                "my_collection_id" => $myCollectionId
             );
         }
 

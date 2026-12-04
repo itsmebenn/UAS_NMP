@@ -16,6 +16,13 @@ class SettingActivity : AppCompatActivity() {
         binding = ActivitySettingBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // handle agar toolbar diset menjadi action bar
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = "Settings"
+
+        // set home icon menjadi icon back
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
         val shared = getSharedPreferences(packageName, MODE_PRIVATE)
         val isDarkMode = shared.getBoolean("isDarkMode", true)
 
@@ -39,9 +46,6 @@ class SettingActivity : AppCompatActivity() {
         super.onResume()
         val iduser = intent.getIntExtra("iduser", -1)
 
-        binding.btnBackEditProfile.setOnClickListener {
-            finish()
-        }
         binding.btnEditAccDet.setOnClickListener {
             val intent = Intent(this, EditDetailProfileActivity::class.java)
             startActivity(intent)

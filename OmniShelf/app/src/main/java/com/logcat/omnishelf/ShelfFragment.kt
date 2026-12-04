@@ -80,6 +80,9 @@ class ShelfFragment : Fragment() {
 
     fun loadCollections() {
         collections.clear()
+        collections.add(Collection(-1, "wishlist", 0, "public"))
+        collections.add(Collection(-1, "in_progress", 0, "public"))
+        collections.add(Collection(-1, "finished", 0, "public"))
 
         // Ambil data wishlist, in progress, finished sebagai default collection
         var q = Volley.newRequestQueue(activity)
@@ -96,14 +99,24 @@ class ShelfFragment : Fragment() {
 
                     for (i in 0 until data.length()) {
                         val shelfObj = data.getJSONObject(i)
-                        val defaultCollection = Collection(-1,
-                            shelfObj.getString("status"),
-                            shelfObj.getInt("item_count"),
-                            shelfObj.getString("visibility"),
-                            shelfObj.getString("poster_url"),
-                            shelfObj.getString("banner_url")
-                        )
-                        collections.add(defaultCollection)
+                        if (shelfObj.getString("status") == "wishlist") {
+                            collections[0].item_count = shelfObj.getInt("item_count")
+                            collections[0].visibility = shelfObj.getString("visibility")
+                            collections[0].poster_url = shelfObj.getString("poster_url")
+                            collections[0].banner_url = shelfObj.getString("banner_url")
+                        }
+                        else if (shelfObj.getString("status") == "in_progress") {
+                            collections[1].item_count = shelfObj.getInt("item_count")
+                            collections[1].visibility = shelfObj.getString("visibility")
+                            collections[1].poster_url = shelfObj.getString("poster_url")
+                            collections[1].banner_url = shelfObj.getString("banner_url")
+                        }
+                        else if (shelfObj.getString("status") == "finished") {
+                            collections[2].item_count = shelfObj.getInt("item_count")
+                            collections[2].visibility = shelfObj.getString("visibility")
+                            collections[2].poster_url = shelfObj.getString("poster_url")
+                            collections[2].banner_url = shelfObj.getString("banner_url")
+                        }
                     }
                     Log.d("apiresult", collections.toString())
 
@@ -126,6 +139,9 @@ class ShelfFragment : Fragment() {
 
                                 updateList()
                                 Log.d("apiresult", collections.toString())
+                            }
+                            else {
+                                updateList()
                             }
                         },
                         {

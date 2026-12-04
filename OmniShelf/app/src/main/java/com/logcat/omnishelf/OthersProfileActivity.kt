@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import android.view.MenuItem
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -64,9 +65,16 @@ class OthersProfileActivity : AppCompatActivity() {
                     builder.listener { picasso, uri, exception -> exception.printStackTrace() }
                     builder.build().load(urlProfile).into(binding.imgProfile)
                     binding.txtName.text = user.name
+                    val bio = user.bio?.trim()
+                    if (!bio.isNullOrBlank() && bio != "null") {
+                        binding.txtBio.visibility = View.VISIBLE
+                        binding.txtBio.text = bio
+                    } else {
+                        binding.txtBio.visibility = View.GONE
+                    }
                     binding.txtFollower.text = user.followers_count.toString()
                     binding.txtFollowing.text = user.following_count.toString()
-                    binding.txtBio.text = user.bio
+
                 }
             },
             {
@@ -109,6 +117,13 @@ class OthersProfileActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOthersProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // handle agar toolbar diset menjadi action bar
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = "Edit Account Detail"
+
+        // set home icon menjadi icon back
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         // ambil id user yang login saat ini
         val sharedFile = packageName

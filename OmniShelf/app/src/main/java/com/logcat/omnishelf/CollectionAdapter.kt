@@ -18,7 +18,7 @@ import com.google.android.material.button.MaterialButton
 import com.logcat.omnishelf.databinding.ItemCollectionRowBinding
 import com.squareup.picasso.Picasso
 
-class CollectionAdapter(val collections: ArrayList<Collection>, private val fragmentManager: FragmentManager): RecyclerView.Adapter<CollectionAdapter.CollectionViewHolder>() {
+class CollectionAdapter(val collections: ArrayList<Collection>, private val fragmentManager: FragmentManager, private val otherUserId:Int = -1): RecyclerView.Adapter<CollectionAdapter.CollectionViewHolder>() {
     class CollectionViewHolder(val binding: ItemCollectionRowBinding)
         :RecyclerView.ViewHolder(binding.root)
 
@@ -36,8 +36,15 @@ class CollectionAdapter(val collections: ArrayList<Collection>, private val frag
         position: Int
     ) {
         val collection = collections[position]
+        Log.d("DEBUG", collection.toString())
 
         with (holder.binding) {
+            Log.d("kcil", otherUserId.toString())
+            if (otherUserId != -1) {
+                btnMore.visibility = View.GONE
+
+            }
+
             var title = collection.name
             if (title == "wishlist") {
                 txtCollectionTitle.text = "Wishlist"
@@ -77,6 +84,7 @@ class CollectionAdapter(val collections: ArrayList<Collection>, private val frag
                 }
                 intent.putExtra("collection_id", collection.id)
                 intent.putExtra("status", defaultCollectionByStatus)
+                intent.putExtra("other_user_id", otherUserId)
                 context.startActivity(intent)
                 //Toast.makeText(context, "TEST SUCCESS CLICK", Toast.LENGTH_SHORT).show()
             }

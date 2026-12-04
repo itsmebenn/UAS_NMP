@@ -21,8 +21,6 @@ import org.json.JSONObject
 
 class DeleteAccountActivity : AppCompatActivity() {
     private lateinit var binding: ActivityDeleteAccountBinding
-
-    var isUsernameError = true
     var isPassError = true
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +29,7 @@ class DeleteAccountActivity : AppCompatActivity() {
 
         // handle agar toolbar diset menjadi action bar
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = "Edit Account Detail"
+        supportActionBar?.title = "Delete User"
 
         // set home icon menjadi icon back
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
@@ -39,10 +37,9 @@ class DeleteAccountActivity : AppCompatActivity() {
         val shared = this.getSharedPreferences(this.packageName, MODE_PRIVATE)
         val iduser = shared.getInt("idUserLogin", -1)
         binding.btnDeleteAccountConfirm.setOnClickListener {
-            val username = binding.txtUsernameDel.text.toString()
             val pass = binding.txtPassDel.text.toString()
 
-            if(!isUsernameError && !isPassError){
+            if(!isPassError){
                 val builder = AlertDialog.Builder(this)
                 builder.setTitle("Are you sure you want to delete this account?")
                 builder.setMessage("All of the data will be deleted")
@@ -81,7 +78,6 @@ class DeleteAccountActivity : AppCompatActivity() {
                         override fun getParams(): MutableMap<String, String> {
                             val params = hashMapOf(
                                 "user_id" to iduser.toString(),
-                                "username" to username,
                                 "password" to pass
                             )
                             return params
@@ -117,15 +113,6 @@ class DeleteAccountActivity : AppCompatActivity() {
                 binding.txtInpLayoutPassDel.isErrorEnabled = false
             }
         }
-        binding.txtUsernameDel.doOnTextChanged { text, start, before, count ->
-            if (text!!.isEmpty()) {
-                binding.txtInpLayoutUsernameDel.error = "Please enter your username"
-                isUsernameError = true
-            } else {
-                isUsernameError = false
-                binding.txtInpLayoutUsernameDel.error = null
-                binding.txtInpLayoutUsernameDel.isErrorEnabled = false
-            }
-        }
+
     }
 }

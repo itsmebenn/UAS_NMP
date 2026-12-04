@@ -86,6 +86,9 @@ class SearchPeopleActivity : AppCompatActivity() {
         val shared: SharedPreferences = getSharedPreferences(sharedFile, Context.MODE_PRIVATE)
         userId = shared.getInt("idUserLogin", -1)
 
+        // ketika pertama buka, arahkan editText menjadi fokus agar keyboard langsung muncul
+        binding.editTextSearch.requestFocus()
+
         // default sembunyikan tombol X dan txtNotFound
         binding.btnClear.visibility = View.GONE
         binding.txtNotFound.visibility = View.GONE

@@ -56,36 +56,56 @@ class UserReviewFragment : Fragment() {
         return binding.root
 
     }
-    fun getUserReviews(){
+    fun getUserReviews() {
+        if (!isAdded) return
         val context = requireContext()
         val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
-        // EDIT by Andrea
         var id = shared.getInt("idUserLogin", -1)
 
         if (otherUserId != -1) {
             id = otherUserId
         }
-        // ===
 
         val q = Volley.newRequestQueue(requireContext())
         val url = "http://70.153.25.84/omnishelf/get_reviews.php?id_user=$id"
-        val stringReq = StringRequest(Request.Method.GET, url,
-                                      {
-                                          Log.d("apiresult", it)
-                                          val obj = JSONObject(it)
-                                          if(obj.getString("status") == "SUCCESS"){
-                                              val data = obj.getJSONArray("data")
-                                              val sType = object: TypeToken<List<Review>>() {}.type
-                                              val userReviews = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
-                                              for(i in 0 until userReviews.size){
-                                                  reviews.add(userReviews[i])
-                                                  adapter.notifyDataSetChanged()
-                                              }
-                                              Log.d("apiresult", userReviews.toString())
-                                          }
-                                      },{
-                                          Log.d("apiresult", it.message.toString())
-                                      })
+        val stringReq = StringRequest(
+            Request.Method.GET, url,
+            { response ->
+                if (!isAdded) return@StringRequest
+                Log.d("apiresult", response)
+                try {
+                    val obj = JSONObject(response)
+                    if (obj.getString("status") == "SUCCESS") {
+                        val data = obj.getJSONArray("data")
+                        val sType = object : TypeToken<List<Review>>() {}.type
+                        val userReviews = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
+
+                        reviews.clear()
+                        if (userReviews.isNotEmpty()) {
+                            binding.recUserReview.visibility = View.VISIBLE
+                            binding.txtNoReviews.visibility = View.GONE
+                            reviews.addAll(userReviews)
+                            adapter.notifyDataSetChanged()
+                        } else {
+                            binding.recUserReview.visibility = View.GONE
+                            binding.txtNoReviews.visibility = View.VISIBLE
+                        }
+                    } else {
+                        binding.recUserReview.visibility = View.GONE
+                        binding.txtNoReviews.visibility = View.VISIBLE
+                    }
+                } catch (e: Exception) {
+                    binding.recUserReview.visibility = View.GONE
+                    binding.txtNoReviews.visibility = View.VISIBLE
+                }
+            },
+            { error ->
+                if (!isAdded) return@StringRequest
+                Log.d("apiresult", error.message.toString())
+                binding.recUserReview.visibility = View.GONE
+                binding.txtNoReviews.visibility = View.VISIBLE
+            }
+        )
 
         q.add(stringReq)
     }

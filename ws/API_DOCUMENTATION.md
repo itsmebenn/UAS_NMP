@@ -1811,7 +1811,7 @@ curl -X POST "{BASE_URL}/remove_from_collection.php" \
    - `update_shelf.php` (hanya saat status berubah)
    - `add_reviews.php` (`review` beserta `review_id`)
    - Penghapusan review di `delete_reviews.php` otomatis menghapus entri feed terkait via `ON DELETE CASCADE`.
-3. Melakukan `LEFT JOIN reviews` (untuk detail `rating` dan `comment` bila `action_type = 'review'`) dan `LEFT JOIN shelf my_s` untuk mengetahui apakah media tersebut sudah ada di shelf milik `user_id` (`my_shelf_status`), sehingga client bisa menentukan tombol **"Add to my Shelf"** vs badge status.
+3. Melakukan `LEFT JOIN reviews` (untuk detail `rating` dan `comment` bila `action_type = 'review'`), `LEFT JOIN shelf my_s` untuk mengetahui status media di shelf milik `user_id` (`my_shelf_status`), serta mengecek `collection_items JOIN collections` untuk mengembalikan daftar ID koleksi milik `user_id` yang menyimpan media tersebut (`my_collection_id`), sehingga client bisa menentukan tombol **"Add to my Shelf"** / koleksi vs badge status.
 4. Otomatis memfilter aktivitas shelf teman sesuai pengaturan privasi di tabel `users` (`show_wishlist`, `show_in_progress`, `show_completed`): jika teman mematikan salah satunya (`0`), aktivitas bertipe tersebut tidak ditampilkan di feed follower.
 5. Diurutkan dari aktivitas terbaru (`ORDER BY a.created_at DESC, a.id DESC`) dengan dukungan *pagination* `limit` (default `20`) dan `offset` (default `0`).
 
@@ -1862,7 +1862,8 @@ curl "{BASE_URL}/get_feeds.php?user_id=1&action_type=review,finished"
           "banner_url": "https://covers.openlibrary.org/b/isbn/9781546171461-L.jpg"
         },
         "review": null,
-        "my_shelf_status": null
+        "my_shelf_status": null,
+        "my_collection_id": null
       },
       {
         "id": 2,
@@ -1888,7 +1889,8 @@ curl "{BASE_URL}/get_feeds.php?user_id=1&action_type=review,finished"
           "rating": 5,
           "comment": "Salah satu novel sejarah Indonesia terbaik. Menguras air mata sekaligus membuka mata tentang masa lalu."
         },
-        "my_shelf_status": null
+        "my_shelf_status": null,
+        "my_collection_id": [1, 3]
       }
     ]
   }
@@ -1925,6 +1927,7 @@ curl "{BASE_URL}/get_feeds.php?user_id=1&action_type=review,finished"
 | `data[].review.rating` | int | Nilai rating (`1`–`5`) |
 | `data[].review.comment` | string \| null | Isi komentar ulasan |
 | `data[].my_shelf_status` | string \| null | Status media ini di shelf milik `user_id` (`"wishlist"`, `"in_progress"`, `"finished"`, atau `null` jika belum masuk shelf) |
+| `data[].my_collection_id` | array\<int\> \| null | Array ID koleksi milik `user_id` yang menyimpan media ini (`null` jika tidak ada) |
 
 ---
 
