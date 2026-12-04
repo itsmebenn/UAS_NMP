@@ -30,9 +30,14 @@ class PeopleAdapter(val people: ArrayList<UserProfile>): RecyclerView.Adapter<Pe
         val user = people[position]
         with (holder.binding) {
             val urlProfile = user.avatar_url
-            val builder = Picasso.Builder(holder.itemView.context)
-            builder.listener { picasso, uri, exception -> exception.printStackTrace() }
-            builder.build().load(urlProfile).into(holder.binding.imgProfile)
+
+            if (!urlProfile.isNullOrBlank()) {
+                Picasso.get().load(urlProfile).into(holder.binding.imgProfile)
+            }
+
+//            val builder = Picasso.Builder(holder.itemView.context)
+//            builder.listener { picasso, uri, exception -> exception.printStackTrace() }
+//            builder.build().load(urlProfile).into(holder.binding.imgProfile)
 
             txtUsername.text = user.username
             txtName.text = user.name

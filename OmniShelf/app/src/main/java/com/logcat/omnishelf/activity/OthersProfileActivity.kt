@@ -64,9 +64,15 @@ class OthersProfileActivity : AppCompatActivity() {
                     // isi UI
                     val urlProfile = user.avatar_url
                     Log.d("apiresult", urlProfile.toString())
-                    val builder = Picasso.Builder(this)
-                    builder.listener { picasso, uri, exception -> exception.printStackTrace() }
-                    builder.build().load(urlProfile).into(binding.imgProfile)
+
+//                    val builder = Picasso.Builder(this)
+//                    builder.listener { picasso, uri, exception -> exception.printStackTrace() }
+//                    builder.build().load(urlProfile).into(binding.imgProfile)
+
+                    if (!urlProfile.isNullOrBlank()) {
+                        Picasso.get().load(urlProfile).into(binding.imgProfile)
+                    }
+
                     binding.txtName.text = user.name
                     val bio = user.bio?.trim()
                     if (!bio.isNullOrBlank() && bio != "null") {
