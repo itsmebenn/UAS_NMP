@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="24dp"
-    tools:context=".OnboardingPage1Fragment">
+    tools:context=".fragment.OnboardingPage1Fragment">
     <!-- Gambar Onboarding otomatis menyesuaikan area atas -->
     <ImageView
         android:id="@+id/imageView2"

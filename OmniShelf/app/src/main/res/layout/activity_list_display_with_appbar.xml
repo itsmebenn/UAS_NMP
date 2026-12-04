@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".ListDisplayWithAppbarActivity">
+    tools:context=".activity.ListDisplayWithAppbarActivity">
 
     <!-- 1. Scrollable Page Content -->
     <androidx.core.widget.NestedScrollView

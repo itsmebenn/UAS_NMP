@@ -8,7 +8,7 @@
     android:background="@color/md_theme_background"
     android:clickable="true"
     android:focusable="true"
-    tools:context=".FragmentSearchResult">
+    tools:context=".fragment.FragmentSearchResult">
 
     <!-- 1. Search Bar Header (Posisi Diam di Atas) -->
     <LinearLayout
