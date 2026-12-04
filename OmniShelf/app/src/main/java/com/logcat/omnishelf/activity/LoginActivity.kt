@@ -90,6 +90,8 @@ class LoginActivity : AppCompatActivity() {
                             // kirim data id ke main activity
                             val intent = Intent(this, MainActivity::class.java)
                             intent.putExtra("idUserLogin", obj.getJSONObject("data").getInt("id"))
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
                             startActivity(intent)
                             finish()
 

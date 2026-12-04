@@ -72,6 +72,8 @@ class DeleteCollectionFragment : DialogFragment() {
                     if (obj.getString("status") == "SUCCESS") {
                         if (parentFragment is ShelfFragment) {
                             (parentFragment as ShelfFragment).loadCollections()
+                        } else if (parentFragment is UserCollectionFragment){
+                            (parentFragment as UserCollectionFragment).loadCollections()
                         }
                         val hostActivity = activity
                         if (hostActivity is CollectionDetailActivity) {

@@ -1,8 +1,10 @@
 package com.logcat.omnishelf.activity
 
+import android.R
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.MenuItem
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -79,5 +81,14 @@ class SettingActivity : AppCompatActivity() {
             val intent = Intent(this, DeleteAccountActivity::class.java)
             startActivity(intent)
         }
+    }
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.home -> {
+                onBackPressedDispatcher.onBackPressed()
+                return true
+            }
+        }
+        return super.onOptionsItemSelected(item)
     }
 }

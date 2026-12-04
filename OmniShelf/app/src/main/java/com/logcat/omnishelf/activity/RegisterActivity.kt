@@ -82,21 +82,67 @@ class RegisterActivity : AppCompatActivity() {
 
         binding.btnRegister.setOnClickListener {
             Log.d("RegisterActivity", "Register button clicked")
-            val name = binding.editTextName.text.toString()
-            val email = binding.editTextEmailReg.text.toString()
-            val username = binding.editTextUsername.text.toString()
+            val name = binding.editTextName.text.toString().trim()
+            val email = binding.editTextEmailReg.text.toString().trim()
+            val username = binding.editTextUsername.text.toString().trim()
             val password = binding.editTextPasswordReg.text.toString()
             val confirmPassword = binding.editTextRepeatPasswordReg.text.toString()
 
-            // check if any input is error
-            if(name.isNotEmpty() && !binding.textInputLayoutEmailReg.isErrorEnabled && username.isNotEmpty()
-                && password.isNotEmpty() && confirmPassword.isNotEmpty()
-            ){
+            var isValid = true
+
+            if (name.isEmpty()) {
+                binding.textInputLayoutName.error = "Please enter your name"
+                isValid = false
+            } else {
+                binding.textInputLayoutName.error = null
+                binding.textInputLayoutName.isErrorEnabled = false
+            }
+
+            if (email.isEmpty()) {
+                binding.textInputLayoutEmailReg.error = "Please enter your email"
+                isValid = false
+            } else if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                binding.textInputLayoutEmailReg.error = "Please enter a valid email address"
+                isValid = false
+            } else {
+                binding.textInputLayoutEmailReg.error = null
+                binding.textInputLayoutEmailReg.isErrorEnabled = false
+            }
+
+            if (username.isEmpty()) {
+                binding.textInputLayoutUsername.error = "Please enter your username"
+                isValid = false
+            } else {
+                binding.textInputLayoutUsername.error = null
+                binding.textInputLayoutUsername.isErrorEnabled = false
+            }
+
+            if (password.isEmpty()) {
+                binding.textInputLayoutPasswordReg.error = "Please enter your password"
+                isValid = false
+            } else {
+                binding.textInputLayoutPasswordReg.error = null
+                binding.textInputLayoutPasswordReg.isErrorEnabled = false
+            }
+
+            if (confirmPassword.isEmpty()) {
+                binding.textInputLayoutRepeatPasswordReg.error = "Please confirm your password"
+                isValid = false
+            } else if (password != confirmPassword) {
+                binding.textInputLayoutRepeatPasswordReg.error = "Password does not match"
+                isValid = false
+            } else {
+                binding.textInputLayoutRepeatPasswordReg.error = null
+                binding.textInputLayoutRepeatPasswordReg.isErrorEnabled = false
+            }
+
+            if (isValid) {
                 val q = Volley.newRequestQueue(it.context)
                 val url = "http://70.153.25.84/omnishelf/register.php"
                 val stringRequest = object : StringRequest(
                     Method.POST, url,
                     Response.Listener<String>{
+                        if (isFinishing || isDestroyed) return@Listener
                         Log.d("apiresult", it)
                         val obj = JSONObject(it)
                         if (obj.getString("status") == "SUCCESS") {
@@ -120,25 +166,37 @@ class RegisterActivity : AppCompatActivity() {
                             // kirim data id ke main activity
                             val intent = Intent(this, MainActivity::class.java)
                             intent.putExtra("idUserLogin", obj.getJSONObject("data").getInt("id"))
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
                             startActivity(intent)
                             finish()
                         } else {
                             Log.d("apiresult", "failed: " + obj.toString())
+                            val message = obj.optString("message", "Registration failed")
                             // Trigger error
-                            // jenis error 1: username sudah ada
-                            if (obj.getString("message") == "Username already exists"){
-                                binding.textInputLayoutUsername.error = "Username already exists"
-                                isUsernameError = true;
-                            }
-                            // jenis error 2: email sudah ada
-                            if (obj.getString("message") == "Email already exists"){
-                                binding.textInputLayoutEmailReg.error = "Email already exists"
-                                isEmailError = true;
+                            when (message) {
+                                "Username already exists" -> {
+                                    binding.textInputLayoutUsername.error = "Username already exists"
+                                    isUsernameError = true
+                                }
+                                "Email already exists" -> {
+                                    binding.textInputLayoutEmailReg.error = "Email already exists"
+                                    isEmailError = true
+                                }
+                                "Invalid email format" -> {
+                                    binding.textInputLayoutEmailReg.error = "Please enter a valid email address"
+                                    isEmailError = true
+                                }
+                                else -> {
+                                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                                }
                             }
                         }
                     },
                     Response.ErrorListener {
+                        if (isFinishing || isDestroyed) return@ErrorListener
                         Log.d("apiresult", it.message.toString())
+                        Toast.makeText(this, "Registration failed. Please try again.", Toast.LENGTH_SHORT).show()
                     }
                 ){
                     override fun getParams() = hashMapOf(
@@ -162,9 +220,12 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         binding.editTextEmailReg.doOnTextChanged { text, start, before, count ->
+            isEmailError = false
             // cek validasi email
-            val email = binding.editTextEmailReg.text.toString()
-            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            val email = binding.editTextEmailReg.text.toString().trim()
+            if (email.isEmpty()) {
+                binding.textInputLayoutEmailReg.error = "Please enter your email"
+            } else if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
                 binding.textInputLayoutEmailReg.error = "Please enter a valid email address"
             } else {
                 binding.textInputLayoutEmailReg.error = null
@@ -173,7 +234,8 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         binding.editTextUsername.doOnTextChanged { text, start, before, count ->
-            if (text!!.isEmpty()) {
+            isUsernameError = false
+            if (text.isNullOrBlank()) {
                 binding.textInputLayoutUsername.error = "Please enter your username"
             } else {
                 binding.textInputLayoutUsername.error = null
@@ -182,16 +244,27 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         binding.editTextPasswordReg.doOnTextChanged { text, start, before, count ->
-            if (text!!.isEmpty()) {
+            if (text.isNullOrEmpty()) {
                 binding.textInputLayoutPasswordReg.error = "Please enter your password"
             } else {
                 binding.textInputLayoutPasswordReg.error = null
                 binding.textInputLayoutPasswordReg.isErrorEnabled = false
             }
+            val repeatPassword = binding.editTextRepeatPasswordReg.text.toString()
+            if (repeatPassword.isNotEmpty()) {
+                if (binding.editTextPasswordReg.text.toString() != repeatPassword) {
+                    binding.textInputLayoutRepeatPasswordReg.error = "Password does not match"
+                } else {
+                    binding.textInputLayoutRepeatPasswordReg.error = null
+                    binding.textInputLayoutRepeatPasswordReg.isErrorEnabled = false
+                }
+            }
         }
 
         binding.editTextRepeatPasswordReg.doOnTextChanged { text, start, before, count ->
-            if (binding.editTextPasswordReg.text.toString() != binding.editTextRepeatPasswordReg.text.toString()) {
+            if (text.isNullOrEmpty()) {
+                binding.textInputLayoutRepeatPasswordReg.error = "Please confirm your password"
+            } else if (binding.editTextPasswordReg.text.toString() != binding.editTextRepeatPasswordReg.text.toString()) {
                 binding.textInputLayoutRepeatPasswordReg.error = "Password does not match"
             } else {
                 binding.textInputLayoutRepeatPasswordReg.error = null
@@ -200,7 +273,7 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         binding.editTextUsername.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
-            if (binding.editTextUsername.text.toString().isEmpty() && !hasFocus){
+            if (binding.editTextUsername.text.toString().trim().isEmpty() && !hasFocus){
                 binding.textInputLayoutUsername.error = "Please enter your username"
             } else if (!isUsernameError) {
                 binding.textInputLayoutUsername.error = null
@@ -209,7 +282,7 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         binding.editTextName.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
-            if (binding.editTextName.text.toString().isEmpty() && !hasFocus){
+            if (binding.editTextName.text.toString().trim().isEmpty() && !hasFocus){
                 binding.textInputLayoutName.error = "Please enter your name"
             } else {
                 binding.textInputLayoutName.error = null
@@ -218,8 +291,10 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         binding.editTextEmailReg.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
-            val email = binding.editTextEmailReg.text.toString()
-            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() && !hasFocus) {
+            val email = binding.editTextEmailReg.text.toString().trim()
+            if (email.isEmpty() && !hasFocus) {
+                binding.textInputLayoutEmailReg.error = "Please enter your email"
+            } else if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() && !hasFocus) {
                 binding.textInputLayoutEmailReg.error = "Please enter a valid email address"
             } else if (!isEmailError) {
                 binding.textInputLayoutEmailReg.error = null
@@ -230,16 +305,20 @@ class RegisterActivity : AppCompatActivity() {
         binding.editTextPasswordReg.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
             if (binding.editTextPasswordReg.text.toString().isEmpty() && !hasFocus){
                 binding.textInputLayoutPasswordReg.error = "Please enter your password"
-                } else {
+            } else {
                 binding.textInputLayoutPasswordReg.error = null
                 binding.textInputLayoutPasswordReg.isErrorEnabled = false
             }
         }
 
         binding.editTextRepeatPasswordReg.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
-            if (binding.editTextRepeatPasswordReg.text.toString().isEmpty() && !hasFocus){
-                binding.textInputLayoutRepeatPasswordReg.error = "Please enter your password"
-                } else {
+            val password = binding.editTextPasswordReg.text.toString()
+            val repeatPassword = binding.editTextRepeatPasswordReg.text.toString()
+            if (!hasFocus && repeatPassword.isEmpty()) {
+                binding.textInputLayoutRepeatPasswordReg.error = "Please confirm your password"
+            } else if (repeatPassword.isNotEmpty() && password != repeatPassword) {
+                binding.textInputLayoutRepeatPasswordReg.error = "Password does not match"
+            } else {
                 binding.textInputLayoutRepeatPasswordReg.error = null
                 binding.textInputLayoutRepeatPasswordReg.isErrorEnabled = false
             }
