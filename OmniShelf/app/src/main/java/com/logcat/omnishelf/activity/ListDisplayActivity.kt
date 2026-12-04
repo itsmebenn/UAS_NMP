@@ -283,6 +283,122 @@ class ListDisplayActivity : AppCompatActivity() {
             "curatedList" -> binding.toolbar.title = "Curated List"
         }
 
+        binding.checkBoxBook.setOnCheckedChangeListener { button, bool ->
+            val density = button.resources.displayMetrics.density
+            if (bool) {
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    com.logcat.omnishelf.R.drawable.ic_chip_check_16, 0, 0, 0
+                )
+                button.compoundDrawablePadding = (6 * density).toInt()
+                button.setPaddingRelative(
+                    (10 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
+                if (!types.contains("book")) {
+                    types.add("book")
+                }
+            } else {
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+                button.setPaddingRelative(
+                    (14 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
+                types.remove("book")
+            }
+            getGenre()
+        }
+
+        binding.checkBoxGame.setOnCheckedChangeListener { button, bool ->
+            val density = button.resources.displayMetrics.density
+            if (bool) {
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    com.logcat.omnishelf.R.drawable.ic_chip_check_16, 0, 0, 0
+                )
+                button.compoundDrawablePadding = (6 * density).toInt()
+                button.setPaddingRelative(
+                    (10 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
+                if (!types.contains("game")) {
+                    types.add("game")
+                }
+            } else {
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+                button.setPaddingRelative(
+                    (14 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
+                types.remove("game")
+            }
+            getGenre()
+        }
+
+        binding.checkBoxMovie.setOnCheckedChangeListener { button, bool ->
+            val density = button.resources.displayMetrics.density
+            if (bool) {
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    com.logcat.omnishelf.R.drawable.ic_chip_check_16, 0, 0, 0
+                )
+                button.compoundDrawablePadding = (6 * density).toInt()
+                button.setPaddingRelative(
+                    (10 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
+                if (!types.contains("movie")) {
+                    types.add("movie")
+                }
+            } else {
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+                button.setPaddingRelative(
+                    (14 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
+                types.remove("movie")
+            }
+            getGenre()
+        }
+
+        binding.checkBoxMusic.setOnCheckedChangeListener { button, bool ->
+            val density = button.resources.displayMetrics.density
+            if (bool) {
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    com.logcat.omnishelf.R.drawable.ic_chip_check_16, 0, 0, 0
+                )
+                button.compoundDrawablePadding = (6 * density).toInt()
+                button.setPaddingRelative(
+                    (10 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
+                if (!types.contains("music")) {
+                    types.add("music")
+                }
+            } else {
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+                button.setPaddingRelative(
+                    (14 * density).toInt(),
+                    button.paddingTop,
+                    button.paddingEnd,
+                    button.paddingBottom
+                )
+                types.remove("music")
+            }
+            getGenre()
+        }
+
         getMedia()
     }
 
