@@ -33,6 +33,7 @@ import com.logcat.omnishelf.classes.Review
 import com.logcat.omnishelf.adapter.ReviewAdapter
 import com.logcat.omnishelf.fragment.StatusDialogFragment
 import com.logcat.omnishelf.adapter.GenreBadgeAdapter
+import java.util.Locale
 import com.logcat.omnishelf.databinding.ActivityMediaDetailBinding
 import com.squareup.picasso.Picasso
 import org.json.JSONObject
@@ -222,6 +223,7 @@ class MediaDetailActivity : AppCompatActivity() {
                             userRating = 0
                             userRatingBackup = 0
                             userReviewBackup = ""
+                            isEditingReview = true
                             binding.editTextReview.setText("")
                             binding.txtRating.text = "Give a rating"
 
@@ -342,6 +344,7 @@ class MediaDetailActivity : AppCompatActivity() {
                         } else if (newNoteText.isNotEmpty()) {
                             Toast.makeText(this, "Notes added", Toast.LENGTH_SHORT).show()
                         } else {
+                            userNotesBackup = ""
                             Toast.makeText(this, "Notes deleted", Toast.LENGTH_SHORT).show()
                         }
 
@@ -511,6 +514,7 @@ class MediaDetailActivity : AppCompatActivity() {
                         userNotesBackup = newMedia.personal_notes[0].notes
                         binding.btnSaveNotes.visibility = View.GONE
                     } else {
+                        userNotesBackup = ""
                         binding.textInputLayoutNotes.isEnabled = true
                         binding.btnEditCancelNotes.visibility = View.GONE
                         binding.btnSaveNotes.visibility = View.GONE
@@ -626,11 +630,15 @@ class MediaDetailActivity : AppCompatActivity() {
                             }
                         }
                         "music" -> {
-                            val musicMinutes = newMedia.metadata?.duration_seconds?.div(60)
-                            val musicSeconds= newMedia.metadata?.duration_seconds?.rem(60)
+                            val totalSeconds = newMedia.metadata?.duration_seconds
+                            val formattedDuration = if (totalSeconds != null) {
+                                String.format(Locale.US, "%d:%02d", totalSeconds / 60, totalSeconds % 60)
+                            } else {
+                                "-"
+                            }
 
                             binding.txtAdditionalMetadata.text = "Record Label:\n" + newMedia.metadata?.record_label
-                            binding.txtCreator.text = newMedia.creator + "\n" + newMedia.release_year.toString() + " • " + musicMinutes + ":" + musicSeconds
+                            binding.txtCreator.text = newMedia.creator + "\n" + newMedia.release_year.toString() + " • " + formattedDuration
 
                             binding.txtType.text = "🎵 Music"
                             binding.cardViewType.setCardBackgroundColor(getColor(R.color.badge_music_bg))

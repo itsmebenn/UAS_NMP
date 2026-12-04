@@ -84,8 +84,8 @@ class SearchResultAdapter(private val mediaItems: ArrayList<MediaItem>): Recycle
             }
             "book" -> {
                 holder.binding.cardViewType.setCardBackgroundColor(holder.binding.root.context.getColor(
-                    R.color.badge_music_bg))
-                holder.binding.txtType.setTextColor(holder.binding.root.context.getColor(R.color.badge_music_text))
+                    R.color.badge_book_bg))
+                holder.binding.txtType.setTextColor(holder.binding.root.context.getColor(R.color.badge_book_text))
             }
         }
 
