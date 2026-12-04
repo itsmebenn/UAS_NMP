@@ -130,7 +130,9 @@ class MainActivity : AppCompatActivity() {
 
                 override fun onPageSelected(position: Int) {
                     val itemId = binding.bottomNav.menu[position].itemId
-                    binding.bottomNav.selectedItemId = itemId
+                    if (binding.bottomNav.selectedItemId != itemId) {
+                        binding.bottomNav.selectedItemId = itemId
+                    }
 
                     if (!isNavigatingFromHistory && lastPosition != position) {
                         tabHistory.addLast(lastPosition)
@@ -153,29 +155,31 @@ class MainActivity : AppCompatActivity() {
 
         //handle bottom nav ketika diklik
         binding.bottomNav.setOnItemSelectedListener { item ->
-
-            val isExplore = item.itemId == R.id.itemExplore
-            val isSearch = item.itemId == R.id.itemSearch
-            val isShelf = item.itemId == R.id.itemMyShelf
-            val isCommunity = item.itemId == R.id.itemSocial
-            val isProfile = item.itemId == R.id.itemProfile
-
-
-
-            binding.viewPager.currentItem = when (item.itemId) {
+            val targetPosition = when (item.itemId) {
                 R.id.itemExplore -> 0
                 R.id.itemSearch -> 1
                 R.id.itemMyShelf -> 2
                 R.id.itemSocial -> 3
-                else -> 4
+                R.id.itemProfile -> 4
+                else -> 0
             }
+
+            if (binding.viewPager.currentItem != targetPosition) {
+                binding.viewPager.setCurrentItem(targetPosition, false)
+            }
+
+            val isExplore = targetPosition == 0
+            val isSearch = targetPosition == 1
+            val isShelf = targetPosition == 2
+            val isCommunity = targetPosition == 3
+            val isProfile = targetPosition == 4
 
             binding.btnSearch.visibility = if (isSearch || isProfile || isShelf || isCommunity) View.GONE else View.VISIBLE
             binding.cardProfile.visibility = if (isExplore) View.VISIBLE else View.GONE
             binding.btnSettings.visibility = if (isProfile) View.VISIBLE else View.GONE
             binding.btnBack.visibility = View.GONE
 
-            binding.txtTitle.text = when{
+            binding.txtTitle.text = when {
                 isSearch -> "Search"
                 isProfile -> "Profile"
                 isShelf -> "Shelf"
