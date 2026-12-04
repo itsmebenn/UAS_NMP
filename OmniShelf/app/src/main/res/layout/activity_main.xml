@@ -37,10 +37,10 @@
             android:paddingLeft="0dp"
             android:paddingTop="0dp"
             android:paddingBottom="0dp"
-            app:icon="@drawable/baseline_chevron_left_24"
+            app:icon="@drawable/baseline_arrow_back_24"
             app:iconGravity="textStart"
             app:iconPadding="4dp"
-            app:iconSize="32dp"
+            app:iconTint="@color/md_theme_onSurfaceVariant"
             app:secondaryIconGravity="textStart" />
 
         <TextView

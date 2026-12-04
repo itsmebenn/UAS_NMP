@@ -46,7 +46,7 @@ class ExploreFragment : Fragment() {
         val bannerUrls = listOf(
             "http://70.153.25.84/omnishelf/assets/banner/99_grand_theft_auto_vi_banner.webp",
             "http://70.153.25.84/omnishelf/assets/banner/134_avengers_doomsday_banner.webp",
-            "http://70.153.25.84/omnishelf/assets/external/the_odyssey.avif"
+            "http://70.153.25.84/omnishelf/assets/external/the-odyssey.jpg"
         )
 
         val adapter = BannerAdapter(bannerUrls)

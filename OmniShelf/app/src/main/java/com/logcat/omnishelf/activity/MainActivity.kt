@@ -57,6 +57,7 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.title = ""
 
         binding.btnBack.visibility = View.GONE
+        binding.btnSettings.visibility = View.GONE
 
         binding.viewPager.isUserInputEnabled = false // Untuk mengatasi scroll yang tabrakan
 
