@@ -52,6 +52,14 @@ class ChangePasswordActivity : AppCompatActivity() {
                         val obj = JSONObject(it)
                         if(obj.getString("status") == "SUCCESS"){
                             Toast.makeText(this, obj.getString("message"), Toast.LENGTH_SHORT).show()
+                            val editor: SharedPreferences.Editor = shared.edit()
+                            editor.putBoolean("isLoggedIn", false)
+                            editor.remove("idUserLogin")
+                            editor.apply()
+                            val intent = Intent(this, LoginActivity::class.java)
+                            Intent.FLAG_ACTIVITY_NEW_TASK
+                            Intent.FLAG_ACTIVITY_CLEAR_TASK
+                            startActivity(intent)
                             finish()
                         }
                         else{
@@ -84,13 +92,6 @@ class ChangePasswordActivity : AppCompatActivity() {
                     }
                 }
                 q.add(stringRequest)
-
-                val editor: SharedPreferences.Editor = shared.edit()
-                editor.putBoolean("isLoggedIn", false)
-                editor.remove("idUserLogin")
-                editor.apply()
-                val intent = Intent(this, LoginActivity::class.java)
-                startActivity(intent)
             }
             else{
 
