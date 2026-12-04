@@ -71,8 +71,8 @@ class CollectionAdapter(val collections: ArrayList<Collection>, private val frag
             }
 
             val url = collection.poster_url
-            val builder = Picasso.Builder(holder.itemView.context)
-            builder.listener { picasso, uri, exception -> exception.printStackTrace() }
+//            val builder = Picasso.Builder(holder.itemView.context)
+//            builder.listener { picasso, uri, exception -> exception.printStackTrace() }
             Picasso.get().load(url).into(holder.binding.imgThumbnail)
 
             // handle item click -> menuju halaman detail collection

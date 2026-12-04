@@ -132,15 +132,9 @@ class ProfileFragment : Fragment() {
     }
     override fun onResume() {
         super.onResume()
-        if (needRefresh == true) {
-            showprofile()
-        }
-        else {
-            needRefresh = true
-        }
+        showprofile()
     }
     companion object {
-        var needRefresh = true // Bernilai true saat pertama kali dibuka
         /**
          * Use this factory method to create a new instance of
          * this fragment using the provided parameters.

@@ -687,10 +687,7 @@ class CollectionDetailActivity : AppCompatActivity() {
                     .newInstance(collectionId, status).show(supportFragmentManager, "newCollection")
             R.id.itemDelete ->
                 DeleteCollectionFragment.newInstance(collectionId).show(supportFragmentManager, "deleteCollection")
-            android.R.id.home -> {
-                ProfileFragment.needRefresh = false
-                onBackPressed()
-            }
+            android.R.id.home -> onBackPressed()
         }
         return true
 
