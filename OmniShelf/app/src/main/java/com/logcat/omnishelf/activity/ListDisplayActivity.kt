@@ -203,10 +203,7 @@ class ListDisplayActivity : AppCompatActivity() {
         binding.btnSelectGenre.setOnClickListener {
             val genresJson = Gson().toJson(allGenres)
             val dialog = GenreSelectionDialogFragment.newInstance(genresJson)
-            this.supportFragmentManager.beginTransaction().let {
-                dialog.show(it, "SelectGenre")
-                it.addToBackStack(null)
-            }
+            dialog.show(supportFragmentManager, "SelectGenre")
         }
 
         binding.btnReset.setOnClickListener {

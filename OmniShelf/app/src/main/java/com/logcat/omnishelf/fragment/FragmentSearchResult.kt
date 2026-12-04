@@ -354,7 +354,7 @@ class FragmentSearchResult : Fragment() {
             val genresJson = Gson().toJson(allGenres)
             val dialog = GenreSelectionDialogFragment.newInstance(genresJson)
             activity?.supportFragmentManager?.beginTransaction()?.let {
-                dialog.show(it, "SelectGenre")
+                dialog.show(childFragmentManager, "SelectGenre")
                 it.addToBackStack(null)
             }
         }
