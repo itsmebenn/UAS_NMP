@@ -105,11 +105,31 @@ class FeedAdapter(val feeds: ArrayList<Feed>, val mediaDetails: ArrayList<MediaD
             val dateSplit = date.split(" ")
             // ambil tanggal saja tanpa jam
             txtDate.text = dateSplit[0]
-            val type = feed.media.type
-            if (type != null) {
-                val typeCapitalized = type.replaceFirstChar { it.titlecase() }
-                txtType.text = typeCapitalized
+
+            val context = holder.itemView.context
+            when (feed.media.type) {
+                "movie" -> {
+                    txtType.text = "🎥 Movie"
+                    cardViewType.setCardBackgroundColor(context.getColor(R.color.badge_movie_bg))
+                    txtType.setTextColor(context.getColor(R.color.badge_movie_text))
+                }
+                "game" -> {
+                    txtType.text = "🎮 Game"
+                    cardViewType.setCardBackgroundColor(context.getColor(R.color.badge_game_bg))
+                    txtType.setTextColor(context.getColor(R.color.badge_game_text))
+                }
+                "music" -> {
+                    txtType.text = "🎵 Music"
+                    cardViewType.setCardBackgroundColor(context.getColor(R.color.badge_music_bg))
+                    txtType.setTextColor(context.getColor(R.color.badge_music_text))
+                }
+                "book" -> {
+                    txtType.text = "📘 Book"
+                    cardViewType.setCardBackgroundColor(context.getColor(R.color.badge_book_bg))
+                    txtType.setTextColor(context.getColor(R.color.badge_book_text))
+                }
             }
+
             val urlThumbnail = feed.media.poster_url
             builder.build().load(urlThumbnail).into(holder.binding.imgPoster)
             txtTitle.text = feed.media.title

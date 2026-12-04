@@ -84,8 +84,9 @@ class StatusDialogFromSocialFragment : DialogFragment() {
                         if (obj.getString("status") == "SUCCESS") {
                             Log.d("apiresult", "success: " + obj.toString())
                             Toast.makeText(context, "Status updated successfully", Toast.LENGTH_SHORT).show()
-                            if (parentFragment is CommunityFragment) {
-                                (parentFragment as CommunityFragment).refreshIndividualItem(recPosition)
+                            when (val parent = parentFragment) {
+                                is CommunityFragment -> parent.refreshIndividualItem(recPosition)
+//                                is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                             }
                             dismiss()
                         } else {
@@ -117,8 +118,9 @@ class StatusDialogFromSocialFragment : DialogFragment() {
                         if (obj.getString("status") == "SUCCESS") {
                             Log.d("apiresult", "success: " + obj.toString())
                             Toast.makeText(context, "Status added successfully", Toast.LENGTH_SHORT).show()
-                            if (parentFragment is CommunityFragment) {
-                                (parentFragment as CommunityFragment).refreshIndividualItem(recPosition)
+                            when (val parent = parentFragment) {
+                                is CommunityFragment -> parent.refreshIndividualItem(recPosition)
+//                                is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                             }
                             dismiss()
                         } else {
@@ -160,8 +162,9 @@ class StatusDialogFromSocialFragment : DialogFragment() {
                     if (obj.getString("status") == "SUCCESS") {
                         Log.d("apiresult", "success: " + obj.toString())
                         Toast.makeText(context, "Status removed successfully", Toast.LENGTH_SHORT).show()
-                        if (parentFragment is CommunityFragment) {
-                            (parentFragment as CommunityFragment).refreshIndividualItem(recPosition)
+                        when (val parent = parentFragment) {
+                            is CommunityFragment -> parent.refreshIndividualItem(recPosition)
+//                            is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                         }
                         dismiss()
                     } else {

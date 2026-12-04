@@ -117,7 +117,7 @@ class CollectionDialogFragment : DialogFragment() {
         fetchData()
 
         binding.btnNewCollection.setOnClickListener {
-            val detailFragment = NewCollectionDialogFragment.newInstance()
+            val detailFragment = NewCollectionFragment.newInstance()
             detailFragment.show(childFragmentManager, "dialog")
         }
 

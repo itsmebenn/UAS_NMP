@@ -14,5 +14,7 @@ data class Review(
     val media_type: String? = null,
     val media_creator: String? = null,
     val media_year: Int? = null,
-    val media_cover_url: String? = null
+    val media_poster_url: String? = null,
+    val media_banner_url: String? = null,
+    val shelf_status: String? = null
 )

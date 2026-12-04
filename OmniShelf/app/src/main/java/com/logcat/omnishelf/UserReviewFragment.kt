@@ -36,7 +36,7 @@ class UserReviewFragment : Fragment() {
     // ===
 
     private var reviews = ArrayList<Review>()
-    private lateinit var adapter: ReviewAdapter
+    private lateinit var adapter: CardReviewForProfileAdapter
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -70,21 +70,22 @@ class UserReviewFragment : Fragment() {
         val q = Volley.newRequestQueue(requireContext())
         val url = "http://70.153.25.84/omnishelf/get_reviews.php?id_user=$id"
         val stringReq = StringRequest(Request.Method.GET, url,
-            {
-                Log.d("apiresult", it)
-                val obj = JSONObject(it)
-                if(obj.getString("status") == "SUCCESS"){
-                    val data = obj.getJSONArray("data")
-                    val sType = object: TypeToken<List<Review>>() {}.type
-                    val userReviews = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
-                    for(i in 0 until userReviews.size){
-                        reviews.add(userReviews[i])
-                        adapter.notifyDataSetChanged()
-                    }
-                }
-            },{
-                Log.d("apiresult", it.message.toString())
-            })
+                                      {
+                                          Log.d("apiresult", it)
+                                          val obj = JSONObject(it)
+                                          if(obj.getString("status") == "SUCCESS"){
+                                              val data = obj.getJSONArray("data")
+                                              val sType = object: TypeToken<List<Review>>() {}.type
+                                              val userReviews = Gson().fromJson(data.toString(), sType) as ArrayList<Review>
+                                              for(i in 0 until userReviews.size){
+                                                  reviews.add(userReviews[i])
+                                                  adapter.notifyDataSetChanged()
+                                              }
+                                              Log.d("apiresult", userReviews.toString())
+                                          }
+                                      },{
+                                          Log.d("apiresult", it.message.toString())
+                                      })
 
         q.add(stringReq)
     }
@@ -92,16 +93,53 @@ class UserReviewFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        adapter = ReviewAdapter(reviews)
+        /*adapter = ReviewAdapter(reviews)
         binding.recUserReview.layoutManager = LinearLayoutManager(requireContext())
         binding.recUserReview.adapter = adapter
         Log.d("isi reviews", reviews.toString())
+        getUserReviews()*/
         getUserReviews()
+        adapter = CardReviewForProfileAdapter(reviews)
+        binding.recUserReview.layoutManager = LinearLayoutManager(requireContext())
+        binding.recUserReview.adapter = adapter
     }
     override fun onResume() {
         super.onResume()
 
 
+    }
+
+    fun refreshIndividualItem(position: Int) {
+        // EDIT by Andrea
+        val shared = requireContext().getSharedPreferences(requireContext().packageName,
+                                                           Context.MODE_PRIVATE)
+        var id = shared.getInt("idUserLogin", -1)
+        // get media detail untuk mengambil status shelf
+        var mediaId = reviews[position].id_media
+        var url = "http://70.153.25.84/omnishelf/get_media.php?id=$mediaId&show_extended=true&user_id=$id"
+        var q = Volley.newRequestQueue(requireContext())
+        var stringRequest = StringRequest(
+            Request.Method.GET,
+            url,
+            {
+                Log.d("apiresult", it)
+                Log.d("apiresult", "Userid = $id")
+                val obj = JSONObject(it)
+                if (obj.getString("status") == "SUCCESS") {
+                    val data = obj.getJSONArray("data")
+
+                    val sType = object: TypeToken<List<MediaDetail>>() {}.type
+                    val mediaDetail = Gson().fromJson(data.toString(), sType) as ArrayList<MediaDetail>
+//                    mediaDetails[position] = mediaDetail[0]
+//                    Log.d("apiresult", feeds.toString())
+//
+//                    binding.feedRecView.adapter?.notifyItemChanged(position)
+                }
+            },
+            {
+                Log.e("apiresult", it.message.toString())
+            })
+        q.add(stringRequest)
     }
     companion object {
         /**

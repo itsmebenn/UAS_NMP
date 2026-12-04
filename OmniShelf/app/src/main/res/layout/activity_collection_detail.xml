@@ -27,8 +27,7 @@
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:menu="@menu/collection_detail_toolbar_menu"
-                app:navigationIcon="@drawable/baseline_chevron_left_24"></androidx.appcompat.widget.Toolbar>
+                app:menu="@menu/collection_detail_toolbar_menu" />
         </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -368,6 +367,7 @@
 
             <Button
                 android:id="@+id/btnBrowseTitle"
+                style="@style/FilledButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

@@ -28,7 +28,7 @@ class CardSearchGenreAdapter(private var genres: ArrayList<Genre>) :
         when (position){
             0 -> Picasso.get().load("http://70.153.25.84/omnishelf/assets/external/action.jpg").into(holder.binding.imgGenreBackground)
             1 -> Picasso.get().load("http://70.153.25.84/omnishelf/assets/external/adventure.jpeg").into(holder.binding.imgGenreBackground)
-            2 -> Picasso.get().load("http://70.153.25.84/omnishelf/assets/banner/47_jumbo_banner.jpg").into(holder.binding.imgGenreBackground)
+            2 -> Picasso.get().load("http://70.153.25.84/omnishelf/assets/banner/47_jumbo_banner.webp").into(holder.binding.imgGenreBackground)
             3 -> Picasso.get().load("http://70.153.25.84/omnishelf/assets/external/indie.jpg").into(holder.binding.imgGenreBackground)
         }
 

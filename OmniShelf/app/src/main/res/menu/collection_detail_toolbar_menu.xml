@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
         android:id="@+id/itemEdit"
         android:icon="@drawable/baseline_edit_24"
         android:title="Edit"
+        app:iconTint="@color/md_theme_onSurface"
         app:showAsAction="always" />
+
     <item
         android:id="@+id/itemDelete"
         android:icon="@drawable/baseline_delete_24"
         android:title="Delete"
+        app:iconTint="@color/md_theme_errorContainer_mediumContrast"
         app:showAsAction="always" />
 </menu>

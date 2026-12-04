@@ -147,8 +147,9 @@ class CollectionDialogFromSocialFragment : DialogFragment() {
                     val obj = JSONObject(it)
                     if (obj.getString("status") == "SUCCESS") {
                         Toast.makeText(context, "Collection updated", Toast.LENGTH_SHORT).show()
-                        if (parentFragment is CommunityFragment) {
-                            (parentFragment as CommunityFragment).refreshIndividualItem(recPosition)
+                        when (val parent = parentFragment) {
+                            is CommunityFragment -> parent.refreshIndividualItem(recPosition)
+//                            is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                         }
                         dismiss()
 

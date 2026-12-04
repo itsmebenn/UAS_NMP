@@ -41,7 +41,10 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:clipToPadding="false"
+                    android:elevation="0dp"
                     app:cardCornerRadius="24dp"
+                    app:cardElevation="0dp"
+                    app:cardMaxElevation="0dp"
                     app:cardUseCompatPadding="false">
 
                     <ImageView

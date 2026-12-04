@@ -240,6 +240,23 @@ try {
 
     $array = array();
     if ($result->num_rows > 0) {
+        $hasUser = ($userId !== null && $userId > 0);
+        if ($hasUser) {
+            $stmtShelf = $c->prepare(
+                "SELECT status
+                 FROM shelf
+                 WHERE id_user = ? AND id_media = ?
+                 LIMIT 1"
+            );
+            $stmtCollections = $c->prepare(
+                "SELECT ci.collection_id
+                 FROM collection_items AS ci
+                 JOIN collections AS col ON ci.collection_id = col.id
+                 WHERE ci.media_id = ? AND col.user_id = ?
+                 ORDER BY ci.collection_id ASC"
+            );
+        }
+
         if ($showExtended) {
             $sqlGenre = "SELECT g.id, g.name
                          FROM genres_media AS gm
@@ -248,26 +265,12 @@ try {
                          ORDER BY g.name ASC";
             $stmtGenre = $c->prepare($sqlGenre);
 
-            $hasUser = ($userId !== null && $userId > 0);
             if ($hasUser) {
                 $stmtReview = $c->prepare(
                     "SELECT rating, comment
                      FROM reviews
                      WHERE id_user = ? AND id_media = ?
                      LIMIT 1"
-                );
-                $stmtShelf = $c->prepare(
-                    "SELECT status
-                     FROM shelf
-                     WHERE id_user = ? AND id_media = ?
-                     LIMIT 1"
-                );
-                $stmtCollections = $c->prepare(
-                    "SELECT ci.collection_id
-                     FROM collection_items AS ci
-                     JOIN collections AS col ON ci.collection_id = col.id
-                     WHERE ci.media_id = ? AND col.user_id = ?
-                     ORDER BY ci.collection_id ASC"
                 );
                 $stmtNotes = $c->prepare(
                     "SELECT id, notes, created_at, updated_at
@@ -360,12 +363,39 @@ try {
             }
         } else {
             while ($row = $result->fetch_assoc()) {
-                $row["id"] = (int) $row["id"];
+                $mediaId = (int) $row["id"];
+                $row["id"] = $mediaId;
                 $row["release_year"] = (int) $row["release_year"];
                 $row["avg_rating"] = (float) $row["avg_rating"];
                 $row["rating_count"] = (int) $row["rating_count"];
                 $row["poster_url"] = $koneksi->resolveAssetUrl($row["poster_url"], "assets/poster");
                 $row["banner_url"] = $koneksi->resolveAssetUrl($row["banner_url"], "assets/banner");
+
+                if ($hasUser) {
+                    // shelf_status
+                    $stmtShelf->bind_param("ii", $userId, $mediaId);
+                    $stmtShelf->execute();
+                    $resShelf = $stmtShelf->get_result();
+                    if ($sh = $resShelf->fetch_assoc()) {
+                        $row["shelf_status"] = $sh["status"];
+                    } else {
+                        $row["shelf_status"] = null;
+                    }
+
+                    // collection_ids milik user_id (null jika tidak ada)
+                    $stmtCollections->bind_param("ii", $mediaId, $userId);
+                    $stmtCollections->execute();
+                    $resCol = $stmtCollections->get_result();
+                    $colIds = array();
+                    while ($colRow = $resCol->fetch_assoc()) {
+                        $colIds[] = (int) $colRow["collection_id"];
+                    }
+                    $row["collection_ids"] = count($colIds) > 0 ? $colIds : null;
+                } else {
+                    $row["shelf_status"] = null;
+                    $row["collection_ids"] = null;
+                }
+
                 $array[] = $row;
             }
         }

@@ -20,11 +20,7 @@ import com.android.volley.toolbox.Volley
 import com.logcat.omnishelf.databinding.FragmentNewCollectionBinding
 import org.json.JSONObject
 
-/**
- * A simple [Fragment] subclass.
- * Use the [NewCollectionFragment.newInstance] factory method to
- * create an instance of this fragment.
- */
+
 class NewCollectionFragment : DialogFragment() {
     private lateinit var binding: FragmentNewCollectionBinding
     private var userId: Int = -1
@@ -103,6 +99,8 @@ class NewCollectionFragment : DialogFragment() {
                         if (obj.getString("status") == "SUCCESS") {
                             if (parentFragment is ShelfFragment) {
                                 (parentFragment as ShelfFragment).loadCollections()
+                            } else if (parentFragment is CollectionDialogFragment){
+                                (parentFragment as? CollectionDialogFragment)?.fetchData()
                             }
                             dismiss()
                         }
@@ -130,17 +128,8 @@ class NewCollectionFragment : DialogFragment() {
     }
 
     companion object {
-        /**
-         * Use this factory method to create a new instance of
-         * this fragment using the provided parameters.
-         *
-         * @param param1 Parameter 1.
-         * @param param2 Parameter 2.
-         * @return A new instance of fragment NewCollectionFragment.
-         */
-        // TODO: Rename and change types and number of parameters
         @JvmStatic
-        fun newInstance(param1: String, param2: String) =
+        fun newInstance() =
             NewCollectionFragment().apply {
                 arguments = Bundle().apply {
                 }

@@ -578,7 +578,8 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
    - Jika `avg_rating` dikirim (numerik), memfilter media dengan rata-rata rating minimal sebesar nilai tersebut (`m.avg_rating >= ?`).
 2. Mengurutkan hasil secara aman menggunakan whitelist kolom `sort_by` (`title` -> `m.title`, `year`/`release_year` -> `m.release_year`, `avg_rating` -> `m.avg_rating`) dan `direction` (`ascending`/`asc` -> `ASC`, `descending`/`desc` -> `DESC`, default `DESC`). Jika `sort_by` tidak dikirim, urutan mengikuti mode `special` (`top_rated` / `trending`) atau default `m.avg_rating`.
 3. **Mode Ringkas (`show_extended=false`, default)**:
-   - Hanya mengambil dan mengembalikan 10 field: `id`, `title`, `type`, `creator`, `release_year`, `description`, `poster_url`, `banner_url`, `avg_rating`, `rating_count` tanpa melakukan query relasi tambahan.
+   - Mengambil dan mengembalikan 12 field: `id`, `title`, `type`, `creator`, `release_year`, `description`, `poster_url`, `banner_url`, `avg_rating`, `rating_count`, `shelf_status`, dan `collection_ids`.
+   - Jika `user_id` dikirim (> 0), melampirkan `shelf_status` (dari tabel `shelf`) dan `collection_ids` (array integer ID koleksi milik `user_id` yang menyimpan media ini, atau `null` jika tidak ada). Jika `user_id` tidak dikirim, keduanya bernilai `null`.
 4. **Mode Lengkap (`show_extended=true` atau `1`)**:
    - Mengambil seluruh field `media_items` (dengan `metadata` otomatis di-decode JSON) + daftar `genres`.
    - Jika `user_id` dikirim (> 0), melampirkan data personal milik user tersebut:
@@ -604,13 +605,16 @@ curl "{BASE_URL}/get_genre.php?id_media=1"
 | `sort_by` | string | Tidak | Kolom pengurutan: `id`, `title`/`name`, `year` (`release_year`), atau `avg_rating` (default `avg_rating` jika tanpa `special`) |
 | `direction` | string | Tidak | Arah pengurutan: `ascending` (`asc`) atau `descending` (`desc`) — default `ASC` untuk `id`/`title`/`name`, `DESC` untuk lainnya |
 | `limit` | int | Tidak | Membatasi jumlah maksimum data yang dikembalikan (`LIMIT ?`, harus > 0) |
-| `show_extended` | boolean | Tidak | `false` (default) untuk daftar/preview ringkas (10 field); `true` / `1` untuk detail lengkap + `genres` + `metadata` + data personal user |
-| `user_id` / `id_user` | int | Tidak | Berlaku saat `show_extended=true`: ID user yang sedang login untuk mengambil `my_rating`, `my_review`, `shelf_status`, `collection_ids`, dan `personal_notes` |
+| `show_extended` | boolean | Tidak | `false` (default) untuk daftar/preview ringkas (12 field termasuk `shelf_status` & `collection_ids`); `true` / `1` untuk detail lengkap + `genres` + `metadata` + seluruh data personal user |
+| `user_id` / `id_user` | int | Tidak | ID user yang sedang login: pada `show_extended=false` mengambil `shelf_status` & `collection_ids`; pada `show_extended=true` juga mengambil `my_rating`, `my_review`, dan `personal_notes` |
 
 #### Cara Penggunaan
 ```bash
-# Daftar ringkas media (default show_extended=false)
+# Daftar ringkas media (default show_extended=false, tanpa user_id -> shelf_status & collection_ids bernilai null)
 curl "{BASE_URL}/get_media.php"
+
+# Daftar ringkas media beserta shelf_status & collection_ids milik user_id=1
+curl "{BASE_URL}/get_media.php?show_extended=false&user_id=1"
 
 # Filter multiple category (movie & game) dan multiple genre (Sci-Fi=1 & Cyberpunk=2), urut judul A-Z, maks 10 hasil
 curl "{BASE_URL}/get_media.php?type=movie,game&genre_id=1,2&sort_by=title&direction=ascending&limit=10"
@@ -638,7 +642,7 @@ curl "{BASE_URL}/get_media.php?year_min=2015&year_max=2024&sort_by=year&directio
 ```
 
 #### Output yang Dihasilkan
-- **Sukses (`show_extended=false`, default)**:
+- **Sukses (`show_extended=false`, default — contoh dengan `user_id=1`; tanpa `user_id`, `shelf_status` & `collection_ids` bernilai `null`)**:
   ```json
   {
     "status": "SUCCESS",
@@ -653,7 +657,9 @@ curl "{BASE_URL}/get_media.php?year_min=2015&year_max=2024&sort_by=year&directio
         "poster_url": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
         "banner_url": "https://image.tmdb.org/t/p/original/ilRyazdMJwN05exqhwK4tMKBYZs.jpg",
         "avg_rating": 0,
-        "rating_count": 0
+        "rating_count": 0,
+        "shelf_status": "finished",
+        "collection_ids": [1]
       }
     ]
   }
@@ -728,6 +734,8 @@ curl "{BASE_URL}/get_media.php?year_min=2015&year_max=2024&sort_by=year&directio
 | `data[].banner_url` | string \| null | URL gambar banner/backdrop media |
 | `data[].avg_rating` | float | Rata-rata rating media (`0.00`–`5.00`) |
 | `data[].rating_count` | int | Jumlah total review media |
+| `data[].shelf_status` | string \| null | Status shelf milik `user_id` (`wishlist`, `in_progress`, `finished`, atau `null` jika belum masuk shelf / tanpa `user_id`) |
+| `data[].collection_ids` | array\<int\> \| null | Array ID koleksi milik `user_id` yang menyimpan media ini (`null` jika tidak ada / tanpa `user_id`) |
 
 **Mode `show_extended=true`**:
 | Variabel | Tipe | Keterangan |

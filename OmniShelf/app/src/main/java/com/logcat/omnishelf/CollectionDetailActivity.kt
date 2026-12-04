@@ -365,8 +365,11 @@ class CollectionDetailActivity : AppCompatActivity() {
         binding = ActivityCollectionDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // handle agar toolbar diset menjadi action bar
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = ""
+
+        // set home icon menjadi icon back
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         // ambil id user yang login saat ini
