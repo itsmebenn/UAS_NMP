@@ -163,7 +163,7 @@ class StatusDialogFromSocialFragment : DialogFragment() {
                         Log.d("apiresult", "success: " + obj.toString())
                         Toast.makeText(context, "Status removed successfully", Toast.LENGTH_SHORT).show()
                         when (val parent = parentFragment) {
-                            is CommunityFragment -> parent.refreshIndividualItem(recPosition, selectedStatus)
+                            is CommunityFragment -> parent.refreshIndividualItem(recPosition, "null")
 //                            is UserReviewFragment -> parent.refreshIndividualItem(recPosition)
                         }
                         dismiss()
