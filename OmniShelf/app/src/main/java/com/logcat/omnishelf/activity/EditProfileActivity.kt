@@ -70,7 +70,7 @@ class EditProfileActivity : AppCompatActivity() {
             val newAvatarUrl = selectedImg.toString()
 
             // val avatar = binding.imgProfilEdit.
-            if(newName.isNotEmpty() && newUsername.isNotEmpty() && newBio.isNotEmpty()){
+            if(newName.isNotEmpty() && newUsername.isNotEmpty()){
                 val q = Volley.newRequestQueue(this)
                 val url = "http://70.153.25.84/omnishelf/update_profile.php?id=$iduser"
                 val stringRequest = object: StringRequest(
@@ -86,7 +86,6 @@ class EditProfileActivity : AppCompatActivity() {
                         else{
                             Log.d("apiresult", "failed: " + obj.toString())
                             if(obj.getString("message") == "At least one field to update is required"){
-
                                 Toast.makeText(this, obj.getString("message"), Toast.LENGTH_SHORT).show()
                             }
                             else if(obj.getString("message") == "Username already exists"){
@@ -174,7 +173,11 @@ class EditProfileActivity : AppCompatActivity() {
                     with(binding){
                         txtEditName.setText(userObj.getString("name"))
                         txtEditUsername.setText(userObj.getString("username"))
-                        txtEditBio.setText(userObj.getString("bio"))
+                        if (userObj.getString("bio") == "null"){
+                            txtEditBio.setText("")
+                        } else {
+                            txtEditBio.setText(userObj.getString("bio"))
+                        }
                     }
                 }
             },{}

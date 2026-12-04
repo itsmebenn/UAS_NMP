@@ -14,6 +14,7 @@ import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
 import com.google.android.material.tabs.TabLayout
 import com.logcat.omnishelf.activity.EditProfileActivity
+import com.logcat.omnishelf.activity.FollowerFollowingListActivity
 import com.logcat.omnishelf.classes.Review
 import com.logcat.omnishelf.databinding.FragmentProfileBinding
 import com.squareup.picasso.Picasso
@@ -45,14 +46,30 @@ class ProfileFragment : Fragment() {
         }
     }
 
+    private var id: Int = -1
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 //        showprofile()
         val context = requireContext()
         val shared = context.getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
-        val id = shared.getInt("idUserLogin", -1)
+        id = shared.getInt("idUserLogin", -1)
         binding.btnEditProfile.setOnClickListener {
             val intent = Intent(requireContext(), EditProfileActivity::class.java)
+            startActivity(intent)
+        }
+
+        binding.linearLayoutFollowers.setOnClickListener {
+            val intent = Intent(requireContext(), FollowerFollowingListActivity::class.java)
+            intent.putExtra("profile_id", id)
+            intent.putExtra("type", "followers")
+            startActivity(intent)
+        }
+
+        binding.linearLayoutFollowing.setOnClickListener {
+            val intent = Intent(requireContext(), FollowerFollowingListActivity::class.java)
+            intent.putExtra("profile_id", id)
+            intent.putExtra("type", "following")
             startActivity(intent)
         }
     }
@@ -63,7 +80,7 @@ class ProfileFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentProfileBinding.inflate(inflater, container, false)
-        showprofile()
+//        showprofile()
 
         val fragments = arrayListOf<Fragment>(UserReviewFragment(), ShelfFragment())
        // binding.viewPagerProfile.adapter = ViewPagerAdapter(this,  fragments)

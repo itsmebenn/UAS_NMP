@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-
-
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appbar"
-
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fitsSystemWindows="true"
@@ -21,7 +18,6 @@
             android:layout_height="wrap_content"
             app:collapsedTitleTextAppearance="@style/TitleLarge"
             app:collapsedTitleTextColor="@color/md_theme_onSurface"
-
             app:contentScrim="@color/md_theme_surface"
             app:expandedTitleTextAppearance="@style/TitleLarge"
             app:expandedTitleTextColor="@color/md_theme_onSurface"
@@ -29,14 +25,13 @@
             app:titleEnabled="false"
             app:toolbarId="@+id/toolbar">
 
-
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
                 app:layout_collapseMode="pin"
                 app:titleTextAppearance="@style/TitleLarge"
-                app:titleTextColor="@color/md_theme_onSurface"></androidx.appcompat.widget.Toolbar>
+                app:titleTextColor="@color/md_theme_onSurface" />
 
         </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>
@@ -44,110 +39,120 @@
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-
-
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
             android:orientation="vertical">
 
+            <!-- Header Section (Foto Profil & Detail Info) -->
             <LinearLayout
+                android:id="@+id/linearLayout6"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="0dp">
+                android:paddingHorizontal="20dp"
+                android:paddingTop="12dp">
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/cardProfile"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
-                    android:clipToPadding="false"
-                    app:cardCornerRadius="45dp"
-                    app:cardElevation="0dp"
-                    app:cardUseCompatPadding="false"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent">
+                    android:layout_width="88dp"
+                    android:layout_height="88dp"
+                    app:cardCornerRadius="44dp"
+                    app:cardElevation="0dp">
 
                     <ImageView
                         android:id="@+id/imgProfile"
-                        android:layout_width="90dp"
-                        android:layout_height="90dp"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
                         android:scaleType="centerCrop"
-                        tools:srcCompat="@tools:sample/avatars" />
+                        tools:src="@tools:sample/avatars" />
                 </androidx.cardview.widget.CardView>
 
+                <!-- Detail User (Name & Stats) -->
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="24dp">
+                    android:id="@+id/linearLayoutDetail"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:gravity="center_vertical"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/txtName"
-                        style="@style/BodyLarge"
-                        android:layout_width="wrap_content"
+                        style="@style/TitleLarge"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:includeFontPadding="false"
                         android:text="Name"
                         android:textStyle="bold" />
 
+                    <!-- Stats Row: Followers & Following -->
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
+                        <!-- Followers Stat -->
                         <LinearLayout
                             android:id="@+id/linearLayoutFollower"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="16dp"
+                            android:gravity="start"
                             android:orientation="vertical">
 
                             <TextView
                                 android:id="@+id/txtFollower"
-                                style="@style/BodyMedium"
+                                style="@style/TitleLarge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:includeFontPadding="false"
                                 android:text="123"
-                                android:textSize="16sp" />
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/textView15"
-                                style="@style/BodyMedium"
+                                style="@style/LabelMedium"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Follower" />
+                                android:includeFontPadding="false"
+                                android:text="Followers"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
                         </LinearLayout>
 
+                        <!-- Following Stat -->
                         <LinearLayout
                             android:id="@+id/linearLayoutFollowing"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="16dp"
+                            android:layout_marginStart="24dp"
+                            android:gravity="start"
                             android:orientation="vertical">
 
                             <TextView
                                 android:id="@+id/txtFollowing"
-                                style="@style/BodyMedium"
+                                style="@style/TitleLarge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
+                                android:includeFontPadding="false"
                                 android:text="67"
-                                android:textSize="16sp" />
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/textView14"
-                                style="@style/BodyMedium"
+                                style="@style/LabelMedium"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="Following" />
+                                android:includeFontPadding="false"
+                                android:text="Following"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
                         </LinearLayout>
 
                     </LinearLayout>
@@ -159,27 +164,26 @@
             <TextView
                 android:id="@+id/txtBio"
                 style="@style/BodyMedium"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginEnd="20dp"
-                android:text="Ini Bio, saya adalah seorang manusia suka buku dan film genre misteri"
-                android:textSize="14sp" />
+                android:layout_marginTop="12dp"
+                android:paddingHorizontal="20dp"
+                android:text="Ini Bio, saya adalah seorang manusia suka buku dan film genre misteri" />
 
             <Button
                 android:id="@+id/btnFollow"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="10dp"
+                style="@style/OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="12dp"
                 android:text="Follow" />
 
             <com.google.android.material.tabs.TabLayout
                 android:id="@+id/tabLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 app:tabTextAppearance="@style/BodyMedium">
 
                 <com.google.android.material.tabs.TabItem
@@ -201,6 +205,5 @@
                 android:descendantFocusability="blocksDescendants" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -72,7 +72,7 @@ class StatusDialogFragment : DialogFragment() {
             if (selectedStatus.isEmpty()) {
                 Toast.makeText(context, "Please select a status", Toast.LENGTH_SHORT).show()
             }
-            else if (shelfStatus == null){
+            else if (shelfStatus != "null"){
                 val q = Volley.newRequestQueue(it.context)
                 var url = "http://70.153.25.84/omnishelf/update_shelf.php"
                 val stringRequest = object : StringRequest(

@@ -36,17 +36,7 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            R.id.itemSearch -> {
-                Log.d("MainActivity", "Search button clicked")
-            }
-            R.id.itemProfile -> {
-                Log.d("MainActivity", "Profile button clicked")
-            }
-        }
-        return true
-    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -163,11 +153,14 @@ class MainActivity : AppCompatActivity() {
 
         //handle bottom nav ketika diklik
         binding.bottomNav.setOnItemSelectedListener { item ->
-            val isSearch = item.itemId == R.id.itemSearch
+
             val isExplore = item.itemId == R.id.itemExplore
-            val isProfile = item.itemId == R.id.itemProfile
-            val isCommunity = item.itemId == R.id.itemSocial
+            val isSearch = item.itemId == R.id.itemSearch
             val isShelf = item.itemId == R.id.itemMyShelf
+            val isCommunity = item.itemId == R.id.itemSocial
+            val isProfile = item.itemId == R.id.itemProfile
+
+
 
             binding.viewPager.currentItem = when (item.itemId) {
                 R.id.itemExplore -> 0

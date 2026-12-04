@@ -73,7 +73,7 @@ class EditDetailProfileActivity : AppCompatActivity() {
             val newUsername = binding.txtEditUsernameDetail.text.toString()
             val newEmail = binding.txtEditEmailDetail.text.toString()
             val newBio = binding.txtEditBioDetail.text.toString()
-            if(!isNameError && !isUsernameError && !isBioError && !isBioError){
+            if(!isNameError && !isUsernameError){
                 val q = Volley.newRequestQueue(this)
                 val url = "http://70.153.25.84/omnishelf/update_profile.php"
                 val stringRequest = object: StringRequest(
@@ -166,7 +166,11 @@ class EditDetailProfileActivity : AppCompatActivity() {
                     txtEditNameDetail.setText(userObj.getString("name"))
                     txtEditUsernameDetail.setText(userObj.getString("username"))
                     txtEditEmailDetail.setText(userObj.getString("email"))
-                    txtEditBioDetail.setText(userObj.getString("bio"))
+                    if (userObj.getString("bio") == "null"){
+                        txtEditBioDetail.setText("")
+                    } else {
+                        txtEditBioDetail.setText(userObj.getString("bio"))
+                    }
                 }
             },{}
         )
@@ -219,16 +223,7 @@ class EditDetailProfileActivity : AppCompatActivity() {
                 binding.txtInpLayoutUsernameDetail.isErrorEnabled = false
             }
         }
-        binding.txtEditBioDetail.doOnTextChanged { text, start, before, count ->
-            if (text!!.isEmpty()) {
-                binding.txtInpLayoutBioDetail.error = "Please enter your bio"
-                isBioError = true
-            } else {
-                isBioError = false
-                binding.txtInpLayoutBioDetail.error = null
-                binding.txtInpLayoutBioDetail.isErrorEnabled = false
-            }
-        }
+
         binding.txtEditNameDetail.onFocusChangeListener = View.OnFocusChangeListener{_,hasFocus ->
             if(binding.txtEditNameDetail.text.toString().isEmpty() && !hasFocus){
                 binding.txtInpLayoutNameDetail.error = "Please enter your name"
