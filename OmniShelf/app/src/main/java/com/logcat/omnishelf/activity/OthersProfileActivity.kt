@@ -40,8 +40,8 @@ class OthersProfileActivity : AppCompatActivity() {
     private var profileId: Int = -1
     private var username: String = ""
     private lateinit var user: UserProfile
-    private var followers = ArrayList<UserProfile>()
-    private var followings = ArrayList<UserProfile>()
+//    private var followers = ArrayList<UserProfile>()
+//    private var followings = ArrayList<UserProfile>()
 
     fun loadData() {
         var q = Volley.newRequestQueue(this)
@@ -96,7 +96,7 @@ class OthersProfileActivity : AppCompatActivity() {
                 if (obj.getString("status") == "SUCCESS") {
                     val data = obj.getJSONObject("data")
                     hasFollowing = data.getBoolean("is_following")
-                    Log.d("apiresult", followers.toString())
+                    Log.d("apiresult", data.toString())
 
                     if (hasFollowing) {
                         // ubah tampilan button Follow menjadi Following (outlined button)
@@ -161,6 +161,11 @@ class OthersProfileActivity : AppCompatActivity() {
                             Log.d("apiresult", it)
                             val obj = JSONObject(it)
                             if (obj.getString("status") == "SUCCESS") {
+                                // ubah data di sini agar sinkron dgn db tanpa load ulang
+                                hasFollowing = false
+                                user.followers_count--
+                                binding.txtFollower.text = user.followers_count.toString()
+
                                 // update button kembali menjadi Follow
                                 binding.btnFollow.text = "Follow"
                                 binding.btnFollow.backgroundTintList = defaultBgTint
@@ -193,6 +198,11 @@ class OthersProfileActivity : AppCompatActivity() {
                         Log.d("apiresult", it)
                         val obj = JSONObject(it)
                         if (obj.getString("status") == "SUCCESS") {
+                            // ubah data di sini agar sinkron dgn db tanpa load ulang
+                            hasFollowing = true
+                            user.followers_count++
+                            binding.txtFollower.text = user.followers_count.toString()
+
                             // ubah tampilan button Follow menjadi Following (outlined button)
                             binding.btnFollow.text = "Following"
                             binding.btnFollow.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
